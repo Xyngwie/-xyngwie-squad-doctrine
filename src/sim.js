@@ -30,19 +30,33 @@ function prepLayout(L){
   for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],e=sub(b,a),el=len(e),u=mul(e,1/el);
     const cuts=[];for(const d of Object.values(L.doors)){const v=sub(d.c,a),t=v[0]*u[0]+v[1]*u[1],perp=Math.abs(v[0]*u[1]-v[1]*u[0]);if(perp<1e-6&&t>0&&t<el)cuts.push(t)}
     cuts.sort((x,y)=>x-y);let s=0;for(const t of cuts){segs.push([add(a,mul(u,s)),add(a,mul(u,t-.45))]);s=t+.45}segs.push([add(a,mul(u,s)),b])}
+  L.wallSegs=segs.slice();
   for(const[x0,y0,x1,y1]of L.obst)segs.push([[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]);
   L.base=segs;
   // corners (convex) for cover
-  L.corners=[];for(let i=0;i<P.length;i++){const p=P[i],a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length];const c=(p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]);if(c>0){const ia=sub(a,p),ib=sub(b,p);L.corners.push(add(p,add(mul(ia,.6/len(ia)),mul(ib,.6/len(ib)))))}}
+  L.corners=[];for(let i=0;i<P.length;i++){const p=P[i],a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length];const c=(p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]);if(c>0){const ia=sub(a,p),ib=sub(b,p);L.corners.push(add(p,add(mul(ia,.6/len(ia)),mul(ib,.6/len(ib)))))}
+    // へこんだ角（L字の内側の角など）：壁を回り込むための点を部屋の内側に置く
+    else if(c<0){L.concave=true;const ia=sub(a,p),ib=sub(b,p),v=add(mul(ia,-1/len(ia)),mul(ib,-1/len(ib)));L.corners.push(add(p,mul(v,.6/len(v))))}}
   for(const[x0,y0,x1,y1]of L.obst)for(const q of[[x0-.5,y0-.5],[x1+.5,y0-.5],[x1+.5,y1+.5],[x0-.5,y1+.5],[(x0+x1)/2,y0-.5],[(x0+x1)/2,y1+.5],[x0-.5,(y0+y1)/2],[x1+.5,(y0+y1)/2]])L.corners.push(q);
 }
-function addLayout(name,def){const L=JSON.parse(JSON.stringify(def));L.layout=name;L.obst=L.obst||[];if(!L.W||!L.H){const xs=L.poly.map(p=>p[0]),ys=L.poly.map(p=>p[1]);L.W=Math.max(...xs);L.H=Math.max(...ys)}prepLayout(L);LAYOUTS[name]=L;return L}
+// 部屋JSONを計算用の形にする（登録はしない）。座標は左下が(0,0)になるようずらし、ずらした量を L.offset に残す
+function prepareLayout(name,def){const L=JSON.parse(JSON.stringify(def));L.layout=name;L.obst=L.obst||[];
+  const xs=L.poly.map(p=>p[0]),ys=L.poly.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys);
+  L.offset=[x0,y0];L.poly=L.poly.map(([x,y])=>[x-x0,y-y0]);for(const id in L.doors)L.doors[id].c=[L.doors[id].c[0]-x0,L.doors[id].c[1]-y0];
+  L.obst=L.obst.map(([a,b,c,d])=>[a-x0,b-y0,c-x0,d-y0]);L.W=Math.max(...xs)-x0;L.H=Math.max(...ys)-y0;
+  prepLayout(L);
+  const cen=[L.poly.reduce((t,p)=>t+p[0],0)/L.poly.length,L.poly.reduce((t,p)=>t+p[1],0)/L.poly.length],d0=Object.values(L.doors)[0];
+  L.inner=pip(L.poly,cen)&&!nearWall(L,cen,.5)?cen:add(d0.c,mul(d0.n,1));
+  return L}
+function addLayout(name,def){const L=prepareLayout(name,def);LAYOUTS[name]=L;return L}
 function pip(P,p){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 const inObst=(L,p,m)=>L.obst.some(([x0,y0,x1,y1])=>p[0]>x0-m&&p[0]<x1+m&&p[1]>y0-m&&p[1]<y1+m);
 const OBM=.25;
-function mvObst(L,from,to){if(!L.obst.length||!inObst(L,to,OBM))return to;const a=[to[0],from[1]],b=[from[0],to[1]];if(!inObst(L,a,OBM))return a;if(!inObst(L,b,OBM))return b;return from}
-function segFree(L,p,q){const d=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(d/.08));for(let i=1;i<n;i++){const t=i/n;if(inObst(L,[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],OBM))return false}return true}
-function route(L,p,q){if(!L.obst.length||segFree(L,p,q))return[q];const N=[p,...L.corners.filter(c=>pip(L.poly,c)&&!inObst(L,c,OBM+.05)),q],n=N.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),U=Array(n).fill(false);D[0]=0;
+// 壁を横切るか（へこんだ部屋だけで使う。ドアの開口部は壁に含まれない）
+function crossW(L,p,q){for(const[a,b]of L.wallSegs){if(cr(a,b,p)*cr(a,b,q)<0&&cr(p,q,a)*cr(p,q,b)<0)return true}return false}
+function mvObst(L,from,to){if(!L.obst.length&&!L.concave)return to;const bad=q=>inObst(L,q,OBM)||(L.concave&&crossW(L,from,q));if(!bad(to))return to;const a=[to[0],from[1]],b=[from[0],to[1]];if(!bad(a))return a;if(!bad(b))return b;return from}
+function segFree(L,p,q){if(L.concave&&crossW(L,p,q))return false;const d=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(d/.08));for(let i=1;i<n;i++){const t=i/n;if(inObst(L,[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],OBM))return false}return true}
+function route(L,p,q){if((!L.obst.length&&!L.concave)||segFree(L,p,q))return[q];const N=[p,...L.corners.filter(c=>pip(L.poly,c)&&!inObst(L,c,OBM+.05)),q],n=N.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),U=Array(n).fill(false);D[0]=0;
   for(let it=0;it<n;it++){let u=-1;for(let i=0;i<n;i++)if(!U[i]&&(u<0||D[i]<D[u]))u=i;if(u<0||D[u]>=1e9)break;U[u]=true;if(u===n-1)break;for(let v=0;v<n;v++){if(U[v])continue;const w=Math.hypot(N[v][0]-N[u][0],N[v][1]-N[u][1]);if(D[u]+w<D[v]&&segFree(L,N[u],N[v])){D[v]=D[u]+w;P[v]=u}}}
   if(P[n-1]<0)return[q];const out=[];for(let v=n-1;v>0;v=P[v])out.unshift(N[v]);return out}
 const distSeg=(p,a,b)=>{const ab=sub(b,a),t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/(ab[0]*ab[0]+ab[1]*ab[1])));return len(sub(p,add(a,mul(ab,t))))};
@@ -58,7 +72,10 @@ function losB(st,p,q){for(const w of st.ws){if(w.lf)continue;const[a,b]=w;if(cr(
 function keepT(st,s,o){if(!losB(st,s.pos,o.pos)){s.bt=0;return 0}if(los(st,s.pos,o.pos)){s.bt=0;return 1}s.bt=(s.bt||0)+DT;return s.bt<=BLIND_T?2:0}
 function log(st,m){if(st.vis)st.logs.push(st.t.toFixed(1)+'秒 '+m)}
 const inRoom=(st,p)=>pip(st.L.poly,p);
-const clampIn=(st,p)=>[Math.min(st.L.W-.5,Math.max(.5,p[0])),Math.min(st.L.H-.5,Math.max(.5,p[1]))];
+const clampIn=(st,p)=>{const L=st.L,q=[Math.min(L.W-.5,Math.max(.5,p[0])),Math.min(L.H-.5,Math.max(.5,p[1]))];
+  if(!L.concave||(pip(L.poly,q)&&!nearWall(L,q,.5)))return q;
+  // へこんだ部屋で外側に出た点は、部屋の内側の点との間で、壁から0.5m離れた内側まで戻す
+  let a=L.inner,b=q;for(let i=0;i<20;i++){const m=mul(add(a,b),.5);if(pip(L.poly,m)&&!nearWall(L,m,.5))a=m;else b=m}return a};
 const arcPos=(d,th)=>add(d.c,add(mul(d.n,-R*Math.cos(th)),mul(d.l,R*Math.sin(th))));
 
 function build(st,op){
@@ -164,4 +181,4 @@ function runHeadless(c,a,O){const st=newSt(c,a,O);while(!st.done)step(st);return
 
 
 
-module.exports={newSt,step,runHeadless,ACTS,NA,DT,TMAX,LAYOUTS,addLayout,setRandom};
+module.exports={newSt,step,runHeadless,ACTS,NA,DT,TMAX,LAYOUTS,addLayout,prepareLayout,setRandom};

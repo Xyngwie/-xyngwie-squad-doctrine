@@ -35,10 +35,12 @@ function getLayout(layout) {
     if (!L) throw new Error(`部屋 "${layout}" がありません。登録済み: ${Object.keys(sim.LAYOUTS).join(', ')}`);
     return L;
   }
-  // 部屋JSONを直接渡された場合は一時的な名前で登録する
-  const name = layout.id || `custom_${Object.keys(sim.LAYOUTS).length}`;
-  return sim.addLayout(name, layout);
+  // 部屋JSONを直接渡された場合は登録せず、同じオブジェクトなら準備した形を使い回す
+  let L = prepared.get(layout);
+  if (!L) { L = sim.prepareLayout(layout.id || 'custom', layout); prepared.set(layout, L); }
+  return L;
 }
+const prepared = new WeakMap();
 
 // 部屋を登録する（name は学習結果の保存名にも使う）
 function addLayout(name, json) {
