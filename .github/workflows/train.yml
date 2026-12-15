@@ -1,0 +1,50 @@
+name: 訓練
+
+on:
+  schedule:
+    # 毎日 日本時間 3:17（UTC 18:17）。GitHub側の混み具合で数十分遅れることがある
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+    inputs:
+      configs:
+        description: '回す組み合わせ（training.json の id をカンマ区切り。all で全部）'
+        default: 'all'
+      scale:
+        description: '訓練時間の倍率（1 で約11分）'
+        default: '1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: training
+  cancel-in-progress: false
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 動作確認
+        run: npm test
+      - name: 訓練
+        env:
+          CONFIGS: ${{ inputs.configs || 'all' }}
+          SCALE: ${{ inputs.scale || '1' }}
+        run: node scripts/train.js --config "$CONFIGS" --scale "$SCALE"
+      - name: 記録をリポジトリに保存
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data results
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -m "訓練の記録を追加（run ${GITHUB_RUN_ID}）"
+          for i in 1 2 3; do
+            if git pull --rebase && git push; then exit 0; fi
+            sleep 10
+          done
+          exit 1

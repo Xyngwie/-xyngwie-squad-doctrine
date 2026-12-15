@@ -1,0 +1,11 @@
+{
+  "comment": "Actionsの訓練で回す組み合わせ。seconds は1回の訓練でこの組み合わせに使う秒数。",
+  "configs": [
+    { "id": "std-2",   "layout": "std",   "members": 2, "seconds": 40 },
+    { "id": "std-4",   "layout": "std",   "members": 4, "seconds": 150 },
+    { "id": "std3-2",  "layout": "std3",  "members": 2, "seconds": 40 },
+    { "id": "std3-4",  "layout": "std3",  "members": 4, "seconds": 180 },
+    { "id": "furn4-2", "layout": "furn4", "members": 2, "seconds": 40 },
+    { "id": "furn4-4", "layout": "furn4", "members": 4, "seconds": 180 }
+  ]
+}

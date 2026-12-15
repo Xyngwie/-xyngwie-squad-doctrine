@@ -1,0 +1,14 @@
+{
+  "name": "xyngwie-squad-doctrine",
+  "version": "0.1.0",
+  "description": "部屋への突入を少人数のAI隊員が学ぶためのシミュレーターと学習器",
+  "main": "src/index.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node test/smoke.js",
+    "train": "node scripts/train.js",
+    "summarize": "node scripts/summarize.js"
+  }
+}
