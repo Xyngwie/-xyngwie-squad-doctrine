@@ -425,7 +425,10 @@ function runEpisode(sc, plan, rnd, opt = {}) {
             const otherHut = e.hut !== workHut;
             if (otherHut) { log.backOther++; if (seen) log.backOtherSeen++; }
             if (a.observing) log.peekLoss++;
-            if (opt.onLoss) opt.onLoss({ back: !seen, backOther: otherHut, workHut, t, t0, phase: S.phase, hut: S.hut, allyRole: a.role, allyZone: zoneOf(W, a.x, a.y), allyInside: insideHut(W, a.x, a.y), allyMoving: !!(a.path && a.path.length), enemyRole: e.role, enemyHut: e.hut, enemyZone: zoneOf(W, e.x, e.y), enemyInside: insideHut(W, e.x, e.y), enemyMoving: !!moving, sharp: !!e.sharp });
+            if (opt.onLoss) opt.onLoss({ back: !seen, backOther: otherHut, workHut, t, t0, phase: S.phase, hut: S.hut, allyRole: a.role, allyZone: zoneOf(W, a.x, a.y), allyInside: insideHut(W, a.x, a.y), allyMoving: !!(a.path && a.path.length), enemyRole: e.role, enemyHut: e.hut, enemyZone: zoneOf(W, e.x, e.y), enemyInside: insideHut(W, e.x, e.y), enemyMoving: !!moving, sharp: !!e.sharp,
+              // 撃ち合いの中身（記録だけ。動きは変えない）
+              allyTgtShooter: a.tgt === enemies.indexOf(e), allyTgtOther: a.tgt >= 0 && a.tgt !== enemies.indexOf(e), allyAcq: a.acq, enemyAcq: e.acq, dist: Math.hypot(a.x - e.x, a.y - e.y),
+              aimers: enemies.filter((o) => o.alive && o.tgt === best && o.acq > 0).length, sinceWake: t - e.wakeT });
             e.tgt = -1; e.acq = 0;
           }
         }
