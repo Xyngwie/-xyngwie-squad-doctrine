@@ -3,7 +3,7 @@
  "variant": "flash",
  "hazard": true,
  "seed": 20261216,
- "at": "2026-12-16T14:59:00.410Z",
+ "at": "2026-12-16T15:44:18.632Z",
  "allArms": [
   {
    "key": "flash/3/0/mid/flash/1",
@@ -1112,12 +1112,15 @@
    "warnRate": 0,
    "backHitShare": 0.24912280701754386,
    "backHitsPerRun": 0.19525,
+   "backOtherPerRun": 0.31225,
+   "backOtherSeenPerRun": 0.30175,
    "rearSecurity": 0.877063528397921,
    "holdMean": 201750000.09998477,
    "peeksPerRun": 1.9875,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1144,12 +1147,15 @@
    "warnRate": 0,
    "backHitShare": 0.44069478908188586,
    "backHitsPerRun": 0.444,
+   "backOtherPerRun": 0.2495,
+   "backOtherSeenPerRun": 0.1685,
    "rearSecurity": 0.9139801948886209,
    "holdMean": 245500003.494546,
    "peeksPerRun": 1.77925,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1176,12 +1182,15 @@
    "warnRate": 0,
    "backHitShare": 0.6682539682539682,
    "backHitsPerRun": 0.73675,
+   "backOtherPerRun": 0.54725,
+   "backOtherSeenPerRun": 0.15175,
    "rearSecurity": 0.9290855666646947,
    "holdMean": 224750003.8424715,
    "peeksPerRun": 1.77125,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1208,12 +1217,15 @@
    "warnRate": 0,
    "backHitShare": 0.4722820763956905,
    "backHitsPerRun": 0.60275,
+   "backOtherPerRun": 0.595,
+   "backOtherSeenPerRun": 0.394,
    "rearSecurity": 0.8832504788344416,
    "holdMean": 291500003.5653969,
    "peeksPerRun": 1.79925,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0.0005,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1240,12 +1252,15 @@
    "warnRate": 0,
    "backHitShare": 0.3852778347344679,
    "backHitsPerRun": 0.46975,
+   "backOtherPerRun": 0.2985,
+   "backOtherSeenPerRun": 0.29625,
    "rearSecurity": 0.8538280883043683,
    "holdMean": 124750000.09499218,
    "peeksPerRun": 2.07575,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1272,12 +1287,15 @@
    "warnRate": 0,
    "backHitShare": 0.30830960393476575,
    "backHitsPerRun": 0.29775,
+   "backOtherPerRun": 0.3345,
+   "backOtherSeenPerRun": 0.28925,
    "rearSecurity": 0.9332382863378744,
    "holdMean": 126500000.09884113,
    "peeksPerRun": 2.04825,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0.00075,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1304,12 +1322,15 @@
    "warnRate": 0,
    "backHitShare": 0.4732620320855615,
    "backHitsPerRun": 0.531,
+   "backOtherPerRun": 0.23375,
+   "backOtherSeenPerRun": 0.18075,
    "rearSecurity": 0.9193020124458677,
    "holdMean": 230250003.50802135,
    "peeksPerRun": 0,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1336,12 +1357,15 @@
    "warnRate": 0,
    "backHitShare": 0.5172350568390173,
    "backHitsPerRun": 0.70525,
+   "backOtherPerRun": 0.3535,
+   "backOtherSeenPerRun": 0.3395,
    "rearSecurity": 0.8791498819280456,
    "holdMean": 145500000.09893855,
    "peeksPerRun": 2.06025,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0.0005,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1368,12 +1392,15 @@
    "warnRate": 0,
    "backHitShare": 0.23681936041486604,
    "backHitsPerRun": 0.3425,
+   "backOtherPerRun": 0.5325,
+   "backOtherSeenPerRun": 0.523,
    "rearSecurity": 0.6009807199375905,
    "holdMean": 248500000.09998307,
    "peeksPerRun": 1.9515,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0.00025,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1400,12 +1427,15 @@
    "warnRate": 0,
    "backHitShare": 0.46807329261521374,
    "backHitsPerRun": 0.4215,
+   "backOtherPerRun": 0.2465,
+   "backOtherSeenPerRun": 0.18825,
    "rearSecurity": 0.9540131999148392,
    "holdMean": 166250003.58287293,
    "peeksPerRun": 1.827,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0.00075,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1432,12 +1462,15 @@
    "warnRate": 0,
    "backHitShare": 0.3363406712378203,
    "backHitsPerRun": 0.466,
+   "backOtherPerRun": 0.2895,
+   "backOtherSeenPerRun": 0.2755,
    "rearSecurity": 0.9005649925465152,
    "holdMean": 69750000.09387851,
    "peeksPerRun": 2.10175,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1464,12 +1497,15 @@
    "warnRate": 0,
    "backHitShare": 0.42556436851738866,
    "backHitsPerRun": 0.6975,
+   "backOtherPerRun": 0.45425,
+   "backOtherSeenPerRun": 0.44925,
    "rearSecurity": 0.7941292702204268,
    "holdMean": 210500000.09738532,
    "peeksPerRun": 0,
    "repeekNoInfoPerRun": 0,
    "peekLossPerRun": 0,
-   "promoted": false
+   "promoted": false,
+   "promotedOld": false
   }
  ],
  "baseline": {
@@ -1497,11 +1533,14 @@
   "warnRate": 0,
   "backHitShare": 0.42556436851738866,
   "backHitsPerRun": 0.6975,
+  "backOtherPerRun": 0.45425,
+  "backOtherSeenPerRun": 0.44925,
   "rearSecurity": 0.7941292702204268,
   "holdMean": 210500000.09738532,
   "peeksPerRun": 0,
   "repeekNoInfoPerRun": 0,
   "peekLossPerRun": 0,
-  "promoted": false
+  "promoted": false,
+  "promotedOld": false
  }
 }

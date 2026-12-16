@@ -68,3 +68,16 @@ console.log('field ok');
   }
 }
 console.log('field (still/peek/3 huts) ok');
+
+// 別の小屋からの被弾（昇格判定の背中被弾）は損失の数を超えず、視界内の分はその一部
+{
+  const sc = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'scenarios', 's3-far.json'), 'utf8'));
+  const W = F.buildWorld(sc); const rnd = F.makeRng(4242); let other = 0;
+  for (let i = 0; i < 200; i++) {
+    const o = F.runEpisode(sc, { entry1: 'quiet', split: 3, hold: 0, watch: 'door', entry2: 'quiet', peek: 0 }, rnd, { world: W, hazard: true });
+    assert(o.backOther <= o.l && o.backOtherSeen <= o.backOther, 'backOther の数え方');
+    other += o.backOther;
+  }
+  assert(other > 0, 'S3 では別の小屋からの被弾が出る');
+  console.log('field (back from other huts) ok');
+}

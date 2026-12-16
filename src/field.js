@@ -67,6 +67,13 @@ function zoneOf(W, x, y) {
   return -1;
 }
 
+// (ax,ay) にいる味方の区画に (ex,ey) が入っているか。後方確保の計算と同じ定義：
+// 小屋の区画（室内＋戸口のすぐ外）にいるならその区画、屋外なら compartmentRadius 以内の屋外
+function sameCompartment(W, P, ax, ay, ex, ey) {
+  const z = zoneOf(W, ax, ay);
+  return z >= 0 ? zoneOf(W, ex, ey) === z : (insideHut(W, ex, ey) < 0 && Math.hypot(ex - ax, ey - ay) <= P.compartmentRadius);
+}
+
 function inFov(u, x, y, fovDeg, range) {
   const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy);
   if (d > range) return false;
@@ -163,7 +170,7 @@ function runEpisode(sc, plan, rnd, opt = {}) {
   let t = 0, t0 = null; // t0 = 最初の大きな音
   const dwell = W.huts.map(() => ({ run: 0, away: 0, warned: false }));
   const ev = opt.events ? [] : null; const E = (m) => { if (ev) ev.push(t.toFixed(1) + ' ' + m); };
-  const log = { kills: 0, losses: 0, back: 0, front: 0, bomb: 0, timeout: false, warn: 0, rsNum: 0, rsDen: 0, holdUsed: 0, outsideKills: 0, peeks: 0, repeekNoInfo: 0, peekLoss: 0, decide: 0, decideN: 0 };
+  const log = { kills: 0, losses: 0, back: 0, backOther: 0, backOtherSeen: 0, front: 0, bomb: 0, timeout: false, warn: 0, rsNum: 0, rsDen: 0, holdUsed: 0, outsideKills: 0, peeks: 0, repeekNoInfo: 0, peekLoss: 0, decide: 0, decideN: 0 };
   const nH = W.huts.length;
   // 覗きで覚えた位置。味方は分隊で共有（敵の番号→位置）、敵は1人ずつ（覗いた味方のいた位置）
   const allyMem = new Map();
@@ -412,8 +419,13 @@ function runEpisode(sc, plan, rnd, opt = {}) {
             a.alive = false; log.losses++; E(`E${enemies.indexOf(e)}[${e.role}](${e.x.toFixed(1)},${e.y.toFixed(1)}) kills A${a.i}(${a.x.toFixed(1)},${a.y.toFixed(1)}) phase=${S.phase}`);
             const seen = inFov(a, e.x, e.y, P.allyFov, P.range);
             if (seen) log.front++; else log.back++;
+            // 昇格判定の「背中被弾」（2026-12-16 神宮さん決定）：いま取り組んでいる小屋とは別の小屋から起きてきた敵に撃たれたもの。
+            // 向き（視界の内外）は問わない。取り組んでいる小屋＝味方がいる小屋の区画、屋外なら今の目標の小屋
+            const za = zoneOf(W, a.x, a.y), workHut = za >= 0 ? za : S.hut;
+            const otherHut = e.hut !== workHut;
+            if (otherHut) { log.backOther++; if (seen) log.backOtherSeen++; }
             if (a.observing) log.peekLoss++;
-            if (opt.onLoss) opt.onLoss({ back: !seen, t, t0, phase: S.phase, hut: S.hut, allyRole: a.role, allyZone: zoneOf(W, a.x, a.y), allyInside: insideHut(W, a.x, a.y), allyMoving: !!(a.path && a.path.length), enemyRole: e.role, enemyHut: e.hut, enemyZone: zoneOf(W, e.x, e.y), enemyInside: insideHut(W, e.x, e.y), enemyMoving: !!moving, sharp: !!e.sharp });
+            if (opt.onLoss) opt.onLoss({ back: !seen, backOther: otherHut, workHut, t, t0, phase: S.phase, hut: S.hut, allyRole: a.role, allyZone: zoneOf(W, a.x, a.y), allyInside: insideHut(W, a.x, a.y), allyMoving: !!(a.path && a.path.length), enemyRole: e.role, enemyHut: e.hut, enemyZone: zoneOf(W, e.x, e.y), enemyInside: insideHut(W, e.x, e.y), enemyMoving: !!moving, sharp: !!e.sharp });
             e.tgt = -1; e.acq = 0;
           }
         }
@@ -460,7 +472,7 @@ function runEpisode(sc, plan, rnd, opt = {}) {
     for (const a of live) {
       const z = zoneOf(W, a.x, a.y);
       for (let c = 0; c < G.n; c++) {
-        if (z >= 0 ? zoneOf(W, G.cx[c], G.cy[c]) === z : (insideHut(W, G.cx[c], G.cy[c]) < 0 && Math.hypot(G.cx[c] - a.x, G.cy[c] - a.y) <= P.compartmentRadius)) comp[c] = 1;
+        if (sameCompartment(W, P, a.x, a.y, G.cx[c], G.cy[c])) comp[c] = 1;
       }
     }
     let ok = true;
@@ -500,7 +512,7 @@ function runEpisode(sc, plan, rnd, opt = {}) {
   const time = t0 === null ? t : t - t0;
   const clear = log.kills === enemies.length && log.losses <= P.clearMaxLosses;
   if (ev) console.log(ev.join('\n'), '\nend', t.toFixed(1), S.phase, 't0', t0);
-  return { k: log.kills, l: log.losses, t: time, c: clear ? 1 : 0, flawless: log.kills === enemies.length && log.losses === 0 ? 1 : 0, back: log.back, front: log.front, bomb: log.bomb, timeout: log.timeout ? 1 : 0, warn: log.warn, rsNum: log.rsNum, rsDen: log.rsDen, hold: log.holdUsed, outsideKills: log.outsideKills, peeks: log.peeks, repeekNoInfo: log.repeekNoInfo, peekLoss: log.peekLoss, decide: log.decideN ? log.decide / log.decideN : 0, done: log.timeout ? 0 : 1 };
+  return { k: log.kills, l: log.losses, t: time, c: clear ? 1 : 0, flawless: log.kills === enemies.length && log.losses === 0 ? 1 : 0, back: log.back, backOther: log.backOther, backOtherSeen: log.backOtherSeen, front: log.front, bomb: log.bomb, timeout: log.timeout ? 1 : 0, warn: log.warn, rsNum: log.rsNum, rsDen: log.rsDen, hold: log.holdUsed, outsideKills: log.outsideKills, peeks: log.peeks, repeekNoInfo: log.repeekNoInfo, peekLoss: log.peekLoss, decide: log.decideN ? log.decide / log.decideN : 0, done: log.timeout ? 0 : 1 };
 }
 
 function grid(W) {

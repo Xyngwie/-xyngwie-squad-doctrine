@@ -31,20 +31,22 @@ function wilson(k, n, z = 1.96) {
 }
 function evalArm(p, n, rseed, nMeasure) {
   const rnd = F.makeRng(rseed);
-  const a = { n, clear: 0, flawless: 0, r: 0, k: 0, l: 0, t: 0, back: 0, front: 0, bomb: 0, timeout: 0, warn: 0, rsNum: 0, rsDen: 0, hold: 0, peeks: 0, repeek: 0, peekLoss: 0 };
+  const a = { n, clear: 0, flawless: 0, r: 0, k: 0, l: 0, t: 0, back: 0, backOther: 0, backOtherSeen: 0, front: 0, bomb: 0, timeout: 0, warn: 0, rsNum: 0, rsDen: 0, hold: 0, peeks: 0, repeek: 0, peekLoss: 0 };
   for (let i = 0; i < n; i++) {
     const o = F.runEpisode(sc, p, rnd, { world: W, hazard, measure: i < nMeasure });
-    a.clear += o.c; a.flawless += o.flawless; a.r += R(o); a.k += o.k; a.l += o.l; a.t += o.t; a.back += o.back; a.front += o.front; a.bomb += o.bomb; a.timeout += o.timeout; a.warn += o.warn ? 1 : 0; a.rsNum += o.rsNum; a.rsDen += o.rsDen; a.hold += o.hold; a.peeks += o.peeks || 0; a.repeek += o.repeekNoInfo || 0; a.peekLoss += o.peekLoss || 0;
+    a.clear += o.c; a.flawless += o.flawless; a.r += R(o); a.k += o.k; a.l += o.l; a.t += o.t; a.back += o.back; a.backOther += o.backOther || 0; a.backOtherSeen += o.backOtherSeen || 0; a.front += o.front; a.bomb += o.bomb; a.timeout += o.timeout; a.warn += o.warn ? 1 : 0; a.rsNum += o.rsNum; a.rsDen += o.rsDen; a.hold += o.hold; a.peeks += o.peeks || 0; a.repeek += o.repeekNoInfo || 0; a.peekLoss += o.peekLoss || 0;
   }
   const ci = wilson(a.clear, n);
   return {
     plan: p, key: key(p), n, clearRate: a.clear / n, clearCI: ci, flawlessRate: a.flawless / n, meanReward: a.r / n,
     lossesPerRun: a.l / n, timePerRun: a.t / n, bombRate: a.bomb / n, timeoutRate: a.timeout / n, warnRate: a.warn / n,
-    backHitShare: a.back + a.front ? a.back / (a.back + a.front) : 0, backHitsPerRun: a.back / n,
+    backHitShare: a.back + a.front ? a.back / (a.back + a.front) : 0, backHitsPerRun: a.back / n, backOtherPerRun: a.backOther / n, backOtherSeenPerRun: a.backOtherSeen / n,
     rearSecurity: a.rsDen ? a.rsNum / a.rsDen : null, holdMean: a.hold / n,
     ...(p.peek !== undefined ? { peeksPerRun: a.peeks / n, repeekNoInfoPerRun: a.repeek / n, peekLossPerRun: a.peekLoss / n } : {}),
-    // 昇格: 成功のWilson下限、維持率、1回あたりの背中被弾率（T-013で合意）
-    promoted: nMeasure ? (ci[0] >= sc.promotion.clearWilsonLow && a.rsDen > 0 && a.rsNum / a.rsDen >= sc.promotion.rearSecurity && a.back / n <= sc.promotion.backHitsPerRunMax) : null,
+    // 昇格: 成功のWilson下限、維持率、1回あたりの背中被弾率（T-013で合意）。
+    // 背中被弾は 2026-12-16 から「別の小屋から起きてきた敵に撃たれた分」で数える（promoted）。前の定義（視界の外すべて）の判定も promotedOld に残す
+    promoted: nMeasure ? (ci[0] >= sc.promotion.clearWilsonLow && a.rsDen > 0 && a.rsNum / a.rsDen >= sc.promotion.rearSecurity && a.backOther / n <= sc.promotion.backHitsPerRunMax) : null,
+    promotedOld: nMeasure ? (ci[0] >= sc.promotion.clearWilsonLow && a.rsDen > 0 && a.rsNum / a.rsDen >= sc.promotion.rearSecurity && a.back / n <= sc.promotion.backHitsPerRunMax) : null,
   };
 }
 
