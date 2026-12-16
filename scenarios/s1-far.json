@@ -75,7 +75,8 @@
   "dwellResetOutside": 5,
   "missionPerHut": 45,
   "clearMaxLosses": 1,
-  "compartmentRadius": 3.0
+  "compartmentRadius": 3.0,
+  "sharpRate": 0
  },
  "planSpace": {
   "entry1": [
@@ -107,6 +108,6 @@
  "promotion": {
   "clearWilsonLow": 0.5,
   "rearSecurity": 0.5,
-  "backHitMax": 0.1
+  "backHitsPerRunMax": 0.05
  }
 }

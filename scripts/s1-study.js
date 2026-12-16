@@ -1,10 +1,12 @@
 'use strict';
 // S1（小屋2つ）の検証。籠城・時間超過ペナルティの有り無しで、全作戦の成績と、学習がどの作戦を選ぶかを調べる。
-// 使い方: node scripts/s1-study.js <on|off> <enum|learn> [seed]
+// 使い方: node scripts/s1-study.js <on|off> <enum|learn> [seed] [シナリオ名] [flash|noflash]
+// noflash は資源縛り（フラッシュバンなし）の系統。両方の小屋を静かに入る作戦だけで学ぶ
 const fs = require('fs');
 const path = require('path');
 const F = require('../src/field');
-const [mode, part, seedArg, scName] = process.argv.slice(2);
+const [mode, part, seedArg, scName, variantArg] = process.argv.slice(2);
+const variant = variantArg || 'flash';
 const sc = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scenarios', `${scName || 's1'}.json`), 'utf8'));
 const hazard = mode !== 'off';
 const seed = +(seedArg || 20261216);
@@ -15,6 +17,7 @@ const S = sc.planSpace;
 const arms = [];
 for (const entry1 of S.entry1) for (const split of S.split) for (const hold of S.hold) for (const watch of S.watch) for (const entry2 of S.entry2) {
   if (split === 4 && watch !== 'door') continue; // 外の見張りがいないときは見張り位置は関係ない
+  if (variant === 'noflash' && (entry1 === 'flash' || entry2 === 'flash')) continue;
   arms.push({ entry1, split, hold, watch, entry2 });
 }
 const key = (p) => `${p.entry1}/${p.split}/${p.hold}/${p.watch}/${p.entry2}`;
@@ -37,20 +40,25 @@ function evalArm(p, n, rseed, nMeasure) {
     lossesPerRun: a.l / n, timePerRun: a.t / n, bombRate: a.bomb / n, timeoutRate: a.timeout / n, warnRate: a.warn / n,
     backHitShare: a.back + a.front ? a.back / (a.back + a.front) : 0, backHitsPerRun: a.back / n,
     rearSecurity: a.rsDen ? a.rsNum / a.rsDen : null, holdMean: a.hold / n,
-    promoted: nMeasure ? (ci[0] >= sc.promotion.clearWilsonLow && a.rsDen && a.rsNum / a.rsDen >= sc.promotion.rearSecurity && (a.back + a.front ? a.back / (a.back + a.front) : 0) <= sc.promotion.backHitMax) : null,
+    // 昇格: 成功のWilson下限、維持率、1回あたりの背中被弾率（T-013で合意）
+    promoted: nMeasure ? (ci[0] >= sc.promotion.clearWilsonLow && a.rsDen > 0 && a.rsNum / a.rsDen >= sc.promotion.rearSecurity && a.back / n <= sc.promotion.backHitsPerRunMax) : null,
   };
 }
 
-const out = { scenario: sc.id, hazard, seed, at: new Date().toISOString() };
+const out = { scenario: sc.id, variant, hazard, seed, at: new Date().toISOString() };
 if (part === 'enum') {
   const first = arms.map((p, i) => evalArm(p, 800, seed + i * 7919, 0));
   first.sort((a, b) => b.meanReward - a.meanReward);
   const topKeys = new Set(first.slice(0, 10).map((x) => x.key));
   [...first].sort((a, b) => b.clearRate - a.clearRate).slice(0, 6).forEach((x) => topKeys.add(x.key));
+  // 基準にする作戦（前の段の最強手）も必ず測る
+  const base = (sc.baselines || {})[variant];
+  if (base) topKeys.add(base);
   const deep = [...topKeys].map((k, i) => evalArm(arms.find((p) => key(p) === k), 4000, seed + 1e6 + i * 104729, 800));
   deep.sort((a, b) => b.meanReward - a.meanReward);
   out.allArms = first.map(({ plan, key, clearRate, meanReward, lossesPerRun, timePerRun, bombRate, timeoutRate }) => ({ key, clearRate, meanReward, lossesPerRun, timePerRun, bombRate, timeoutRate }));
   out.deep = deep;
+  if (base) out.baseline = deep.find((d) => d.key === base);
 } else {
   // 学習: 全作戦を1つの表で選ぶUCB。独立に nLearners 本育て、最後に選んだ作戦を数える
   const nL = 40, eps = 3000, c = 0.35;
@@ -74,5 +82,5 @@ if (part === 'enum') {
 }
 const dir = path.join(__dirname, '..', 'results', sc.id);
 fs.mkdirSync(dir, { recursive: true });
-fs.writeFileSync(path.join(dir, `${hazard ? 'hazard' : 'nohazard'}-${part}.json`), JSON.stringify(out, null, 1));
+fs.writeFileSync(path.join(dir, `${variant === 'flash' ? '' : variant + '-'}${hazard ? 'hazard' : 'nohazard'}-${part}.json`), JSON.stringify(out, null, 1));
 console.log('done', mode, part);

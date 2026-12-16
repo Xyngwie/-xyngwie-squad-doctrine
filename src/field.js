@@ -131,7 +131,11 @@ function runEpisode(sc, plan, rnd, opt = {}) {
   function loud(hutId) {
     if (t0 === null) {
       t0 = t;
-      for (const e of enemies) if (e.alive && e.state === 'sleep' && e.hut !== hutId) e.wakeAt = t + U(P.wakeMin, P.wakeMax);
+      for (const e of enemies) if (e.alive && e.state === 'sleep' && e.hut !== hutId) {
+        // カンの良い敵（割合 sharpRate）は早く起きる。sharpRate が 0 なら乱数を引かない（S1の結果を変えない）
+        e.sharp = P.sharpRate > 0 && rnd() < P.sharpRate;
+        e.wakeAt = t + (e.sharp ? U(P.sharpWakeMin, P.sharpWakeMax) : U(P.wakeMin, P.wakeMax));
+      }
     }
     for (const e of enemies) if (e.alive && e.hut === hutId && e.state === 'sleep') wakeNow(e, true);
   }
