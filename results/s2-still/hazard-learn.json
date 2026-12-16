@@ -1,0 +1,55 @@
+{
+ "scenario": "s2-still",
+ "variant": "flash",
+ "hazard": true,
+ "seed": 20261216,
+ "at": "2026-12-16T14:43:03.500Z",
+ "learners": 40,
+ "episodesPerLearner": 3000,
+ "picks": [
+  [
+   "flash/3/5/mid/flash",
+   9
+  ],
+  [
+   "flash/3/5/door/flash",
+   9
+  ],
+  [
+   "flash/3/15/door/flash",
+   6
+  ],
+  [
+   "flash/3/10/door/flash",
+   4
+  ],
+  [
+   "flash/3/15/mid/flash",
+   3
+  ],
+  [
+   "flash/3/0/door/flash",
+   2
+  ],
+  [
+   "flash/3/W/door/flash",
+   2
+  ],
+  [
+   "flash/3/10/mid/flash",
+   2
+  ],
+  [
+   "flash/3/0/mid/flash",
+   1
+  ],
+  [
+   "quiet/3/15/door/flash",
+   1
+  ],
+  [
+   "quiet/3/10/mid/flash",
+   1
+  ]
+ ]
+}
