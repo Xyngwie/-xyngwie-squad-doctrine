@@ -1,0 +1,15 @@
+{
+ "scenario": "s3-far",
+ "variant": "flash",
+ "hazard": true,
+ "seed": 20261216,
+ "at": "2026-12-16T14:59:00.414Z",
+ "learners": 40,
+ "episodesPerLearner": 3000,
+ "picks": [
+  [
+   "flash/3/0/mid/flash/1",
+   40
+  ]
+ ]
+}

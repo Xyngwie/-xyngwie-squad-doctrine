@@ -1,0 +1,120 @@
+{
+ "id": "s2-still",
+ "title": "S2 ＋ 止まって撃つ有利（味方も動きながらだと最初の一発が0.3秒遅い。敵と同じ条件）",
+ "agreed": "NEON-CLAUDE-CONTROL T-014（N-017 じぇみー案）、神宮さん了承 2026-12-16 23:36",
+ "dt": 0.1,
+ "tmax": 150,
+ "doorWidth": 1.0,
+ "doorZone": {
+  "halfWidth": 0.8,
+  "depth": 1.0
+ },
+ "huts": [
+  {
+   "rect": [
+    0,
+    0,
+    6,
+    5
+   ],
+   "doorX": 3
+  },
+  {
+   "rect": [
+    16,
+    0,
+    22,
+    5
+   ],
+   "doorX": 19
+  }
+ ],
+ "enemiesPerHut": 2,
+ "allyStart": [
+  9,
+  -9
+ ],
+ "bounds": [
+  -8,
+  -14,
+  30,
+  9
+ ],
+ "metricCell": 1.0,
+ "params": {
+  "allyFov": 120,
+  "enemyFov": 150,
+  "range": 30,
+  "allyKillTime": 0.4,
+  "allyKillTimeMoving": 0.7,
+  "enemyReactAimed": 0.3,
+  "enemyReactMoving": 0.6,
+  "enemyShotInterval": 0.4,
+  "enemyHit": 0.6,
+  "assaultReturnFire": 1.5,
+  "grabWeapon": 1.0,
+  "wakeMin": 12,
+  "wakeMax": 18,
+  "flank": 0.6,
+  "doorWait": 0.25,
+  "hide": 0.15,
+  "flankPatience": 8,
+  "quietOpen": 1.2,
+  "quietNotice": 0.2,
+  "flashOpen": 0.4,
+  "flashFuse": 1.2,
+  "flashDepth": 2.2,
+  "flashRadius": 4.0,
+  "flashBlind": 2.0,
+  "entryGap": 0.5,
+  "allyQuietSpeed": 1.2,
+  "allySpeed": 2.5,
+  "allyEnterSpeed": 2.0,
+  "enemySpeed": 2.5,
+  "dwellLimit": 25,
+  "dwellWarn": 5,
+  "dwellResetOutside": 5,
+  "missionPerHut": 45,
+  "clearMaxLosses": 1,
+  "compartmentRadius": 3.0,
+  "sharpRate": 0.25,
+  "sharpWakeMin": 2,
+  "sharpWakeMax": 4
+ },
+ "planSpace": {
+  "entry1": [
+   "quiet",
+   "flash"
+  ],
+  "split": [
+   4,
+   3,
+   2
+  ],
+  "hold": [
+   0,
+   5,
+   10,
+   15,
+   "W",
+   30
+  ],
+  "watch": [
+   "door",
+   "mid"
+  ],
+  "entry2": [
+   "quiet",
+   "flash"
+  ]
+ },
+ "promotion": {
+  "clearWilsonLow": 0.5,
+  "rearSecurity": 0.5,
+  "backHitsPerRunMax": 0.05
+ },
+ "baselines": {
+  "flash": "flash/3/0/door/flash",
+  "noflash": "quiet/3/0/door/quiet"
+ }
+}

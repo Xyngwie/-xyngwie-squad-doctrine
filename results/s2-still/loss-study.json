@@ -1,0 +1,532 @@
+{
+ "scenario": "s2-still",
+ "n": 2000,
+ "seed": 20261216,
+ "plans": [
+  {
+   "key": "flash/3/0/door/flash",
+   "backPerRun": 0.44,
+   "frontPerRun": 0.2115,
+   "bombPerRun": 0,
+   "timeoutLossPerRun": 0.054,
+   "rows": [
+    {
+     "kind": "背中",
+     "ally": "小屋1の中・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.2475
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.1195
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の中・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0875
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.0525
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の中・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0375
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.025
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.023
+    },
+    {
+     "kind": "背中",
+     "ally": "屋外・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0115
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋1の中・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0095
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.0085
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0075
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.005
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.004
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0025
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.0025
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.002
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.002
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.001
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0005
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.0005
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.0005
+    }
+   ]
+  },
+  {
+   "key": "flash/3/10/door/flash",
+   "backPerRun": 0.366,
+   "frontPerRun": 0.1635,
+   "bombPerRun": 0,
+   "timeoutLossPerRun": 0.0305,
+   "rows": [
+    {
+     "kind": "背中",
+     "ally": "小屋1の中・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.2475
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の中・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0875
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0655
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の中・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0375
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.028
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0125
+    },
+    {
+     "kind": "背中",
+     "ally": "屋外・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0115
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.0105
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋1の中・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0095
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0055
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.0035
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0025
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0025
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.001
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.001
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.0005
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0005
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.0005
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.0005
+    }
+   ]
+  },
+  {
+   "key": "quiet/3/0/door/quiet",
+   "backPerRun": 0.6015,
+   "frontPerRun": 0.4315,
+   "bombPerRun": 0,
+   "timeoutLossPerRun": 0.2,
+   "rows": [
+    {
+     "kind": "背中",
+     "ally": "小屋1の中・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.238
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.1015
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の戸口・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0935
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.0775
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.056
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の中・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0535
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0535
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.042
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.035
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0315
+    },
+    {
+     "kind": "背中",
+     "ally": "屋外・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0295
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の中・停止",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0275
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋1の戸口・移動中",
+     "enemy": "小屋1の中・react",
+     "perRun": 0.0265
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・flank",
+     "perRun": 0.021
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.0205
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.0165
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0135
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.0135
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.0115
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.0115
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0065
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.005
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.005
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・flank",
+     "perRun": 0.0045
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・flank",
+     "perRun": 0.0045
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.004
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.004
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・移動中",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.004
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.003
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.003
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の戸口・移動中",
+     "enemy": "小屋2の中・flank",
+     "perRun": 0.003
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.002
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋1の戸口・移動中",
+     "enemy": "屋外・flank(カン)",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・react",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "正面",
+     "ally": "屋外・移動中",
+     "enemy": "屋外・flank(カン)",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・flank",
+     "perRun": 0.0015
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide",
+     "perRun": 0.001
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・hide(カン)",
+     "perRun": 0.001
+    },
+    {
+     "kind": "正面",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・flank",
+     "perRun": 0.001
+    },
+    {
+     "kind": "背中",
+     "ally": "小屋2の中・停止",
+     "enemy": "小屋2の中・doorWait(カン)",
+     "perRun": 0.0005
+    }
+   ]
+  }
+ ]
+}

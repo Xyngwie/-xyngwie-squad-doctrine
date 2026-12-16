@@ -1,0 +1,31 @@
+{
+ "scenario": "s3-l",
+ "variant": "noflash",
+ "hazard": true,
+ "seed": 20261216,
+ "at": "2026-12-16T14:59:00.399Z",
+ "learners": 40,
+ "episodesPerLearner": 3000,
+ "picks": [
+  [
+   "quiet/3/0/door/quiet/1",
+   31
+  ],
+  [
+   "quiet/3/0/mid/quiet/1",
+   6
+  ],
+  [
+   "quiet/3/0/door/quiet/0",
+   1
+  ],
+  [
+   "quiet/2/0/door/quiet/1",
+   1
+  ],
+  [
+   "quiet/3/0/mid/quiet/0",
+   1
+  ]
+ ]
+}
