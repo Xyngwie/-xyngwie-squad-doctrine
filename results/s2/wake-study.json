@@ -1,0 +1,115 @@
+{
+  "scenario": "s2",
+  "n": 4000,
+  "seed": 20261216,
+  "plans": [
+    {
+      "key": "flash/3/0/door/flash",
+      "clearRate": 0.9995,
+      "backHitsPerRun": 0.00425,
+      "firstLoud": {
+        "flash": 1,
+        "allyShot": 0,
+        "enemyShot": 0,
+        "none": 0
+      },
+      "meanFirstLoudT": 10.199999999999838,
+      "meanArriveHut2T": 22.60005113781716,
+      "medianSecondsFromFirstLoudToHut2": 12.400000000000071,
+      "awakeAtArrival": 0.17942264988897114,
+      "sharpAwakeAtArrival": 1,
+      "normalAwakeAtArrival": 0.062415426251691476,
+      "outsideAtArrival": 0
+    },
+    {
+      "key": "quiet/3/0/door/flash",
+      "clearRate": 0.962,
+      "backHitsPerRun": 0.08125,
+      "firstLoud": {
+        "flash": 0,
+        "allyShot": 0.99825,
+        "enemyShot": 0.00175,
+        "none": 0
+      },
+      "meanFirstLoudT": 11.889049999999553,
+      "meanArriveHut2T": 22.204310568681887,
+      "medianSecondsFromFirstLoudToHut2": 10.100000000000072,
+      "awakeAtArrival": 0.12130265909769944,
+      "sharpAwakeAtArrival": 1,
+      "normalAwakeAtArrival": 0,
+      "outsideAtArrival": 0
+    },
+    {
+      "key": "quiet/3/0/mid/flash",
+      "clearRate": 0.9615,
+      "backHitsPerRun": 0.08125,
+      "firstLoud": {
+        "flash": 0,
+        "allyShot": 0.99825,
+        "enemyShot": 0.00175,
+        "none": 0
+      },
+      "meanFirstLoudT": 11.889049999999553,
+      "meanArriveHut2T": 22.20423861852277,
+      "medianSecondsFromFirstLoudToHut2": 10.100000000000072,
+      "awakeAtArrival": 0.12168042010502626,
+      "sharpAwakeAtArrival": 1,
+      "normalAwakeAtArrival": 0,
+      "outsideAtArrival": 0
+    },
+    {
+      "key": "flash/3/0/door/quiet",
+      "clearRate": 0.81375,
+      "backHitsPerRun": 0.33925,
+      "firstLoud": {
+        "flash": 1,
+        "allyShot": 0,
+        "enemyShot": 0,
+        "none": 0
+      },
+      "meanFirstLoudT": 10.199999999999838,
+      "meanArriveHut2T": 22.60005113781716,
+      "medianSecondsFromFirstLoudToHut2": 12.400000000000071,
+      "awakeAtArrival": 0.17942264988897114,
+      "sharpAwakeAtArrival": 1,
+      "normalAwakeAtArrival": 0.062415426251691476,
+      "outsideAtArrival": 0
+    },
+    {
+      "key": "quiet/3/0/door/quiet",
+      "clearRate": 0.83675,
+      "backHitsPerRun": 0.29675,
+      "firstLoud": {
+        "flash": 0,
+        "allyShot": 0.99825,
+        "enemyShot": 0.00175,
+        "none": 0
+      },
+      "meanFirstLoudT": 11.889049999999553,
+      "meanArriveHut2T": 22.204310568681887,
+      "medianSecondsFromFirstLoudToHut2": 10.100000000000072,
+      "awakeAtArrival": 0.12130265909769944,
+      "sharpAwakeAtArrival": 1,
+      "normalAwakeAtArrival": 0,
+      "outsideAtArrival": 0
+    },
+    {
+      "key": "quiet/3/0/mid/quiet",
+      "clearRate": 0.83625,
+      "backHitsPerRun": 0.29675,
+      "firstLoud": {
+        "flash": 0,
+        "allyShot": 0.99825,
+        "enemyShot": 0.00175,
+        "none": 0
+      },
+      "meanFirstLoudT": 11.889049999999553,
+      "meanArriveHut2T": 22.20423861852277,
+      "medianSecondsFromFirstLoudToHut2": 10.100000000000072,
+      "awakeAtArrival": 0.12168042010502626,
+      "sharpAwakeAtArrival": 1,
+      "normalAwakeAtArrival": 0,
+      "outsideAtArrival": 0
+    }
+  ]
+}
