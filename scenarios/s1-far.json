@@ -1,0 +1,112 @@
+{
+ "id": "s1-far",
+ "title": "S1 変種：小屋の間を30mに広げ、敵が起きる前に2軒目へ着けない配置",
+ "agreed": "NEON-CLAUDE-CONTROL T-010〜T-012（C-019〜C-024、N-012〜N-015）",
+ "dt": 0.1,
+ "tmax": 150,
+ "doorWidth": 1.0,
+ "doorZone": {
+  "halfWidth": 0.8,
+  "depth": 1.0
+ },
+ "huts": [
+  {
+   "rect": [
+    0,
+    0,
+    6,
+    5
+   ],
+   "doorX": 3
+  },
+  {
+   "rect": [
+    30,
+    0,
+    36,
+    5
+   ],
+   "doorX": 33
+  }
+ ],
+ "enemiesPerHut": 2,
+ "allyStart": [
+  16,
+  -9
+ ],
+ "bounds": [
+  -8,
+  -14,
+  44,
+  9
+ ],
+ "metricCell": 1.0,
+ "params": {
+  "allyFov": 120,
+  "enemyFov": 150,
+  "range": 30,
+  "allyKillTime": 0.4,
+  "enemyReactAimed": 0.3,
+  "enemyReactMoving": 0.6,
+  "enemyShotInterval": 0.4,
+  "enemyHit": 0.6,
+  "assaultReturnFire": 1.5,
+  "grabWeapon": 1.0,
+  "wakeMin": 12,
+  "wakeMax": 18,
+  "flank": 0.6,
+  "doorWait": 0.25,
+  "hide": 0.15,
+  "flankPatience": 8,
+  "quietOpen": 1.2,
+  "quietNotice": 0.2,
+  "flashOpen": 0.4,
+  "flashFuse": 1.2,
+  "flashDepth": 2.2,
+  "flashRadius": 4.0,
+  "flashBlind": 2.0,
+  "entryGap": 0.5,
+  "allyQuietSpeed": 1.2,
+  "allySpeed": 2.5,
+  "allyEnterSpeed": 2.0,
+  "enemySpeed": 2.5,
+  "dwellLimit": 25,
+  "dwellWarn": 5,
+  "dwellResetOutside": 5,
+  "missionPerHut": 45,
+  "clearMaxLosses": 1,
+  "compartmentRadius": 3.0
+ },
+ "planSpace": {
+  "entry1": [
+   "quiet",
+   "flash"
+  ],
+  "split": [
+   4,
+   3,
+   2
+  ],
+  "hold": [
+   0,
+   5,
+   10,
+   15,
+   "W",
+   30
+  ],
+  "watch": [
+   "door",
+   "mid"
+  ],
+  "entry2": [
+   "quiet",
+   "flash"
+  ]
+ },
+ "promotion": {
+  "clearWilsonLow": 0.5,
+  "rearSecurity": 0.5,
+  "backHitMax": 0.1
+ }
+}

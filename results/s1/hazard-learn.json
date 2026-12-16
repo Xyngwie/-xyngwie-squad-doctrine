@@ -1,0 +1,26 @@
+{
+ "scenario": "s1",
+ "hazard": true,
+ "seed": 20261216,
+ "at": "2026-12-16T07:39:13.687Z",
+ "learners": 40,
+ "episodesPerLearner": 3000,
+ "picks": [
+  [
+   "flash/3/0/door/flash",
+   21
+  ],
+  [
+   "flash/3/0/mid/flash",
+   16
+  ],
+  [
+   "flash/4/0/door/flash",
+   2
+  ],
+  [
+   "quiet/3/0/mid/flash",
+   1
+  ]
+ ]
+}
