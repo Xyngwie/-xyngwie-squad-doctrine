@@ -1,0 +1,589 @@
+{
+ "scenario": "s2",
+ "variant": "noflash",
+ "hazard": true,
+ "seed": 20261216,
+ "at": "2026-12-16T09:09:37.344Z",
+ "allArms": [
+  {
+   "key": "quiet/3/0/mid/quiet",
+   "clearRate": 0.875,
+   "meanReward": 33.106350000000035,
+   "lossesPerRun": 0.51375,
+   "timePerRun": 19.82787499999992,
+   "bombRate": 0,
+   "timeoutRate": 0.075
+  },
+  {
+   "key": "quiet/3/0/door/quiet",
+   "clearRate": 0.82625,
+   "meanReward": 28.13469999999998,
+   "lossesPerRun": 0.63,
+   "timePerRun": 20.850749999999906,
+   "bombRate": 0,
+   "timeoutRate": 0.0875
+  },
+  {
+   "key": "quiet/4/0/door/quiet",
+   "clearRate": 0.7925,
+   "meanReward": 26.260099999999955,
+   "lossesPerRun": 0.74625,
+   "timePerRun": 15.41225000000009,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/0/door/quiet",
+   "clearRate": 0.8325,
+   "meanReward": 21.740000000000045,
+   "lossesPerRun": 0.745,
+   "timePerRun": 25.43124999999982,
+   "bombRate": 0,
+   "timeoutRate": 0.165
+  },
+  {
+   "key": "quiet/2/0/mid/quiet",
+   "clearRate": 0.81375,
+   "meanReward": 18.14760000000013,
+   "lossesPerRun": 0.82625,
+   "timePerRun": 26.943499999999787,
+   "bombRate": 0,
+   "timeoutRate": 0.18625
+  },
+  {
+   "key": "quiet/4/5/door/quiet",
+   "clearRate": 0.635,
+   "meanReward": 1.5769499999999124,
+   "lossesPerRun": 1.36875,
+   "timePerRun": 19.68262500000026,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/5/door/quiet",
+   "clearRate": 0.68375,
+   "meanReward": 0.7593500000000565,
+   "lossesPerRun": 1.22875,
+   "timePerRun": 33.41412499999982,
+   "bombRate": 0,
+   "timeoutRate": 0.2075
+  },
+  {
+   "key": "quiet/3/5/mid/quiet",
+   "clearRate": 0.66,
+   "meanReward": -1.8873499999999266,
+   "lossesPerRun": 1.2825,
+   "timePerRun": 34.28087499999983,
+   "bombRate": 0,
+   "timeoutRate": 0.2225
+  },
+  {
+   "key": "quiet/3/15/door/quiet",
+   "clearRate": 0.6375,
+   "meanReward": -6.203199999999939,
+   "lossesPerRun": 1.34625,
+   "timePerRun": 38.78924999999981,
+   "bombRate": 0,
+   "timeoutRate": 0.22625
+  },
+  {
+   "key": "quiet/3/15/mid/quiet",
+   "clearRate": 0.63375,
+   "meanReward": -7.903499999999927,
+   "lossesPerRun": 1.385,
+   "timePerRun": 39.72749999999978,
+   "bombRate": 0,
+   "timeoutRate": 0.245
+  },
+  {
+   "key": "quiet/2/5/mid/quiet",
+   "clearRate": 0.675,
+   "meanReward": -9.035599999999837,
+   "lossesPerRun": 1.41875,
+   "timePerRun": 39.9952499999996,
+   "bombRate": 0,
+   "timeoutRate": 0.32
+  },
+  {
+   "key": "quiet/2/5/door/quiet",
+   "clearRate": 0.6725,
+   "meanReward": -9.925449999999836,
+   "lossesPerRun": 1.43,
+   "timePerRun": 40.21987499999957,
+   "bombRate": 0,
+   "timeoutRate": 0.31875
+  },
+  {
+   "key": "quiet/4/10/door/quiet",
+   "clearRate": 0.53875,
+   "meanReward": -10.913500000000107,
+   "lossesPerRun": 1.64375,
+   "timePerRun": 23.033750000000285,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/10/door/quiet",
+   "clearRate": 0.59875,
+   "meanReward": -11.250649999999883,
+   "lossesPerRun": 1.4725,
+   "timePerRun": 39.22037499999979,
+   "bombRate": 0,
+   "timeoutRate": 0.2575
+  },
+  {
+   "key": "quiet/3/10/mid/quiet",
+   "clearRate": 0.6125,
+   "meanReward": -11.844499999999869,
+   "lossesPerRun": 1.485,
+   "timePerRun": 40.07999999999977,
+   "bombRate": 0,
+   "timeoutRate": 0.2725
+  },
+  {
+   "key": "quiet/3/W/door/quiet",
+   "clearRate": 0.60375,
+   "meanReward": -11.969599999999852,
+   "lossesPerRun": 1.46625,
+   "timePerRun": 41.61149999999982,
+   "bombRate": 0,
+   "timeoutRate": 0.25875
+  },
+  {
+   "key": "quiet/3/W/mid/quiet",
+   "clearRate": 0.6075,
+   "meanReward": -12.739499999999852,
+   "lossesPerRun": 1.48375,
+   "timePerRun": 42.223749999999825,
+   "bombRate": 0,
+   "timeoutRate": 0.26625
+  },
+  {
+   "key": "quiet/4/15/door/quiet",
+   "clearRate": 0.46125,
+   "meanReward": -21.36490000000013,
+   "lossesPerRun": 1.89375,
+   "timePerRun": 27.44350000000035,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/W/door/quiet",
+   "clearRate": 0.61375,
+   "meanReward": -23.283149999999818,
+   "lossesPerRun": 1.6975,
+   "timePerRun": 48.926624999999476,
+   "bombRate": 0,
+   "timeoutRate": 0.38625
+  },
+  {
+   "key": "quiet/2/W/mid/quiet",
+   "clearRate": 0.61,
+   "meanReward": -23.877049999999862,
+   "lossesPerRun": 1.7125,
+   "timePerRun": 48.75512499999951,
+   "bombRate": 0,
+   "timeoutRate": 0.39
+  },
+  {
+   "key": "quiet/2/10/door/quiet",
+   "clearRate": 0.5975,
+   "meanReward": -25.16014999999983,
+   "lossesPerRun": 1.74875,
+   "timePerRun": 47.80662499999951,
+   "bombRate": 0,
+   "timeoutRate": 0.40125
+  },
+  {
+   "key": "quiet/2/10/mid/quiet",
+   "clearRate": 0.5925,
+   "meanReward": -25.532149999999856,
+   "lossesPerRun": 1.7625,
+   "timePerRun": 47.986624999999506,
+   "bombRate": 0,
+   "timeoutRate": 0.4075
+  },
+  {
+   "key": "quiet/2/15/door/quiet",
+   "clearRate": 0.5875,
+   "meanReward": -26.3586999999999,
+   "lossesPerRun": 1.7575,
+   "timePerRun": 49.49049999999949,
+   "bombRate": 0,
+   "timeoutRate": 0.41125
+  },
+  {
+   "key": "quiet/4/W/door/quiet",
+   "clearRate": 0.45125,
+   "meanReward": -27.069150000000096,
+   "lossesPerRun": 2.03,
+   "timePerRun": 28.29787500000035,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/15/mid/quiet",
+   "clearRate": 0.5725,
+   "meanReward": -29.58244999999998,
+   "lossesPerRun": 1.8325,
+   "timePerRun": 50.4561249999995,
+   "bombRate": 0,
+   "timeoutRate": 0.4275
+  },
+  {
+   "key": "quiet/2/30/mid/quiet",
+   "clearRate": 0.3575,
+   "meanReward": -64.29200000000017,
+   "lossesPerRun": 2.58875,
+   "timePerRun": 63.94874999999907,
+   "bombRate": 1.165,
+   "timeoutRate": 0.64125
+  },
+  {
+   "key": "quiet/3/30/mid/quiet",
+   "clearRate": 0.33625,
+   "meanReward": -67.06850000000018,
+   "lossesPerRun": 2.66,
+   "timePerRun": 64.92124999999905,
+   "bombRate": 1.9175,
+   "timeoutRate": 0.65375
+  },
+  {
+   "key": "quiet/2/30/door/quiet",
+   "clearRate": 0.34125,
+   "meanReward": -67.40700000000032,
+   "lossesPerRun": 2.65625,
+   "timePerRun": 65.23624999999906,
+   "bombRate": 1.205,
+   "timeoutRate": 0.65875
+  },
+  {
+   "key": "quiet/3/30/door/quiet",
+   "clearRate": 0.33375,
+   "meanReward": -67.82860000000029,
+   "lossesPerRun": 2.66375,
+   "timePerRun": 65.57149999999905,
+   "bombRate": 1.89625,
+   "timeoutRate": 0.66125
+  },
+  {
+   "key": "quiet/4/30/door/quiet",
+   "clearRate": 0.085,
+   "meanReward": -92.1382500000001,
+   "lossesPerRun": 3.65875,
+   "timePerRun": 24.783125000000158,
+   "bombRate": 3.55375,
+   "timeoutRate": 0
+  }
+ ],
+ "deep": [
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 0,
+    "watch": "mid",
+    "entry2": "quiet"
+   },
+   "key": "quiet/3/0/mid/quiet",
+   "n": 4000,
+   "clearRate": 0.843,
+   "clearCI": [
+    0.831397201660805,
+    0.8539445960766479
+   ],
+   "flawlessRate": 0.73725,
+   "meanReward": 29.120210000000334,
+   "lossesPerRun": 0.6025,
+   "timePerRun": 21.168224999999932,
+   "bombRate": 0,
+   "timeoutRate": 0.091,
+   "warnRate": 0,
+   "backHitShare": 0.572336265884653,
+   "backHitsPerRun": 0.29275,
+   "rearSecurity": 0.9617840557275542,
+   "holdMean": 0.09830000000000523,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 0,
+    "watch": "door",
+    "entry2": "quiet"
+   },
+   "key": "quiet/3/0/door/quiet",
+   "n": 4000,
+   "clearRate": 0.83875,
+   "clearCI": [
+    0.8270287663001666,
+    0.8498211870046793
+   ],
+   "flawlessRate": 0.7325,
+   "meanReward": 28.75831000000049,
+   "lossesPerRun": 0.61125,
+   "timePerRun": 21.160474999999916,
+   "bombRate": 0,
+   "timeoutRate": 0.091,
+   "warnRate": 0,
+   "backHitShare": 0.5824123017779913,
+   "backHitsPerRun": 0.303,
+   "rearSecurity": 0.9621819960861057,
+   "holdMean": 0.0981750000000052,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 4,
+    "hold": 0,
+    "watch": "door",
+    "entry2": "quiet"
+   },
+   "key": "quiet/4/0/door/quiet",
+   "n": 4000,
+   "clearRate": 0.8095,
+   "clearCI": [
+    0.797035497414251,
+    0.8213705853838298
+   ],
+   "flawlessRate": 0.62575,
+   "meanReward": 26.27376999999992,
+   "lossesPerRun": 0.753,
+   "timePerRun": 15.384325000000185,
+   "bombRate": 0,
+   "timeoutRate": 0,
+   "warnRate": 0,
+   "backHitShare": 0.4681274900398406,
+   "backHitsPerRun": 0.3525,
+   "rearSecurity": 0.8143848731450455,
+   "holdMean": 0.0992000000000055,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 2,
+    "hold": 0,
+    "watch": "door",
+    "entry2": "quiet"
+   },
+   "key": "quiet/2/0/door/quiet",
+   "n": 4000,
+   "clearRate": 0.83,
+   "clearCI": [
+    0.8180436696895211,
+    0.8413230744893693
+   ],
+   "flawlessRate": 0.76225,
+   "meanReward": 21.579720000000357,
+   "lossesPerRun": 0.74525,
+   "timePerRun": 25.688199999999565,
+   "bombRate": 0,
+   "timeoutRate": 0.16875,
+   "warnRate": 0,
+   "backHitShare": 0.6513480392156863,
+   "backHitsPerRun": 0.26575,
+   "rearSecurity": 0.9806830806723291,
+   "holdMean": 0.09542500000000458,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 2,
+    "hold": 0,
+    "watch": "mid",
+    "entry2": "quiet"
+   },
+   "key": "quiet/2/0/mid/quiet",
+   "n": 4000,
+   "clearRate": 0.82475,
+   "clearCI": [
+    0.8126580165359927,
+    0.8362188021673246
+   ],
+   "flawlessRate": 0.76325,
+   "meanReward": 20.88904000000027,
+   "lossesPerRun": 0.7595,
+   "timePerRun": 25.98364999999956,
+   "bombRate": 0,
+   "timeoutRate": 0.17375,
+   "warnRate": 0,
+   "backHitShare": 0.667070952092177,
+   "backHitsPerRun": 0.275,
+   "rearSecurity": 0.9793303167420815,
+   "holdMean": 0.09492500000000446,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 5,
+    "watch": "door",
+    "entry2": "quiet"
+   },
+   "key": "quiet/3/5/door/quiet",
+   "n": 4000,
+   "clearRate": 0.66525,
+   "clearCI": [
+    0.6504731785295175,
+    0.6797097138206694
+   ],
+   "flawlessRate": 0.50425,
+   "meanReward": -1.1377199999999281,
+   "lossesPerRun": 1.26625,
+   "timePerRun": 34.044299999999296,
+   "bombRate": 0,
+   "timeoutRate": 0.2175,
+   "warnRate": 0,
+   "backHitShare": 0.5013110846245531,
+   "backHitsPerRun": 0.52575,
+   "rearSecurity": 0.9748811365068454,
+   "holdMean": 4.835000000000004,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 5,
+    "watch": "mid",
+    "entry2": "quiet"
+   },
+   "key": "quiet/3/5/mid/quiet",
+   "n": 4000,
+   "clearRate": 0.66025,
+   "clearCI": [
+    0.6454247132463743,
+    0.6747677738889809
+   ],
+   "flawlessRate": 0.47975,
+   "meanReward": -1.7429499999999016,
+   "lossesPerRun": 1.289,
+   "timePerRun": 33.72612499999935,
+   "bombRate": 0,
+   "timeoutRate": 0.2135,
+   "warnRate": 0,
+   "backHitShare": 0.5076708507670851,
+   "backHitsPerRun": 0.546,
+   "rearSecurity": 0.9758026127889141,
+   "holdMean": 4.792500000000005,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 4,
+    "hold": 5,
+    "watch": "door",
+    "entry2": "quiet"
+   },
+   "key": "quiet/4/5/door/quiet",
+   "n": 4000,
+   "clearRate": 0.58525,
+   "clearCI": [
+    0.5699070364267456,
+    0.6004293724861346
+   ],
+   "flawlessRate": 0.365,
+   "meanReward": -4.622820000000092,
+   "lossesPerRun": 1.52475,
+   "timePerRun": 19.813300000000115,
+   "bombRate": 0,
+   "timeoutRate": 0,
+   "warnRate": 0,
+   "backHitShare": 0.4420396786358419,
+   "backHitsPerRun": 0.674,
+   "rearSecurity": 0.7642576204523107,
+   "holdMean": 4.9637500000000045,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 15,
+    "watch": "door",
+    "entry2": "quiet"
+   },
+   "key": "quiet/3/15/door/quiet",
+   "n": 4000,
+   "clearRate": 0.62375,
+   "clearCI": [
+    0.6086249254281864,
+    0.6386376036388975
+   ],
+   "flawlessRate": 0.47175,
+   "meanReward": -9.499640000000174,
+   "lossesPerRun": 1.4125,
+   "timePerRun": 40.70534999999933,
+   "bombRate": 0,
+   "timeoutRate": 0.254,
+   "warnRate": 0.66625,
+   "backHitShare": 0.4741044454035391,
+   "backHitsPerRun": 0.54925,
+   "rearSecurity": 0.9814060164233203,
+   "holdMean": 11.73750000000001,
+   "promoted": false
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 15,
+    "watch": "mid",
+    "entry2": "quiet"
+   },
+   "key": "quiet/3/15/mid/quiet",
+   "n": 4000,
+   "clearRate": 0.6125,
+   "clearCI": [
+    0.5973010719343446,
+    0.6274830453993683
+   ],
+   "flawlessRate": 0.44775,
+   "meanReward": -11.40833000000021,
+   "lossesPerRun": 1.462,
+   "timePerRun": 41.11457499999937,
+   "bombRate": 0,
+   "timeoutRate": 0.2595,
+   "warnRate": 0.67175,
+   "backHitShare": 0.4735966735966736,
+   "backHitsPerRun": 0.5695,
+   "rearSecurity": 0.9804877037282793,
+   "holdMean": 11.78625000000001,
+   "promoted": false
+  }
+ ],
+ "baseline": {
+  "plan": {
+   "entry1": "quiet",
+   "split": 3,
+   "hold": 0,
+   "watch": "door",
+   "entry2": "quiet"
+  },
+  "key": "quiet/3/0/door/quiet",
+  "n": 4000,
+  "clearRate": 0.83875,
+  "clearCI": [
+   0.8270287663001666,
+   0.8498211870046793
+  ],
+  "flawlessRate": 0.7325,
+  "meanReward": 28.75831000000049,
+  "lossesPerRun": 0.61125,
+  "timePerRun": 21.160474999999916,
+  "bombRate": 0,
+  "timeoutRate": 0.091,
+  "warnRate": 0,
+  "backHitShare": 0.5824123017779913,
+  "backHitsPerRun": 0.303,
+  "rearSecurity": 0.9621819960861057,
+  "holdMean": 0.0981750000000052,
+  "promoted": false
+ }
+}
