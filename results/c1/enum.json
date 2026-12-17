@@ -1,0 +1,551 @@
+{
+ "scenario": "c1",
+ "seed": 20261217,
+ "at": "2026-12-17T03:18:11.601Z",
+ "arms": [
+  {
+   "key": "each/run/none/same/corner",
+   "n": 4000,
+   "clearRate": 0.6845,
+   "clearCI": [
+    0.669927140772572,
+    0.6987188116547168
+   ],
+   "meanReward": 28.31841250000039,
+   "timeToGoal": 12.537016070124414,
+   "killsPerRun": 0.3555,
+   "shotAtPerRun": 1.37475,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/run/none/other/corner",
+   "n": 4000,
+   "clearRate": 0.658,
+   "clearCI": [
+    0.6431534988782249,
+    0.672543305910456
+   ],
+   "meanReward": 23.225887499999683,
+   "timeToGoal": 12.726614741641209,
+   "killsPerRun": 0.36725,
+   "shotAtPerRun": 1.54875,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0.47975,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/none/same/corner",
+   "n": 4000,
+   "clearRate": 0.63675,
+   "clearCI": [
+    0.6217210043309838,
+    0.6515165782946627
+   ],
+   "meanReward": 19.381087500000046,
+   "timeToGoal": 12.514978405967769,
+   "killsPerRun": 0.56025,
+   "shotAtPerRun": 1.59475,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/peek/same/corner",
+   "n": 4000,
+   "clearRate": 0.623,
+   "clearCI": [
+    0.607869735594341,
+    0.6378942326905183
+   ],
+   "meanReward": 15.799299999999636,
+   "timeToGoal": 14.126324237560326,
+   "killsPerRun": 0.55025,
+   "shotAtPerRun": 1.475,
+   "peeksPerRun": 2.411,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.1975,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/run/peek/same/corner",
+   "n": 4000,
+   "clearRate": 0.58325,
+   "clearCI": [
+    0.5678983755223884,
+    0.5984418713045591
+   ],
+   "meanReward": 7.199212499999929,
+   "timeToGoal": 16.203664809258278,
+   "killsPerRun": 0.349,
+   "shotAtPerRun": 1.498,
+   "peeksPerRun": 4.98575,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.231,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/run/peek/other/corner",
+   "n": 4000,
+   "clearRate": 0.5715,
+   "clearCI": [
+    0.5561026908340071,
+    0.586760103738086
+   ],
+   "meanReward": 5.042537499999852,
+   "timeToGoal": 16.198534558180363,
+   "killsPerRun": 0.3225,
+   "shotAtPerRun": 1.548,
+   "peeksPerRun": 4.94625,
+   "sideSwitchPerRun": 0.48325,
+   "replanPerRun": 0.21825,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/run/none/same/straight",
+   "n": 4000,
+   "clearRate": 0.55375,
+   "clearCI": [
+    0.5383003666103827,
+    0.5690964894490578
+   ],
+   "meanReward": 3.3023999999999645,
+   "timeToGoal": 13.449390519187313,
+   "killsPerRun": 0.45725,
+   "shotAtPerRun": 2.06125,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/none/same/straight",
+   "n": 4000,
+   "clearRate": 0.5455,
+   "clearCI": [
+    0.5300328170659593,
+    0.5608798703890089
+   ],
+   "meanReward": 1.7529124999999504,
+   "timeToGoal": 13.468538038496785,
+   "killsPerRun": 0.4735,
+   "shotAtPerRun": 2.09575,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/peek/same/straight",
+   "n": 4000,
+   "clearRate": 0.55475,
+   "clearCI": [
+    0.5393027846655366,
+    0.5700921524368702
+   ],
+   "meanReward": 1.1286999999999485,
+   "timeToGoal": 17.70401081568298,
+   "killsPerRun": 0.508,
+   "shotAtPerRun": 2.0315,
+   "peeksPerRun": 2.63525,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.33125,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/none/other/corner",
+   "n": 4000,
+   "clearRate": 0.53975,
+   "clearCI": [
+    0.5242731092318916,
+    0.5551506122260201
+   ],
+   "meanReward": 0.6363124999999672,
+   "timeToGoal": 13.550138953218777,
+   "killsPerRun": 0.563,
+   "shotAtPerRun": 2.1215,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0.921,
+   "replanPerRun": 0,
+   "timeoutRate": 0.001
+  },
+  {
+   "key": "each/run/peek/same/straight",
+   "n": 4000,
+   "clearRate": 0.543,
+   "clearCI": [
+    0.5275283420524934,
+    0.558389142795059
+   ],
+   "meanReward": -1.1056750000000466,
+   "timeToGoal": 17.874171270718477,
+   "killsPerRun": 0.49725,
+   "shotAtPerRun": 2.01675,
+   "peeksPerRun": 2.75475,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.33,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/peek/other/corner",
+   "n": 4000,
+   "clearRate": 0.532,
+   "clearCI": [
+    0.5165132924852015,
+    0.5474253008897212
+   ],
+   "meanReward": -1.6022375000000397,
+   "timeToGoal": 15.041799812030302,
+   "killsPerRun": 0.536,
+   "shotAtPerRun": 1.90125,
+   "peeksPerRun": 2.8555,
+   "sideSwitchPerRun": 0.744,
+   "replanPerRun": 0.202,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/walk/none/same/corner",
+   "n": 4000,
+   "clearRate": 0.5545,
+   "clearCI": [
+    0.5390521742452108,
+    0.5698432425964545
+   ],
+   "meanReward": -3.2537750000001235,
+   "timeToGoal": 25.525293056807424,
+   "killsPerRun": 0.33375,
+   "shotAtPerRun": 1.3015,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/run/peek/other/straight",
+   "n": 4000,
+   "clearRate": 0.51525,
+   "clearCI": [
+    0.4997548413277793,
+    0.5307158945774573
+   ],
+   "meanReward": -5.32863749999996,
+   "timeToGoal": 16.26130519165443,
+   "killsPerRun": 0.459,
+   "shotAtPerRun": 2.281,
+   "peeksPerRun": 2.60775,
+   "sideSwitchPerRun": 1.03175,
+   "replanPerRun": 0.3045,
+   "timeoutRate": 0.00025
+  },
+  {
+   "key": "skip/run/peek/other/straight",
+   "n": 4000,
+   "clearRate": 0.51425,
+   "clearCI": [
+    0.49875488750970265,
+    0.5297177673525677
+   ],
+   "meanReward": -5.7200499999999215,
+   "timeToGoal": 16.665143412736864,
+   "killsPerRun": 0.46,
+   "shotAtPerRun": 2.28175,
+   "peeksPerRun": 2.6615,
+   "sideSwitchPerRun": 1.0215,
+   "replanPerRun": 0.2855,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/run/none/other/straight",
+   "n": 4000,
+   "clearRate": 0.502,
+   "clearCI": [
+    0.4865104797123394,
+    0.5174856823735933
+   ],
+   "meanReward": -7.06133749999986,
+   "timeToGoal": 14.86322211155349,
+   "killsPerRun": 0.43375,
+   "shotAtPerRun": 2.62675,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 1.22675,
+   "replanPerRun": 0,
+   "timeoutRate": 0.00025
+  },
+  {
+   "key": "each/walk/peek/other/corner",
+   "n": 4000,
+   "clearRate": 0.545,
+   "clearCI": [
+    0.5295318907464825,
+    0.5603817561870026
+   ],
+   "meanReward": -7.074737500000216,
+   "timeToGoal": 29.494931192660193,
+   "killsPerRun": 0.35475,
+   "shotAtPerRun": 1.3445,
+   "peeksPerRun": 4.7,
+   "sideSwitchPerRun": 0.5975,
+   "replanPerRun": 0.258,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/walk/none/other/corner",
+   "n": 4000,
+   "clearRate": 0.5355,
+   "clearCI": [
+    0.5200172619805934,
+    0.5509146150447114
+   ],
+   "meanReward": -7.294249999999848,
+   "timeToGoal": 26.88001867413539,
+   "killsPerRun": 0.3055,
+   "shotAtPerRun": 1.39525,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0.52175,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/run/none/other/straight",
+   "n": 4000,
+   "clearRate": 0.497,
+   "clearCI": [
+    0.4815154318355828,
+    0.5124903250355181
+   ],
+   "meanReward": -8.033312499999873,
+   "timeToGoal": 14.956363179074186,
+   "killsPerRun": 0.436,
+   "shotAtPerRun": 2.636,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 1.2305,
+   "replanPerRun": 0,
+   "timeoutRate": 0.00025
+  },
+  {
+   "key": "skip/walk/none/same/corner",
+   "n": 4000,
+   "clearRate": 0.52575,
+   "clearCI": [
+    0.5102581008775464,
+    0.5411924859788367
+   ],
+   "meanReward": -8.122362499999872,
+   "timeToGoal": 25.244626723727286,
+   "killsPerRun": 0.53875,
+   "shotAtPerRun": 1.51025,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/peek/same/corner",
+   "n": 4000,
+   "clearRate": 0.52475,
+   "clearCI": [
+    0.5092574956013014,
+    0.5401950102121155
+   ],
+   "meanReward": -9.157225000000137,
+   "timeToGoal": 26.883706526917926,
+   "killsPerRun": 0.5235,
+   "shotAtPerRun": 1.45475,
+   "peeksPerRun": 2.22875,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.19475,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/walk/peek/same/corner",
+   "n": 4000,
+   "clearRate": 0.5335,
+   "clearCI": [
+    0.5180149002256875,
+    0.5489208147136846
+   ],
+   "meanReward": -9.24477499999988,
+   "timeToGoal": 29.887113402061054,
+   "killsPerRun": 0.3475,
+   "shotAtPerRun": 1.34225,
+   "peeksPerRun": 4.7715,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.233,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/peek/other/corner",
+   "n": 4000,
+   "clearRate": 0.48575,
+   "clearCI": [
+    0.47028223264743235,
+    0.5012451124902974
+   ],
+   "meanReward": -16.497875000000192,
+   "timeToGoal": 28.09650025733426,
+   "killsPerRun": 0.51425,
+   "shotAtPerRun": 1.6185,
+   "peeksPerRun": 2.53575,
+   "sideSwitchPerRun": 0.66525,
+   "replanPerRun": 0.1865,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/none/other/corner",
+   "n": 4000,
+   "clearRate": 0.461,
+   "clearCI": [
+    0.4455968347439896,
+    0.4764780045803233
+   ],
+   "meanReward": -20.520762499999776,
+   "timeToGoal": 27.593844902385964,
+   "killsPerRun": 0.48775,
+   "shotAtPerRun": 1.7325,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0.661,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/none/same/straight",
+   "n": 4000,
+   "clearRate": 0.43025,
+   "clearCI": [
+    0.4149804903701461,
+    0.44565335688295193
+   ],
+   "meanReward": -25.668349999999794,
+   "timeToGoal": 27.236141778036508,
+   "killsPerRun": 0.415,
+   "shotAtPerRun": 1.9265,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/walk/none/same/straight",
+   "n": 4000,
+   "clearRate": 0.4295,
+   "clearCI": [
+    0.4142344975465337,
+    0.44490078892433954
+   ],
+   "meanReward": -25.80589999999973,
+   "timeToGoal": 27.254714784633823,
+   "killsPerRun": 0.4465,
+   "shotAtPerRun": 1.97475,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/none/other/straight",
+   "n": 4000,
+   "clearRate": 0.4195,
+   "clearCI": [
+    0.40429136433732366,
+    0.43486311170388625
+   ],
+   "meanReward": -28.585337499999827,
+   "timeToGoal": 29.762425506555502,
+   "killsPerRun": 0.4035,
+   "shotAtPerRun": 2.029,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0.60225,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/walk/none/other/straight",
+   "n": 4000,
+   "clearRate": 0.413,
+   "clearCI": [
+    0.39783177622297655,
+    0.4283351730389522
+   ],
+   "meanReward": -29.728649999999817,
+   "timeToGoal": 29.85145278450367,
+   "killsPerRun": 0.406,
+   "shotAtPerRun": 2.06525,
+   "peeksPerRun": 0,
+   "sideSwitchPerRun": 0.613,
+   "replanPerRun": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/peek/other/straight",
+   "n": 4000,
+   "clearRate": 0.40025,
+   "clearCI": [
+    0.38516901802620235,
+    0.41552239793790563
+   ],
+   "meanReward": -32.289050000000174,
+   "timeToGoal": 30.828357276702697,
+   "killsPerRun": 0.35675,
+   "shotAtPerRun": 2.0975,
+   "peeksPerRun": 2.0285,
+   "sideSwitchPerRun": 0.5695,
+   "replanPerRun": 0.16725,
+   "timeoutRate": 0
+  },
+  {
+   "key": "each/walk/peek/other/straight",
+   "n": 4000,
+   "clearRate": 0.385,
+   "clearCI": [
+    0.3700374272138882,
+    0.40018325284498313
+   ],
+   "meanReward": -34.64268750000005,
+   "timeToGoal": 30.240746753247254,
+   "killsPerRun": 0.36325,
+   "shotAtPerRun": 2.121,
+   "peeksPerRun": 1.97025,
+   "sideSwitchPerRun": 0.5935,
+   "replanPerRun": 0.18175,
+   "timeoutRate": 0
+  },
+  {
+   "key": "skip/walk/peek/same/straight",
+   "n": 4000,
+   "clearRate": 0.36225,
+   "clearCI": [
+    0.34749321478381257,
+    0.3772711215475747
+   ],
+   "meanReward": -38.068012499999725,
+   "timeToGoal": 29.035231193927462,
+   "killsPerRun": 0.37925,
+   "shotAtPerRun": 2.0065,
+   "peeksPerRun": 2.12775,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.188,
+   "timeoutRate": 0.052
+  },
+  {
+   "key": "each/walk/peek/same/straight",
+   "n": 4000,
+   "clearRate": 0.35425,
+   "clearCI": [
+    0.3395740779505135,
+    0.3692056100371431
+   ],
+   "meanReward": -39.49071249999974,
+   "timeToGoal": 29.190437544107862,
+   "killsPerRun": 0.404,
+   "shotAtPerRun": 2.08525,
+   "peeksPerRun": 2.201,
+   "sideSwitchPerRun": 0,
+   "replanPerRun": 0.20325,
+   "timeoutRate": 0.05425
+  }
+ ]
+}
