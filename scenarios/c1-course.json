@@ -1,0 +1,257 @@
+{
+ "id": "l1",
+ "comment": "1人の基礎訓練コース（2026-12-17 神宮さん了承）：幅2mの通路でL字角→T字路→ト字路→ホール。各角の曲がった先に30%で死角の敵、ホールに1〜2人の見張り。",
+ "bounds": [
+  0,
+  0,
+  18,
+  35
+ ],
+ "free": [
+  [
+   0,
+   0,
+   2,
+   10
+  ],
+  [
+   0,
+   8,
+   12,
+   10
+  ],
+  [
+   10,
+   1,
+   12,
+   24
+  ],
+  [
+   2,
+   16,
+   10,
+   18
+  ],
+  [
+   5,
+   24,
+   17,
+   34
+  ]
+ ],
+ "start": [
+  1,
+  1
+ ],
+ "goal": [
+  11,
+  33
+ ],
+ "timeLimit": 90,
+ "nodes": [
+  {
+   "name": "L字角",
+   "hug": [
+    1.6,
+    8.4
+   ],
+   "pie": [
+    0.6,
+    9.4
+   ],
+   "dirs": [
+    0
+   ],
+   "turn": true
+  },
+  {
+   "name": "T字路",
+   "hug": [
+    10.4,
+    9.6
+   ],
+   "pie": [
+    11.4,
+    8.6
+   ],
+   "dirs": [
+    90,
+    -90
+   ],
+   "turn": true
+  },
+  {
+   "name": "ト字路",
+   "hug": [
+    10.6,
+    17
+   ],
+   "pie": [
+    11.4,
+    17
+   ],
+   "dirs": [
+    180
+   ],
+   "turn": false
+  },
+  {
+   "name": "ホールの入口",
+   "hug": [
+    11,
+    24.6
+   ],
+   "pie": [
+    11,
+    24.6
+   ],
+   "dirs": [
+    150,
+    30
+   ],
+   "turn": false
+  }
+ ],
+ "deadSpots": [
+  {
+   "node": 0,
+   "at": [
+    5,
+    8.5
+   ],
+   "face": 180
+  },
+  {
+   "node": 1,
+   "at": [
+    10.5,
+    13
+   ],
+   "face": -90
+  },
+  {
+   "node": 1,
+   "at": [
+    10.5,
+    5
+   ],
+   "face": 90
+  },
+  {
+   "node": 2,
+   "at": [
+    7,
+    16.5
+   ],
+   "face": 0
+  },
+  {
+   "node": 3,
+   "at": [
+    8,
+    24.5
+   ],
+   "face": 0
+  },
+  {
+   "node": 3,
+   "at": [
+    14,
+    24.5
+   ],
+   "face": 180
+  }
+ ],
+ "hallSpots": [
+  {
+   "at": [
+    5.6,
+    33.4
+   ],
+   "face": -60
+  },
+  {
+   "at": [
+    16.4,
+    33.4
+   ],
+   "face": -120
+  },
+  {
+   "at": [
+    5.6,
+    29
+   ],
+   "face": -30
+  },
+  {
+   "at": [
+    16.4,
+    29
+   ],
+   "face": -150
+  },
+  {
+   "at": [
+    7,
+    31
+   ],
+   "face": -60
+  },
+  {
+   "at": [
+    15,
+    31
+   ],
+   "face": -120
+  }
+ ],
+ "hallMin": 1,
+ "hallMax": 2,
+ "params": {
+  "allyFov": 120,
+  "enemyFov": 150,
+  "range": 30,
+  "allyKillTime": 0.4,
+  "allyKillTimeMoving": 0.7,
+  "enemyReactAmbush": 0.25,
+  "enemyMemReact": 0.3,
+  "enemyShotInterval": 0.4,
+  "enemyHit": 0.6,
+  "allySpeed": 2.5,
+  "allyQuietSpeed": 1.2,
+  "peekExposure": 0.2,
+  "peekGap": 0.3,
+  "peekFirstShot": 0,
+  "knownRadius": 1,
+  "hitNearDist": 10,
+  "hitFarDist": 30,
+  "hitFar": 0.2,
+  "runHitMul": 0.5,
+  "walkReady": true,
+  "deadP": 0.3,
+  "deadFov": 60,
+  "deadRange": 6,
+  "preStop": 1.0,
+  "pieDist": 3,
+  "pieRange": 6
+ },
+ "planSpace": {
+  "pace": [
+   "run",
+   "walk"
+  ],
+  "look": [
+   "none",
+   "peek"
+  ],
+  "turn": [
+   "hug",
+   "pie"
+  ],
+  "react": [
+   "none",
+   "engage"
+  ]
+ }
+}

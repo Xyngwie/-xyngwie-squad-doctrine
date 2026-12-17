@@ -7,7 +7,7 @@
   "private": true,
   "engines": { "node": ">=18" },
   "scripts": {
-    "test": "node test/smoke.js && node test/field.js",
+    "test": "node test/smoke.js && node test/field.js && node test/free.js",
     "train": "node scripts/train.js",
     "summarize": "node scripts/summarize.js"
   }
