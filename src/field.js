@@ -639,4 +639,4 @@ function grid(W) {
   return { n, cx, cy, adj, cell };
 }
 
-module.exports = { makeRng, buildWorld, runEpisode, segX };
+module.exports = { makeRng, buildWorld, runEpisode, segX, los, inFov, blocked };

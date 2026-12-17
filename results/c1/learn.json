@@ -1,0 +1,21 @@
+{
+ "scenario": "c1",
+ "seed": 20261217,
+ "at": "2026-12-17T03:18:11.600Z",
+ "learners": 40,
+ "episodesPerLearner": 2000,
+ "picks": [
+  [
+   "each/run/none/same/corner",
+   30
+  ],
+  [
+   "each/run/none/other/corner",
+   6
+  ],
+  [
+   "skip/run/none/same/corner",
+   4
+  ]
+ ]
+}
