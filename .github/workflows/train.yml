@@ -12,6 +12,9 @@ on:
       scale:
         description: '訓練時間の倍率（1 で約11分）'
         default: '1'
+      free_scale:
+        description: '練習コース（自由に動いて学ぶ場面）の学習時間の倍率（1 で1人あたり25分、0 で回さない）'
+        default: '1'
 
 permissions:
   contents: write
@@ -43,6 +46,34 @@ jobs:
           git add data results
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -m "訓練の記録を追加（run ${GITHUB_RUN_ID}）"
+          for i in 1 2 3; do
+            if git pull --rebase && git push; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+
+  # 練習コース（自由に動いて学ぶ場面、歩く敵入り）の長期の経過観察。上の訓練とは別の機械で同時に回る
+  free:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 動作確認
+        run: node test/free.js
+      - name: 練習コースの学習
+        env:
+          FREE_SCALE: ${{ inputs.free_scale || '1' }}
+        run: node scripts/free-train.js --scale "$FREE_SCALE"
+      - name: 記録をリポジトリに保存
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/free data/runs results
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -m "練習コースの記録を追加（run ${GITHUB_RUN_ID}）"
           for i in 1 2 3; do
             if git pull --rebase && git push; then exit 0; fi
             sleep 10
