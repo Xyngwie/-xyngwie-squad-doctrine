@@ -148,8 +148,31 @@ function cornerRoute(W, ax, ay, bx, by) {
   return r;
 }
 
+// 角から角へ（2026-12-17 神宮さん了承）：屋外の区間を、小屋の角（壁から体の幅 g だけ外）を伝う道に置き換える。
+// 一本の長い区間より短い区間をつなぐほうを選ぶよう、区間の長さの2乗で道を比べる。角ごとに止まって見る（pause 秒）
+function boundRoute(W, ax, ay, bx, by, g, pause) {
+  const nodes = [[ax, ay]];
+  for (const h of W.huts) nodes.push([h.x0 - g, h.y0 - g], [h.x1 + g, h.y0 - g], [h.x1 + g, h.y1 + g], [h.x0 - g, h.y1 + g]);
+  nodes.push([bx, by]);
+  const n = nodes.length, dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n);
+  dist[0] = 0;
+  for (;;) {
+    let u = -1; for (let i = 0; i < n; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity || u === n - 1) break;
+    done[u] = 1;
+    for (let v = 0; v < n; v++) {
+      if (done[v] || blocked(W, nodes[u][0], nodes[u][1], nodes[v][0], nodes[v][1])) continue;
+      const d = dist[u] + (nodes[v][0] - nodes[u][0]) ** 2 + (nodes[v][1] - nodes[u][1]) ** 2;
+      if (d < dist[v]) { dist[v] = d; prev[v] = u; }
+    }
+  }
+  if (dist[n - 1] === Infinity) return null;
+  const r = []; for (let v = prev[n - 1]; v > 0; v = prev[v]) r.unshift([nodes[v][0], nodes[v][1], pause]);
+  return r;
+}
+
 // ---------- 1エピソード ----------
-// plan: { entry1:'quiet'|'flash', split:4|3|2, hold:秒|'W'|'inf', watch:'door'|'mid', entry2:'quiet'|'flash' }
+// plan: { entry1:'quiet'|'flash', split:4|3|2, hold:秒|'W'|'inf', watch:'door'|'mid'|'corner', entry2:'quiet'|'flash', peek?:回数, move?:'straight'|'corner' }
 function runEpisode(sc, plan, rnd, opt = {}) {
   const W = opt.world || buildWorld(sc);
   const P = sc.params, DT = sc.dt;
@@ -214,10 +237,26 @@ function runEpisode(sc, plan, rnd, opt = {}) {
   // 外の見張りの位置: いま攻めている小屋（hk）と次の小屋（hn）の間。小屋2つなら最後まで動かない
   function watchPt(k, hi = 0) {
     const h0 = W.huts[hi], h1 = W.huts[Math.min(hi + 1, nH - 1)];
+    if (plan.watch === 'corner') {
+      // 確保した小屋の、次の小屋の戸口にいちばん近い角。壁から体の幅ほど外に寄る。2人目はその角から壁ぞいに
+      const cs = [[h0.x0, h0.y0, -1, -1], [h0.x1, h0.y0, 1, -1], [h0.x0, h0.y1, -1, 1], [h0.x1, h0.y1, 1, 1]];
+      let b = cs[0], bd = Infinity; for (const c of cs) { const d = Math.hypot(c[0] - h1.doorX, c[1] - h1.doorY); if (d < bd) { bd = d; b = c; } }
+      const g = P.cornerGap;
+      return k === 0 ? [b[0] + b[2] * g, b[1] + b[3] * g] : [b[0] + b[2] * g, b[1] - b[3] * (0.6 + k)];
+    }
     if (plan.watch === 'door') return [h0.doorX + 2.5 + k * 1.5, h0.y0 - 3.5 - k * 0.5];
     return [(h0.x1 + h1.x0) / 2 + k * 1.2, h0.y0 - 5 - k * 0.5];
   }
   function goTo(a, x, y) { a.path = outdoorDetour(W, route(W, a, x, y), a.x, a.y); }
+  // 小屋から小屋への移りと見張りの移りは、作戦の動き方（まっすぐ／角から角へ）に従う
+  function goToMove(a, x, y) {
+    if (plan.move !== 'corner' || insideHut(W, x, y) >= 0) return goTo(a, x, y);
+    const pre = route(W, a, x, y).slice(0, -1);
+    const [fx, fy] = pre.length ? pre[pre.length - 1] : [a.x, a.y];
+    const mid = boundRoute(W, fx, fy, x, y, P.cornerGap, P.peekExposure);
+    if (!mid) return goTo(a, x, y);
+    a.path = [...pre, ...mid, [x, y]];
+  }
   const entryTeam = () => allies.filter((a) => a.alive && a.role === 'entry');
   // 1軒目へ寄る
   entryTeam().forEach((a, k) => { const p = stackPts(W.huts[0])[k]; goTo(a, p[0], p[1]); });
@@ -230,7 +269,11 @@ function runEpisode(sc, plan, rnd, opt = {}) {
     if (u.side === 'A' && u.faceMove) u.face = Math.atan2(dy, dx);
     if (u.side === 'E' && u.role === 'flank') u.face = Math.atan2(dy, dx);
     if (u.side === 'E' && W.closed) { const zh = insideHut(W, u.x, u.y); if (zh >= 0 && Math.abs(u.x - W.huts[zh].doorX) < 0.6 && u.y - W.huts[zh].y0 < 0.6) W.closed[zh] = false; }
-    if (d <= s) { u.x = tx; u.y = ty; u.path.shift(); } else { u.x += (dx / d) * s; u.y += (dy / d) * s; }
+    if (d <= s) {
+      const pz = u.path[0][2]; u.x = tx; u.y = ty; u.path.shift();
+      // 角に着いたら止まって、次に進む向きを見る
+      if (pz && u.path.length) { u.waitUntil = t + pz; u.face = Math.atan2(u.path[0][1] - u.y, u.path[0][0] - u.x); }
+    } else { u.x += (dx / d) * s; u.y += (dy / d) * s; }
   }
 
   const enemyHutAlive = (h) => enemies.some((e) => e.alive && e.hut === h && insideHut(W, e.x, e.y) === h);
@@ -322,7 +365,7 @@ function runEpisode(sc, plan, rnd, opt = {}) {
         S.hutCleared[S.hut] = true;
         if (S.hut < nH - 1) {
           S.phase = 'hold'; S.holdStart = t;
-          team.forEach((a, k) => { const p = holdPts(h)[k]; a.path = [p]; a.faceMove = false; a.face = -Math.PI / 2; });
+          team.forEach((a, k) => { const p = holdPts(h)[k]; goTo(a, p[0], p[1]); a.faceMove = false; a.face = -Math.PI / 2; });
         } else { S.phase = 'sweep'; }
       }
     } else if (S.phase === 'hold') {
@@ -337,11 +380,11 @@ function runEpisode(sc, plan, rnd, opt = {}) {
         S.phase = 'move'; S.hut++; S.moveAt = t;
         team.forEach((a, k) => { a.faceMove = true; a.leaveAt = t + k * 0.5; a.path = null; a.moving = false; });
         // 小屋が3つ以上なら、外の見張りも次の小屋の間へ移る
-        if (S.hut < nH - 1) allies.filter((a) => a.alive && a.role === 'watch').forEach((a, k) => { const p = watchPt(k, S.hut); goTo(a, p[0], p[1]); });
+        if (S.hut < nH - 1) allies.filter((a) => a.alive && a.role === 'watch').forEach((a, k) => { const p = watchPt(k, S.hut); goToMove(a, p[0], p[1]); });
       }
     } else if (S.phase === 'move') {
       const sp = stackPts(W.huts[S.hut]);
-      team.forEach((a, k) => { if (!a.path && t >= a.leaveAt && !a.moving) { a.moving = true; goTo(a, sp[k][0], sp[k][1]); } });
+      team.forEach((a, k) => { if (!a.path && t >= a.leaveAt && !a.moving) { a.moving = true; goToMove(a, sp[k][0], sp[k][1]); } });
       if (team.every((a) => a.moving && arrived(a))) {
         if (enemyHutAlive(S.hut)) { S.phase = 'approach'; S.flashed = false; team.forEach((a) => { a.moving = false; }); }
         else if (S.hut < nH - 1 && anyEnemy()) { S.hutCleared[S.hut] = true; S.phase = 'hold'; S.holdStart = t - 1e9; }
@@ -416,7 +459,8 @@ function runEpisode(sc, plan, rnd, opt = {}) {
     // 味方: 見つけてから killTime 秒で倒す
     for (const a of allies) {
       if (!a.alive) continue;
-      if (a.observing) { a.tgt = -1; a.acq = 0; continue; }
+      // 覗いている人も撃てる（peekFirstShot があるシナリオだけ。2026-12-17 神宮さん）
+      if (a.observing && P.peekFirstShot === undefined) { a.tgt = -1; a.acq = 0; continue; }
       let best = -1, bd = 1e9;
       for (let j = 0; j < enemies.length; j++) {
         const e = enemies[j]; if (!e.alive) continue;
@@ -428,10 +472,12 @@ function runEpisode(sc, plan, rnd, opt = {}) {
         a.acq += DT;
         // 止まって撃つ有利（ダメージレース）: 動いている間は、見つけてから倒すまでが長い。
         // 敵の enemyReactAimed / enemyReactMoving と同じ条件を味方にも当てる。値がなければ差なし（S1・S2のまま）
-        const amoving = a.path && a.path.length && !a.paused;
+        const amoving = a.path && a.path.length && !a.paused && !(a.waitUntil > t);
         let need = amoving && P.allyKillTimeMoving !== undefined ? P.allyKillTimeMoving : P.allyKillTime;
         const m = allyMem.get(best);
         if (m && Math.hypot(enemies[best].x - m[0], enemies[best].y - m[1]) <= knownR) need = P.allyKillTime; // 覚えた位置なら、動いていても構えて待つのと同じ
+        // 覗きの初弾0秒は「そこに居る前提で撃つ」から。待ち伏せの定位置（戸口わき・物陰）か覚えた位置にいる敵だけ。それ以外は構えて撃つのと同じ
+        if (a.observing) need = (enemies[best].role === 'doorWait' || enemies[best].role === 'hide' || (m && Math.hypot(enemies[best].x - m[0], enemies[best].y - m[1]) <= knownR)) ? P.peekFirstShot : P.allyKillTime;
         if (a.acq >= need) {
           const e = enemies[best]; e.alive = false; log.kills++; E(`A${a.i}(${a.x.toFixed(1)},${a.y.toFixed(1)}) kills E${enemies.indexOf(e)}[${e.role}] at (${e.x.toFixed(1)},${e.y.toFixed(1)}) phase=${S.phase}`); if (zoneOf(W, e.x, e.y) < 0) log.outsideKills++; a.tgt = -1; a.acq = 0;
           if (t0 === null) { loud(insideHut(W, a.x, a.y) >= 0 ? insideHut(W, a.x, a.y) : S.hut); noiseHut = S.hut; } else noiseHut = Math.max(0, zoneOf(W, a.x, a.y));
@@ -457,6 +503,8 @@ function runEpisode(sc, plan, rnd, opt = {}) {
       let react = moving ? P.enemyReactMoving : P.enemyReactAimed;
       if (e.mem && Math.hypot(a.x - e.mem[0], a.y - e.mem[1]) <= knownR) react = P.enemyReactAimed; // 同じ条件を敵にも
       // 探しに来た敵が止まって撃つときの初弾（searchReact があるシナリオだけ）。構えて待っていた敵の有利（enemyReactAimed）は、位置を知らない探し手にはない
+      // 待ち伏せ（戸口や物陰で構えて待つ敵）の初弾（enemyReactAmbush があるシナリオだけ。2026-12-17 神宮さん）
+      if (P.enemyReactAmbush !== undefined && (e.role === 'doorWait' || e.role === 'hide') && !moving) react = P.enemyReactAmbush;
       if (P.searchReact !== undefined && searchR > 0 && e.role === 'flank' && !moving && !(e.mem && Math.hypot(a.x - e.mem[0], a.y - e.mem[1]) <= knownR)) react = P.searchReact;
       if (e.acq >= react) {
         e.shotT -= DT;
@@ -473,7 +521,7 @@ function runEpisode(sc, plan, rnd, opt = {}) {
             const otherHut = e.hut !== workHut;
             if (otherHut) { log.backOther++; if (seen) log.backOtherSeen++; }
             if (a.observing) log.peekLoss++;
-            if (opt.onLoss) opt.onLoss({ back: !seen, backOther: otherHut, workHut, t, t0, phase: S.phase, hut: S.hut, allyRole: a.role, allyZone: zoneOf(W, a.x, a.y), allyInside: insideHut(W, a.x, a.y), allyMoving: !!(a.path && a.path.length && !a.paused), enemyRole: e.role, enemyHut: e.hut, enemyZone: zoneOf(W, e.x, e.y), enemyInside: insideHut(W, e.x, e.y), enemyMoving: !!moving, sharp: !!e.sharp,
+            if (opt.onLoss) opt.onLoss({ back: !seen, backOther: otherHut, workHut, t, t0, phase: S.phase, hut: S.hut, allyRole: a.role, allyZone: zoneOf(W, a.x, a.y), allyInside: insideHut(W, a.x, a.y), allyMoving: !!(a.path && a.path.length && !a.paused && !(a.waitUntil > t)), enemyRole: e.role, enemyHut: e.hut, enemyZone: zoneOf(W, e.x, e.y), enemyInside: insideHut(W, e.x, e.y), enemyMoving: !!moving, sharp: !!e.sharp,
               // 撃ち合いの中身（記録だけ。動きは変えない）
               allyTgtShooter: a.tgt === enemies.indexOf(e), allyTgtOther: a.tgt >= 0 && a.tgt !== enemies.indexOf(e), allyAcq: a.acq, enemyAcq: e.acq, dist: Math.hypot(a.x - e.x, a.y - e.y),
               aimers: enemies.filter((o) => o.alive && o.tgt === best && o.acq > 0).length, sinceWake: t - e.wakeT });
@@ -553,7 +601,7 @@ function runEpisode(sc, plan, rnd, opt = {}) {
       if (!a.alive) continue;
       // 撃ち合いで足を止める（敵味方共通の決まり。stopToShoot があるシナリオだけ）：見えている敵を狙う間は動かない
       a.paused = stopToShoot && a.tgt >= 0;
-      if (!a.paused) stepMove(a, S.phase === 'enter' ? P.allyEnterSpeed : (S.phase === 'approach' && t0 === null ? P.allyQuietSpeed : P.allySpeed));
+      if (!a.paused && !(a.waitUntil > t)) stepMove(a, S.phase === 'enter' ? P.allyEnterSpeed : (S.phase === 'approach' && t0 === null ? P.allyQuietSpeed : P.allySpeed));
     }
     if (log.peeks) observeTick();
     combat(); hazardTick();

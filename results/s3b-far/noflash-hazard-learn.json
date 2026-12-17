@@ -1,0 +1,51 @@
+{
+ "scenario": "s3b-far",
+ "variant": "noflash",
+ "hazard": true,
+ "seed": 20261217,
+ "at": "2026-12-17T01:26:35.830Z",
+ "learners": 40,
+ "episodesPerLearner": 3000,
+ "picks": [
+  [
+   "quiet/3/5/corner/quiet/1/corner",
+   24
+  ],
+  [
+   "quiet/2/0/door/quiet/1/straight",
+   4
+  ],
+  [
+   "quiet/3/0/mid/quiet/1/corner",
+   3
+  ],
+  [
+   "quiet/2/5/corner/quiet/1/corner",
+   2
+  ],
+  [
+   "quiet/2/0/door/quiet/1/corner",
+   2
+  ],
+  [
+   "quiet/2/0/corner/quiet/1/straight",
+   1
+  ],
+  [
+   "quiet/3/0/door/quiet/1/straight",
+   1
+  ],
+  [
+   "quiet/3/5/mid/quiet/1/straight",
+   1
+  ],
+  [
+   "quiet/2/0/mid/quiet/1/corner",
+   1
+  ],
+  [
+   "quiet/2/0/corner/quiet/1/corner",
+   1
+  ]
+ ]
+}

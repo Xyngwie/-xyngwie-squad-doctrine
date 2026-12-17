@@ -3,7 +3,7 @@
  "variant": "flash",
  "hazard": true,
  "seed": 20261216,
- "at": "2026-12-16T15:37:47.864Z",
+ "at": "2026-12-17T01:30:14.741Z",
  "allArms": [
   {
    "key": "flash/3/0/door/flash",
@@ -60,6 +60,33 @@
    "timeoutRate": 0
   },
   {
+   "key": "quiet/3/0/door/flash",
+   "clearRate": 0.97125,
+   "meanReward": 50.079200000000185,
+   "lossesPerRun": 0.11,
+   "timePerRun": 14.708250000000124,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/0/door/flash",
+   "clearRate": 0.99125,
+   "meanReward": 49.28514999999993,
+   "lossesPerRun": 0.145,
+   "timePerRun": 15.287125000000046,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/5/door/flash",
+   "clearRate": 0.97625,
+   "meanReward": 49.26199999999995,
+   "lossesPerRun": 0.08625,
+   "timePerRun": 18.782500000000297,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
    "key": "flash/3/15/door/flash",
    "clearRate": 1,
    "meanReward": 49.154850000000096,
@@ -67,15 +94,6 @@
    "timePerRun": 26.9253750000001,
    "bombRate": 0,
    "timeoutRate": 0
-  },
-  {
-   "key": "quiet/3/0/door/flash",
-   "clearRate": 0.97375,
-   "meanReward": 49.13610000000013,
-   "lossesPerRun": 0.12375,
-   "timePerRun": 15.909750000000113,
-   "bombRate": 0,
-   "timeoutRate": 0.01625
   },
   {
    "key": "flash/3/W/door/flash",
@@ -105,13 +123,31 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/3/5/door/flash",
-   "clearRate": 0.97375,
-   "meanReward": 48.03124999999998,
-   "lossesPerRun": 0.10875,
-   "timePerRun": 19.828125000000274,
+   "key": "flash/2/0/mid/flash",
+   "clearRate": 0.985,
+   "meanReward": 48.0903499999999,
+   "lossesPerRun": 0.17625,
+   "timePerRun": 15.586625000000078,
    "bombRate": 0,
-   "timeoutRate": 0.015
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/5/door/flash",
+   "clearRate": 0.99,
+   "meanReward": 47.95769999999986,
+   "lossesPerRun": 0.1375,
+   "timePerRun": 19.13700000000015,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/5/mid/flash",
+   "clearRate": 0.99125,
+   "meanReward": 47.753149999999906,
+   "lossesPerRun": 0.1425,
+   "timePerRun": 18.99212500000015,
+   "bombRate": 0,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/4/0/door/flash",
@@ -119,6 +155,24 @@
    "meanReward": 47.247649999999894,
    "lossesPerRun": 0.18625,
    "timePerRun": 15.568375000000149,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/0/mid/flash",
+   "clearRate": 0.94875,
+   "meanReward": 47.23860000000009,
+   "lossesPerRun": 0.1825,
+   "timePerRun": 14.591000000000129,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/5/mid/flash",
+   "clearRate": 0.95375,
+   "meanReward": 46.70474999999991,
+   "lossesPerRun": 0.15125,
+   "timePerRun": 18.613125000000295,
    "bombRate": 0,
    "timeoutRate": 0
   },
@@ -132,67 +186,112 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/3/5/mid/flash",
-   "clearRate": 0.95625,
-   "meanReward": 46.11919999999992,
-   "lossesPerRun": 0.15875,
-   "timePerRun": 19.889500000000254,
-   "bombRate": 0,
-   "timeoutRate": 0.01625
-  },
-  {
-   "key": "quiet/3/0/mid/flash",
-   "clearRate": 0.95,
-   "meanReward": 45.73325000000013,
-   "lossesPerRun": 0.19625,
-   "timePerRun": 17.16687500000005,
-   "bombRate": 0,
-   "timeoutRate": 0.03375
-  },
-  {
    "key": "quiet/3/10/door/flash",
-   "clearRate": 0.9625,
-   "meanReward": 45.174749999999875,
-   "lossesPerRun": 0.1425,
-   "timePerRun": 23.594375000000237,
+   "clearRate": 0.97,
+   "meanReward": 46.60904999999992,
+   "lossesPerRun": 0.12125,
+   "timePerRun": 22.35237500000029,
    "bombRate": 0,
-   "timeoutRate": 0.02
+   "timeoutRate": 0
   },
   {
-   "key": "flash/2/5/mid/flash",
-   "clearRate": 0.975,
-   "meanReward": 45.11904999999992,
-   "lossesPerRun": 0.19375,
-   "timePerRun": 20.608625000000096,
+   "key": "flash/2/10/door/flash",
+   "clearRate": 0.9875,
+   "meanReward": 46.56569999999991,
+   "lossesPerRun": 0.1375,
+   "timePerRun": 22.523250000000136,
    "bombRate": 0,
-   "timeoutRate": 0.025
-  },
-  {
-   "key": "flash/2/0/door/flash",
-   "clearRate": 0.96625,
-   "meanReward": 44.80239999999999,
-   "lossesPerRun": 0.23625,
-   "timePerRun": 17.618999999999986,
-   "bombRate": 0,
-   "timeoutRate": 0.03375
-  },
-  {
-   "key": "quiet/3/10/mid/flash",
-   "clearRate": 0.96125,
-   "meanReward": 44.78524999999993,
-   "lossesPerRun": 0.15625,
-   "timePerRun": 23.536875000000258,
-   "bombRate": 0,
-   "timeoutRate": 0.02125
+   "timeoutRate": 0
   },
   {
    "key": "flash/2/10/mid/flash",
-   "clearRate": 0.98,
-   "meanReward": 44.75384999999993,
-   "lossesPerRun": 0.1775,
-   "timePerRun": 23.240375000000103,
+   "clearRate": 0.995,
+   "meanReward": 46.510299999999894,
+   "lossesPerRun": 0.1425,
+   "timePerRun": 22.44300000000016,
    "bombRate": 0,
-   "timeoutRate": 0.01875
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/W/door/flash",
+   "clearRate": 0.99125,
+   "meanReward": 45.24224999999972,
+   "lossesPerRun": 0.12625,
+   "timePerRun": 26.706875000000267,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/15/door/flash",
+   "clearRate": 0.99125,
+   "meanReward": 45.20614999999991,
+   "lossesPerRun": 0.1375,
+   "timePerRun": 25.92212500000012,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/0/door/flash",
+   "clearRate": 0.9425,
+   "meanReward": 45.12804999999993,
+   "lossesPerRun": 0.26125,
+   "timePerRun": 13.08612500000011,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/5/door/flash",
+   "clearRate": 0.95,
+   "meanReward": 44.9887499999999,
+   "lossesPerRun": 0.22,
+   "timePerRun": 17.40312500000013,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/W/mid/flash",
+   "clearRate": 0.99125,
+   "meanReward": 44.98604999999968,
+   "lossesPerRun": 0.135,
+   "timePerRun": 26.691125000000284,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/0/mid/flash",
+   "clearRate": 0.94,
+   "meanReward": 44.73674999999993,
+   "lossesPerRun": 0.2675,
+   "timePerRun": 13.220625000000112,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/5/mid/flash",
+   "clearRate": 0.9525,
+   "meanReward": 44.60379999999984,
+   "lossesPerRun": 0.22875,
+   "timePerRun": 17.14675000000016,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/10/mid/flash",
+   "clearRate": 0.9575,
+   "meanReward": 44.491049999999916,
+   "lossesPerRun": 0.17375,
+   "timePerRun": 22.084875000000316,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/15/door/flash",
+   "clearRate": 0.96625,
+   "meanReward": 44.32349999999987,
+   "lossesPerRun": 0.15125,
+   "timePerRun": 25.128750000000238,
+   "bombRate": 0,
+   "timeoutRate": 0
   },
   {
    "key": "flash/4/5/door/flash",
@@ -204,175 +303,94 @@
    "timeoutRate": 0
   },
   {
-   "key": "flash/2/10/door/flash",
-   "clearRate": 0.975,
-   "meanReward": 44.008549999999914,
-   "lossesPerRun": 0.18375,
-   "timePerRun": 23.91612500000008,
-   "bombRate": 0,
-   "timeoutRate": 0.025
-  },
-  {
-   "key": "flash/2/5/door/flash",
-   "clearRate": 0.97,
-   "meanReward": 44.00589999999992,
-   "lossesPerRun": 0.21875,
-   "timePerRun": 21.079000000000075,
-   "bombRate": 0,
-   "timeoutRate": 0.03
-  },
-  {
-   "key": "quiet/3/W/door/flash",
-   "clearRate": 0.96375,
-   "meanReward": 43.67115000000002,
-   "lossesPerRun": 0.1425,
-   "timePerRun": 27.603375000000327,
-   "bombRate": 0,
-   "timeoutRate": 0.0175
-  },
-  {
-   "key": "quiet/3/15/door/flash",
-   "clearRate": 0.96125,
-   "meanReward": 43.54229999999982,
-   "lossesPerRun": 0.15375,
-   "timePerRun": 26.738000000000216,
-   "bombRate": 0,
-   "timeoutRate": 0.02
-  },
-  {
    "key": "quiet/3/15/mid/flash",
-   "clearRate": 0.95875,
-   "meanReward": 43.40229999999984,
-   "lossesPerRun": 0.15875,
-   "timePerRun": 26.58800000000022,
-   "bombRate": 0,
-   "timeoutRate": 0.0225
-  },
-  {
-   "key": "quiet/3/W/mid/flash",
-   "clearRate": 0.96375,
-   "meanReward": 43.36925000000005,
-   "lossesPerRun": 0.16125,
-   "timePerRun": 27.10812500000031,
-   "bombRate": 0,
-   "timeoutRate": 0.0175
-  },
-  {
-   "key": "flash/2/0/mid/flash",
-   "clearRate": 0.95625,
-   "meanReward": 42.87720000000002,
-   "lossesPerRun": 0.28,
-   "timePerRun": 18.27574999999998,
-   "bombRate": 0,
-   "timeoutRate": 0.04375
-  },
-  {
-   "key": "flash/2/W/mid/flash",
-   "clearRate": 0.9775,
-   "meanReward": 42.77449999999967,
-   "lossesPerRun": 0.1775,
-   "timePerRun": 27.97000000000022,
-   "bombRate": 0,
-   "timeoutRate": 0.02125
-  },
-  {
-   "key": "flash/2/W/door/flash",
-   "clearRate": 0.975,
-   "meanReward": 42.58199999999971,
-   "lossesPerRun": 0.1775,
-   "timePerRun": 28.295000000000222,
-   "bombRate": 0,
-   "timeoutRate": 0.02375
-  },
-  {
-   "key": "flash/2/15/door/flash",
-   "clearRate": 0.9725,
-   "meanReward": 42.108749999999894,
-   "lossesPerRun": 0.19875,
-   "timePerRun": 27.60312500000003,
-   "bombRate": 0,
-   "timeoutRate": 0.0275
-  },
-  {
-   "key": "flash/2/15/mid/flash",
-   "clearRate": 0.96875,
-   "meanReward": 41.30629999999987,
-   "lossesPerRun": 0.225,
-   "timePerRun": 27.296750000000028,
-   "bombRate": 0,
-   "timeoutRate": 0.03125
-  },
-  {
-   "key": "quiet/2/5/mid/flash",
-   "clearRate": 0.94375,
-   "meanReward": 40.968099999999886,
-   "lossesPerRun": 0.28625,
-   "timePerRun": 21.17350000000002,
-   "bombRate": 0,
-   "timeoutRate": 0.05625
+   "clearRate": 0.9625,
+   "meanReward": 44.18339999999989,
+   "lossesPerRun": 0.14875,
+   "timePerRun": 25.26025000000028,
+   "bombRate": 0.00125,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/2/15/mid/flash",
-   "clearRate": 0.955,
-   "meanReward": 40.89069999999977,
-   "lossesPerRun": 0.22625,
-   "timePerRun": 26.710750000000193,
-   "bombRate": 0,
-   "timeoutRate": 0.04375
-  },
-  {
-   "key": "quiet/2/5/door/flash",
-   "clearRate": 0.9425,
-   "meanReward": 40.72259999999987,
-   "lossesPerRun": 0.2875,
-   "timePerRun": 21.474750000000025,
-   "bombRate": 0,
-   "timeoutRate": 0.0575
-  },
-  {
-   "key": "quiet/2/0/door/flash",
-   "clearRate": 0.93375,
-   "meanReward": 40.04849999999985,
-   "lossesPerRun": 0.33875,
-   "timePerRun": 18.191249999999975,
-   "bombRate": 0,
-   "timeoutRate": 0.06625
-  },
-  {
-   "key": "quiet/2/0/mid/flash",
-   "clearRate": 0.9325,
-   "meanReward": 39.96259999999992,
-   "lossesPerRun": 0.34,
-   "timePerRun": 18.312249999999963,
-   "bombRate": 0,
-   "timeoutRate": 0.0675
+   "clearRate": 0.95875,
+   "meanReward": 43.94314999999976,
+   "lossesPerRun": 0.1775,
+   "timePerRun": 23.82962500000034,
+   "bombRate": 0.00375,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/2/10/mid/flash",
-   "clearRate": 0.94125,
-   "meanReward": 39.21099999999979,
-   "lossesPerRun": 0.2975,
-   "timePerRun": 24.41000000000013,
+   "clearRate": 0.95375,
+   "meanReward": 43.82479999999983,
+   "lossesPerRun": 0.2125,
+   "timePerRun": 20.563000000000283,
    "bombRate": 0,
-   "timeoutRate": 0.05875
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/W/door/flash",
+   "clearRate": 0.955,
+   "meanReward": 42.95794999999998,
+   "lossesPerRun": 0.175,
+   "timePerRun": 26.011375000000374,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/15/door/flash",
+   "clearRate": 0.95375,
+   "meanReward": 42.79679999999979,
+   "lossesPerRun": 0.205,
+   "timePerRun": 24.008000000000262,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/W/mid/flash",
+   "clearRate": 0.95875,
+   "meanReward": 42.737700000000046,
+   "lossesPerRun": 0.1875,
+   "timePerRun": 25.780750000000364,
+   "bombRate": 0,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/2/10/door/flash",
-   "clearRate": 0.9375,
-   "meanReward": 38.675449999999756,
-   "lossesPerRun": 0.29625,
-   "timePerRun": 25.436375000000144,
+   "clearRate": 0.9475,
+   "meanReward": 42.54684999999975,
+   "lossesPerRun": 0.2425,
+   "timePerRun": 20.945375000000322,
    "bombRate": 0,
-   "timeoutRate": 0.0625
+   "timeoutRate": 0
   },
   {
    "key": "quiet/2/W/door/flash",
-   "clearRate": 0.94625,
-   "meanReward": 38.44469999999994,
-   "lossesPerRun": 0.2625,
-   "timePerRun": 29.45075000000017,
+   "clearRate": 0.95625,
+   "meanReward": 41.84574999999992,
+   "lossesPerRun": 0.2125,
+   "timePerRun": 25.385625000000275,
    "bombRate": 0,
-   "timeoutRate": 0.05375
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/W/mid/flash",
+   "clearRate": 0.9425,
+   "meanReward": 40.76384999999997,
+   "lossesPerRun": 0.23625,
+   "timePerRun": 25.496625000000286,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/15/mid/flash",
+   "clearRate": 0.935,
+   "meanReward": 39.59454999999993,
+   "lossesPerRun": 0.28375,
+   "timePerRun": 25.513625000000108,
+   "bombRate": 0.12,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/4/5/door/flash",
@@ -384,29 +402,20 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/2/15/door/flash",
-   "clearRate": 0.93875,
-   "meanReward": 37.096899999999785,
-   "lossesPerRun": 0.30875,
-   "timePerRun": 28.226500000000133,
-   "bombRate": 0,
-   "timeoutRate": 0.06125
-  },
-  {
-   "key": "quiet/2/W/mid/flash",
-   "clearRate": 0.92875,
-   "meanReward": 35.212349999999944,
-   "lossesPerRun": 0.33625,
-   "timePerRun": 30.219125000000112,
-   "bombRate": 0,
-   "timeoutRate": 0.07125
-  },
-  {
    "key": "quiet/4/10/door/flash",
    "clearRate": 0.89875,
    "meanReward": 34.931849999999805,
    "lossesPerRun": 0.43,
    "timePerRun": 22.857875000000313,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/0/door/quiet",
+   "clearRate": 0.85,
+   "meanReward": 33.78679999999997,
+   "lossesPerRun": 0.54875,
+   "timePerRun": 14.689250000000097,
    "bombRate": 0,
    "timeoutRate": 0
   },
@@ -420,22 +429,67 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/3/0/door/quiet",
-   "clearRate": 0.85375,
-   "meanReward": 31.194850000000024,
-   "lossesPerRun": 0.56625,
-   "timePerRun": 20.01287499999994,
-   "bombRate": 0,
-   "timeoutRate": 0.075
-  },
-  {
    "key": "quiet/3/0/mid/quiet",
    "clearRate": 0.8475,
-   "meanReward": 29.018550000000005,
-   "lossesPerRun": 0.6075,
-   "timePerRun": 21.23487499999989,
+   "meanReward": 31.81114999999998,
+   "lossesPerRun": 0.60125,
+   "timePerRun": 14.44087500000007,
    "bombRate": 0,
-   "timeoutRate": 0.0925
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/0/door/quiet",
+   "clearRate": 0.8275,
+   "meanReward": 31.136149999999933,
+   "lossesPerRun": 0.6,
+   "timePerRun": 15.034625000000098,
+   "bombRate": 0,
+   "timeoutRate": 0.02
+  },
+  {
+   "key": "quiet/2/0/mid/quiet",
+   "clearRate": 0.8175,
+   "meanReward": 29.241399999999928,
+   "lossesPerRun": 0.64,
+   "timePerRun": 15.584000000000078,
+   "bombRate": 0,
+   "timeoutRate": 0.02875
+  },
+  {
+   "key": "flash/2/0/door/quiet",
+   "clearRate": 0.83375,
+   "meanReward": 28.66305000000011,
+   "lossesPerRun": 0.655,
+   "timePerRun": 18.21737499999996,
+   "bombRate": 0,
+   "timeoutRate": 0.0325
+  },
+  {
+   "key": "flash/3/0/door/quiet",
+   "clearRate": 0.82375,
+   "meanReward": 28.48814999999995,
+   "lossesPerRun": 0.67625,
+   "timePerRun": 17.09212500000017,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/0/mid/quiet",
+   "clearRate": 0.8325,
+   "meanReward": 27.950400000000037,
+   "lossesPerRun": 0.6625,
+   "timePerRun": 19.123999999999956,
+   "bombRate": 0,
+   "timeoutRate": 0.04875
+  },
+  {
+   "key": "flash/3/0/mid/quiet",
+   "clearRate": 0.81,
+   "meanReward": 27.883849999999992,
+   "lossesPerRun": 0.68625,
+   "timePerRun": 16.852875000000175,
+   "bombRate": 0,
+   "timeoutRate": 0.00125
   },
   {
    "key": "quiet/4/0/door/quiet",
@@ -445,42 +499,6 @@
    "timePerRun": 15.41225000000009,
    "bombRate": 0,
    "timeoutRate": 0
-  },
-  {
-   "key": "quiet/2/0/door/quiet",
-   "clearRate": 0.84,
-   "meanReward": 23.924650000000064,
-   "lossesPerRun": 0.69125,
-   "timePerRun": 24.87587499999984,
-   "bombRate": 0,
-   "timeoutRate": 0.15875
-  },
-  {
-   "key": "flash/3/0/door/quiet",
-   "clearRate": 0.80875,
-   "meanReward": 23.283950000000015,
-   "lossesPerRun": 0.735,
-   "timePerRun": 24.040124999999946,
-   "bombRate": 0,
-   "timeoutRate": 0.10375
-  },
-  {
-   "key": "flash/3/0/mid/quiet",
-   "clearRate": 0.79625,
-   "meanReward": 23.208900000000042,
-   "lossesPerRun": 0.7325,
-   "timePerRun": 23.571499999999954,
-   "bombRate": 0,
-   "timeoutRate": 0.09875
-  },
-  {
-   "key": "quiet/2/0/mid/quiet",
-   "clearRate": 0.82875,
-   "meanReward": 22.160050000000027,
-   "lossesPerRun": 0.72875,
-   "timePerRun": 25.631124999999784,
-   "bombRate": 0,
-   "timeoutRate": 0.16875
   },
   {
    "key": "quiet/4/15/door/flash",
@@ -499,24 +517,6 @@
    "timePerRun": 29.413375000000393,
    "bombRate": 0,
    "timeoutRate": 0
-  },
-  {
-   "key": "flash/2/0/mid/quiet",
-   "clearRate": 0.83875,
-   "meanReward": 20.847500000000053,
-   "lossesPerRun": 0.78,
-   "timePerRun": 26.537499999999735,
-   "bombRate": 0,
-   "timeoutRate": 0.15875
-  },
-  {
-   "key": "flash/2/0/door/quiet",
-   "clearRate": 0.835,
-   "meanReward": 20.367000000000083,
-   "lossesPerRun": 0.785,
-   "timePerRun": 26.61374999999975,
-   "bombRate": 0,
-   "timeoutRate": 0.1575
   },
   {
    "key": "flash/4/W/door/flash",
@@ -546,22 +546,148 @@
    "timeoutRate": 0
   },
   {
-   "key": "flash/3/10/mid/quiet",
-   "clearRate": 0.68,
-   "meanReward": -0.11579999999995469,
-   "lossesPerRun": 1.21625,
-   "timePerRun": 36.35199999999975,
+   "key": "quiet/2/5/door/quiet",
+   "clearRate": 0.7,
+   "meanReward": 11.153449999999971,
+   "lossesPerRun": 1.06375,
+   "timePerRun": 22.61637500000004,
    "bombRate": 0,
-   "timeoutRate": 0.205
+   "timeoutRate": 0.05625
+  },
+  {
+   "key": "quiet/2/5/mid/quiet",
+   "clearRate": 0.715,
+   "meanReward": 9.038499999999953,
+   "lossesPerRun": 1.11375,
+   "timePerRun": 22.49750000000003,
+   "bombRate": 0,
+   "timeoutRate": 0.0675
+  },
+  {
+   "key": "flash/3/5/door/quiet",
+   "clearRate": 0.66875,
+   "meanReward": 8.154099999999902,
+   "lossesPerRun": 1.1575,
+   "timePerRun": 21.646000000000228,
+   "bombRate": 0,
+   "timeoutRate": 0
   },
   {
    "key": "flash/3/5/mid/quiet",
-   "clearRate": 0.67375,
-   "meanReward": -0.39964999999993817,
-   "lossesPerRun": 1.245,
-   "timePerRun": 34.53037499999974,
+   "clearRate": 0.66875,
+   "meanReward": 7.099299999999905,
+   "lossesPerRun": 1.195,
+   "timePerRun": 21.22050000000022,
    "bombRate": 0,
-   "timeoutRate": 0.21125
+   "timeoutRate": 0.00125
+  },
+  {
+   "key": "quiet/3/5/mid/quiet",
+   "clearRate": 0.67,
+   "meanReward": 6.550449999999903,
+   "lossesPerRun": 1.22125,
+   "timePerRun": 20.03012500000023,
+   "bombRate": 0,
+   "timeoutRate": 0.005
+  },
+  {
+   "key": "flash/3/15/door/quiet",
+   "clearRate": 0.67125,
+   "meanReward": 4.882149999999887,
+   "lossesPerRun": 1.17875,
+   "timePerRun": 28.294625000000234,
+   "bombRate": 0,
+   "timeoutRate": 0.005
+  },
+  {
+   "key": "flash/3/10/door/quiet",
+   "clearRate": 0.64875,
+   "meanReward": 4.477349999999903,
+   "lossesPerRun": 1.22125,
+   "timePerRun": 25.181625000000214,
+   "bombRate": 0,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/5/mid/quiet",
+   "clearRate": 0.66,
+   "meanReward": 4.430999999999976,
+   "lossesPerRun": 1.21625,
+   "timePerRun": 25.39124999999998,
+   "bombRate": 0,
+   "timeoutRate": 0.07875
+  },
+  {
+   "key": "quiet/3/5/door/quiet",
+   "clearRate": 0.6475,
+   "meanReward": 4.287749999999918,
+   "lossesPerRun": 1.28125,
+   "timePerRun": 20.09312500000024,
+   "bombRate": 0,
+   "timeoutRate": 0.0025
+  },
+  {
+   "key": "flash/3/15/mid/quiet",
+   "clearRate": 0.66875,
+   "meanReward": 3.2597999999998835,
+   "lossesPerRun": 1.23375,
+   "timePerRun": 27.506750000000224,
+   "bombRate": 0.00125,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/3/10/mid/quiet",
+   "clearRate": 0.64125,
+   "meanReward": 2.056299999999906,
+   "lossesPerRun": 1.29,
+   "timePerRun": 24.765500000000216,
+   "bombRate": 0,
+   "timeoutRate": 0.00125
+  },
+  {
+   "key": "quiet/3/10/mid/quiet",
+   "clearRate": 0.63375,
+   "meanReward": 0.9330499999999019,
+   "lossesPerRun": 1.33,
+   "timePerRun": 23.073625000000234,
+   "bombRate": 0,
+   "timeoutRate": 0.00375
+  },
+  {
+   "key": "flash/2/10/mid/quiet",
+   "clearRate": 0.6475,
+   "meanReward": 0.6949499999999706,
+   "lossesPerRun": 1.2775,
+   "timePerRun": 29.32512500000003,
+   "bombRate": 0,
+   "timeoutRate": 0.0925
+  },
+  {
+   "key": "flash/3/W/mid/quiet",
+   "clearRate": 0.6425,
+   "meanReward": 0.3969499999998799,
+   "lossesPerRun": 1.29,
+   "timePerRun": 28.69512500000033,
+   "bombRate": 0,
+   "timeoutRate": 0.00125
+  },
+  {
+   "key": "flash/2/W/mid/quiet",
+   "clearRate": 0.6575,
+   "meanReward": -0.1555500000000511,
+   "lossesPerRun": 1.2675,
+   "timePerRun": 32.388875000000155,
+   "bombRate": 0,
+   "timeoutRate": 0.08875
+  },
+  {
+   "key": "quiet/3/15/mid/quiet",
+   "clearRate": 0.63,
+   "meanReward": -0.37965000000011384,
+   "lossesPerRun": 1.3375,
+   "timePerRun": 26.136625000000294,
+   "bombRate": 0,
+   "timeoutRate": 0.00375
   },
   {
    "key": "flash/4/5/door/quiet",
@@ -573,58 +699,76 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/3/5/mid/quiet",
-   "clearRate": 0.65875,
-   "meanReward": -1.3301499999999336,
-   "lossesPerRun": 1.27875,
-   "timePerRun": 33.356624999999845,
+   "key": "flash/3/W/door/quiet",
+   "clearRate": 0.6225,
+   "meanReward": -1.1417000000001212,
+   "lossesPerRun": 1.31875,
+   "timePerRun": 29.38550000000029,
    "bombRate": 0,
-   "timeoutRate": 0.20875
+   "timeoutRate": 0.00125
+  },
+  {
+   "key": "flash/2/5/door/quiet",
+   "clearRate": 0.595,
+   "meanReward": -1.5259500000000303,
+   "lossesPerRun": 1.36,
+   "timePerRun": 26.814875000000043,
+   "bombRate": 0,
+   "timeoutRate": 0.08
+  },
+  {
+   "key": "flash/2/10/door/quiet",
+   "clearRate": 0.625,
+   "meanReward": -1.6401500000000433,
+   "lossesPerRun": 1.3325,
+   "timePerRun": 29.94412500000008,
+   "bombRate": 0,
+   "timeoutRate": 0.08375
+  },
+  {
+   "key": "quiet/3/W/door/quiet",
+   "clearRate": 0.62375,
+   "meanReward": -1.8563000000001255,
+   "lossesPerRun": 1.35625,
+   "timePerRun": 27.984500000000263,
+   "bombRate": 0,
+   "timeoutRate": 0.00375
+  },
+  {
+   "key": "quiet/3/10/door/quiet",
+   "clearRate": 0.6175,
+   "meanReward": -1.9042000000001036,
+   "lossesPerRun": 1.4,
+   "timePerRun": 23.916750000000278,
+   "bombRate": 0,
+   "timeoutRate": 0.0025
+  },
+  {
+   "key": "quiet/3/W/mid/quiet",
+   "clearRate": 0.61,
+   "meanReward": -3.221500000000136,
+   "lossesPerRun": 1.39875,
+   "timePerRun": 27.335000000000285,
+   "bombRate": 0,
+   "timeoutRate": 0.00375
+  },
+  {
+   "key": "quiet/2/10/mid/quiet",
+   "clearRate": 0.61875,
+   "meanReward": -4.375800000000042,
+   "lossesPerRun": 1.42875,
+   "timePerRun": 26.65825000000008,
+   "bombRate": 0,
+   "timeoutRate": 0.07375
   },
   {
    "key": "quiet/3/15/door/quiet",
-   "clearRate": 0.65875,
-   "meanReward": -3.416449999999953,
-   "lossesPerRun": 1.27625,
-   "timePerRun": 38.572374999999774,
+   "clearRate": 0.5975,
+   "meanReward": -4.38695000000012,
+   "lossesPerRun": 1.41875,
+   "timePerRun": 27.43612500000029,
    "bombRate": 0,
-   "timeoutRate": 0.225
-  },
-  {
-   "key": "flash/3/5/door/quiet",
-   "clearRate": 0.65375,
-   "meanReward": -3.484449999999932,
-   "lossesPerRun": 1.305,
-   "timePerRun": 36.148624999999704,
-   "bombRate": 0,
-   "timeoutRate": 0.2325
-  },
-  {
-   "key": "quiet/2/5/door/quiet",
-   "clearRate": 0.705,
-   "meanReward": -3.78714999999989,
-   "lossesPerRun": 1.2925,
-   "timePerRun": 38.21787499999965,
-   "bombRate": 0,
-   "timeoutRate": 0.2925
-  },
-  {
-   "key": "quiet/2/5/mid/quiet",
-   "clearRate": 0.7025,
-   "meanReward": -4.359149999999898,
-   "lossesPerRun": 1.31375,
-   "timePerRun": 37.897874999999615,
-   "bombRate": 0,
-   "timeoutRate": 0.29125
-  },
-  {
-   "key": "quiet/3/5/door/quiet",
-   "clearRate": 0.655,
-   "meanReward": -4.912449999999927,
-   "lossesPerRun": 1.34875,
-   "timePerRun": 35.78112499999974,
-   "bombRate": 0,
-   "timeoutRate": 0.24125
+   "timeoutRate": 0.005
   },
   {
    "key": "quiet/4/5/door/quiet",
@@ -636,58 +780,76 @@
    "timeoutRate": 0
   },
   {
-   "key": "flash/3/15/door/quiet",
-   "clearRate": 0.6575,
-   "meanReward": -5.401649999999941,
-   "lossesPerRun": 1.30875,
-   "timePerRun": 40.47287499999968,
-   "bombRate": 0,
-   "timeoutRate": 0.24125
+   "key": "quiet/2/15/mid/quiet",
+   "clearRate": 0.61375,
+   "meanReward": -5.433350000000054,
+   "lossesPerRun": 1.42,
+   "timePerRun": 29.864625000000096,
+   "bombRate": 0.0075,
+   "timeoutRate": 0.08
   },
   {
-   "key": "flash/3/W/door/quiet",
-   "clearRate": 0.645,
-   "meanReward": -5.717699999999951,
-   "lossesPerRun": 1.3175,
-   "timePerRun": 40.419249999999884,
+   "key": "quiet/2/10/door/quiet",
+   "clearRate": 0.595,
+   "meanReward": -6.21650000000004,
+   "lossesPerRun": 1.44375,
+   "timePerRun": 29.603750000000026,
    "bombRate": 0,
-   "timeoutRate": 0.22375
+   "timeoutRate": 0.10375
   },
   {
-   "key": "flash/3/10/door/quiet",
-   "clearRate": 0.6325,
-   "meanReward": -6.665199999999935,
-   "lossesPerRun": 1.36,
-   "timePerRun": 38.72549999999971,
+   "key": "flash/2/W/door/quiet",
+   "clearRate": 0.60125,
+   "meanReward": -6.533450000000047,
+   "lossesPerRun": 1.4025,
+   "timePerRun": 35.33362500000007,
    "bombRate": 0,
-   "timeoutRate": 0.235
+   "timeoutRate": 0.11125
   },
   {
-   "key": "flash/3/15/mid/quiet",
-   "clearRate": 0.6425,
-   "meanReward": -7.163449999999938,
-   "lossesPerRun": 1.35375,
-   "timePerRun": 40.7523749999997,
-   "bombRate": 0,
-   "timeoutRate": 0.24
+   "key": "flash/2/15/mid/quiet",
+   "clearRate": 0.59875,
+   "meanReward": -6.980150000000042,
+   "lossesPerRun": 1.435,
+   "timePerRun": 32.637875000000044,
+   "bombRate": 0.09,
+   "timeoutRate": 0.10125
   },
   {
-   "key": "flash/3/W/mid/quiet",
-   "clearRate": 0.635,
-   "meanReward": -7.78069999999992,
-   "lossesPerRun": 1.36375,
-   "timePerRun": 41.107999999999876,
+   "key": "quiet/2/W/mid/quiet",
+   "clearRate": 0.6025,
+   "meanReward": -6.987900000000042,
+   "lossesPerRun": 1.44,
+   "timePerRun": 31.469750000000104,
    "bombRate": 0,
-   "timeoutRate": 0.2375
+   "timeoutRate": 0.09125
   },
   {
-   "key": "quiet/3/10/door/quiet",
-   "clearRate": 0.6375,
-   "meanReward": -8.576049999999908,
-   "lossesPerRun": 1.4175,
-   "timePerRun": 38.690124999999775,
+   "key": "quiet/2/W/door/quiet",
+   "clearRate": 0.5975,
+   "meanReward": -7.370650000000051,
+   "lossesPerRun": 1.4425,
+   "timePerRun": 32.8328750000001,
    "bombRate": 0,
-   "timeoutRate": 0.25125
+   "timeoutRate": 0.09125
+  },
+  {
+   "key": "flash/2/30/mid/flash",
+   "clearRate": 0.35625,
+   "meanReward": -8.799100000000141,
+   "lossesPerRun": 1.42,
+   "timePerRun": 32.466500000000444,
+   "bombRate": 1.28,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/30/mid/flash",
+   "clearRate": 0.36125,
+   "meanReward": -8.962400000000137,
+   "lossesPerRun": 1.435,
+   "timePerRun": 30.249750000000333,
+   "bombRate": 1.2275,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/4/10/door/quiet",
@@ -699,49 +861,40 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/3/15/mid/quiet",
-   "clearRate": 0.6175,
-   "meanReward": -9.791749999999917,
-   "lossesPerRun": 1.42125,
-   "timePerRun": 40.2293749999998,
+   "key": "flash/2/15/door/quiet",
+   "clearRate": 0.585,
+   "meanReward": -9.182800000000038,
+   "lossesPerRun": 1.47875,
+   "timePerRun": 34.55075000000006,
    "bombRate": 0,
-   "timeoutRate": 0.24375
+   "timeoutRate": 0.115
   },
   {
-   "key": "quiet/3/W/door/quiet",
-   "clearRate": 0.625,
-   "meanReward": -10.085199999999858,
-   "lossesPerRun": 1.415,
-   "timePerRun": 41.837999999999845,
-   "bombRate": 0,
-   "timeoutRate": 0.26
+   "key": "flash/2/30/door/flash",
+   "clearRate": 0.34375,
+   "meanReward": -11.214350000000076,
+   "lossesPerRun": 1.4675,
+   "timePerRun": 34.12962500000029,
+   "bombRate": 1.30125,
+   "timeoutRate": 0
   },
   {
-   "key": "quiet/3/W/mid/quiet",
-   "clearRate": 0.6175,
-   "meanReward": -11.337399999999883,
-   "lossesPerRun": 1.45,
-   "timePerRun": 42.062249999999786,
+   "key": "quiet/2/15/door/quiet",
+   "clearRate": 0.55875,
+   "meanReward": -11.638200000000062,
+   "lossesPerRun": 1.55625,
+   "timePerRun": 32.47050000000013,
    "bombRate": 0,
-   "timeoutRate": 0.265
+   "timeoutRate": 0.0975
   },
   {
-   "key": "quiet/3/10/mid/quiet",
-   "clearRate": 0.6025,
-   "meanReward": -13.094599999999849,
-   "lossesPerRun": 1.51625,
-   "timePerRun": 40.36149999999972,
-   "bombRate": 0,
-   "timeoutRate": 0.27875
-  },
-  {
-   "key": "flash/2/5/door/quiet",
-   "clearRate": 0.66125,
-   "meanReward": -13.567299999999756,
-   "lossesPerRun": 1.5275,
-   "timePerRun": 42.01199999999952,
-   "bombRate": 0,
-   "timeoutRate": 0.33125
+   "key": "quiet/2/30/door/flash",
+   "clearRate": 0.3325,
+   "meanReward": -12.36725000000014,
+   "lossesPerRun": 1.505,
+   "timePerRun": 32.23062500000042,
+   "bombRate": 1.28875,
+   "timeoutRate": 0
   },
   {
    "key": "flash/4/10/door/quiet",
@@ -753,15 +906,6 @@
    "timeoutRate": 0
   },
   {
-   "key": "flash/2/5/mid/quiet",
-   "clearRate": 0.6425,
-   "meanReward": -16.420999999999694,
-   "lossesPerRun": 1.59,
-   "timePerRun": 43.05249999999949,
-   "bombRate": 0,
-   "timeoutRate": 0.34875
-  },
-  {
    "key": "flash/4/W/door/quiet",
    "clearRate": 0.52375,
    "meanReward": -18.435200000000112,
@@ -769,24 +913,6 @@
    "timePerRun": 30.46300000000035,
    "bombRate": 0,
    "timeoutRate": 0
-  },
-  {
-   "key": "flash/2/W/mid/quiet",
-   "clearRate": 0.635,
-   "meanReward": -19.509749999999737,
-   "lossesPerRun": 1.625,
-   "timePerRun": 47.149374999999644,
-   "bombRate": 0,
-   "timeoutRate": 0.36375
-  },
-  {
-   "key": "flash/2/10/mid/quiet",
-   "clearRate": 0.62125,
-   "meanReward": -20.601349999999698,
-   "lossesPerRun": 1.65375,
-   "timePerRun": 46.59712499999941,
-   "bombRate": 0,
-   "timeoutRate": 0.3775
   },
   {
    "key": "flash/4/15/door/quiet",
@@ -798,51 +924,6 @@
    "timeoutRate": 0
   },
   {
-   "key": "flash/2/15/mid/quiet",
-   "clearRate": 0.615,
-   "meanReward": -23.03284999999979,
-   "lossesPerRun": 1.70625,
-   "timePerRun": 48.14462499999939,
-   "bombRate": 0,
-   "timeoutRate": 0.385
-  },
-  {
-   "key": "flash/2/15/door/quiet",
-   "clearRate": 0.6125,
-   "meanReward": -23.172999999999874,
-   "lossesPerRun": 1.70125,
-   "timePerRun": 48.68249999999935,
-   "bombRate": 0,
-   "timeoutRate": 0.38625
-  },
-  {
-   "key": "flash/2/10/door/quiet",
-   "clearRate": 0.6075,
-   "meanReward": -23.349649999999798,
-   "lossesPerRun": 1.72125,
-   "timePerRun": 47.71787499999941,
-   "bombRate": 0,
-   "timeoutRate": 0.3925
-  },
-  {
-   "key": "flash/2/W/door/quiet",
-   "clearRate": 0.61,
-   "meanReward": -23.353749999999767,
-   "lossesPerRun": 1.7075,
-   "timePerRun": 48.915624999999565,
-   "bombRate": 0,
-   "timeoutRate": 0.39
-  },
-  {
-   "key": "quiet/2/W/mid/quiet",
-   "clearRate": 0.605,
-   "meanReward": -24.190549999999803,
-   "lossesPerRun": 1.71125,
-   "timePerRun": 48.976374999999514,
-   "bombRate": 0,
-   "timeoutRate": 0.395
-  },
-  {
    "key": "quiet/4/W/door/quiet",
    "clearRate": 0.47125,
    "meanReward": -24.508450000000103,
@@ -850,15 +931,6 @@
    "timePerRun": 28.30237500000034,
    "bombRate": 0,
    "timeoutRate": 0
-  },
-  {
-   "key": "quiet/2/10/mid/quiet",
-   "clearRate": 0.595,
-   "meanReward": -24.95519999999992,
-   "lossesPerRun": 1.75,
-   "timePerRun": 47.66924999999953,
-   "bombRate": 0,
-   "timeoutRate": 0.405
   },
   {
    "key": "quiet/4/15/door/quiet",
@@ -870,184 +942,112 @@
    "timeoutRate": 0
   },
   {
-   "key": "quiet/2/10/door/quiet",
-   "clearRate": 0.59,
-   "meanReward": -26.500399999999853,
-   "lossesPerRun": 1.77875,
-   "timePerRun": 48.313499999999515,
-   "bombRate": 0,
-   "timeoutRate": 0.41
-  },
-  {
-   "key": "quiet/2/15/door/quiet",
-   "clearRate": 0.5825,
-   "meanReward": -27.849399999999896,
-   "lossesPerRun": 1.79375,
-   "timePerRun": 50.1234999999995,
-   "bombRate": 0,
-   "timeoutRate": 0.4175
-  },
-  {
-   "key": "quiet/2/W/door/quiet",
-   "clearRate": 0.58,
-   "meanReward": -29.626099999999887,
-   "lossesPerRun": 1.83375,
-   "timePerRun": 51.31524999999951,
-   "bombRate": 0,
-   "timeoutRate": 0.42
-  },
-  {
-   "key": "quiet/2/15/mid/quiet",
-   "clearRate": 0.56625,
-   "meanReward": -30.441449999999968,
-   "lossesPerRun": 1.85,
-   "timePerRun": 51.00987499999949,
-   "bombRate": 0,
-   "timeoutRate": 0.4325
-  },
-  {
-   "key": "flash/3/30/door/flash",
-   "clearRate": 0.38,
-   "meanReward": -59.72205000000019,
-   "lossesPerRun": 2.48,
-   "timePerRun": 62.49262499999909,
-   "bombRate": 1.8575,
-   "timeoutRate": 0.62
-  },
-  {
-   "key": "flash/2/30/door/quiet",
-   "clearRate": 0.37625,
-   "meanReward": -61.32685000000017,
-   "lossesPerRun": 2.53125,
-   "timePerRun": 62.754624999999095,
-   "bombRate": 1.1925,
-   "timeoutRate": 0.62375
-  },
-  {
-   "key": "flash/2/30/mid/flash",
-   "clearRate": 0.37125,
-   "meanReward": -62.5193000000002,
-   "lossesPerRun": 2.55875,
-   "timePerRun": 62.73574999999911,
-   "bombRate": 1.185,
-   "timeoutRate": 0.62875
-  },
-  {
-   "key": "flash/2/30/door/flash",
-   "clearRate": 0.3675,
-   "meanReward": -63.27690000000025,
-   "lossesPerRun": 2.57625,
-   "timePerRun": 63.41099999999913,
-   "bombRate": 1.205,
-   "timeoutRate": 0.6325
-  },
-  {
-   "key": "flash/3/30/mid/flash",
-   "clearRate": 0.3575,
-   "meanReward": -63.83795000000026,
-   "lossesPerRun": 2.5825,
-   "timePerRun": 63.75112499999912,
-   "bombRate": 1.92625,
-   "timeoutRate": 0.63875
-  },
-  {
    "key": "quiet/3/30/door/flash",
-   "clearRate": 0.355,
-   "meanReward": -63.95780000000027,
-   "lossesPerRun": 2.58,
-   "timePerRun": 64.05074999999907,
-   "bombRate": 1.80875,
-   "timeoutRate": 0.64
+   "clearRate": 0.37375,
+   "meanReward": -32.00200000000012,
+   "lossesPerRun": 2.12,
+   "timePerRun": 32.41125000000038,
+   "bombRate": 1.7925,
+   "timeoutRate": 0
   },
   {
    "key": "flash/2/30/mid/quiet",
-   "clearRate": 0.36125,
-   "meanReward": -63.964400000000204,
-   "lossesPerRun": 2.5875,
-   "timePerRun": 63.629749999999106,
-   "bombRate": 1.2075,
-   "timeoutRate": 0.6375
+   "clearRate": 0.38625,
+   "meanReward": -32.803250000000105,
+   "lossesPerRun": 2.11125,
+   "timePerRun": 31.63312500000035,
+   "bombRate": 1.225,
+   "timeoutRate": 0
   },
   {
-   "key": "quiet/2/30/mid/flash",
-   "clearRate": 0.3575,
-   "meanReward": -64.19320000000023,
-   "lossesPerRun": 2.5775,
-   "timePerRun": 63.92049999999908,
-   "bombRate": 1.19625,
-   "timeoutRate": 0.6425
-  },
-  {
-   "key": "flash/3/30/door/quiet",
-   "clearRate": 0.345,
-   "meanReward": -65.8465500000002,
-   "lossesPerRun": 2.62,
-   "timePerRun": 64.99137499999901,
-   "bombRate": 1.96375,
-   "timeoutRate": 0.655
-  },
-  {
-   "key": "flash/3/30/mid/quiet",
-   "clearRate": 0.34625,
-   "meanReward": -65.94415000000026,
-   "lossesPerRun": 2.62875,
-   "timePerRun": 64.67287499999907,
-   "bombRate": 1.96,
-   "timeoutRate": 0.65
-  },
-  {
-   "key": "quiet/2/30/door/quiet",
-   "clearRate": 0.3475,
-   "meanReward": -66.40650000000025,
-   "lossesPerRun": 2.63375,
-   "timePerRun": 64.76624999999905,
-   "bombRate": 1.18375,
-   "timeoutRate": 0.6525
-  },
-  {
-   "key": "quiet/3/30/door/quiet",
-   "clearRate": 0.33625,
-   "meanReward": -67.1930500000003,
-   "lossesPerRun": 2.645,
-   "timePerRun": 65.04512499999903,
-   "bombRate": 1.86875,
-   "timeoutRate": 0.65375
-  },
-  {
-   "key": "quiet/2/30/door/flash",
-   "clearRate": 0.33625,
-   "meanReward": -67.9863500000003,
-   "lossesPerRun": 2.66375,
-   "timePerRun": 65.68462499999904,
-   "bombRate": 1.19625,
-   "timeoutRate": 0.6625
-  },
-  {
-   "key": "quiet/2/30/mid/quiet",
-   "clearRate": 0.33625,
-   "meanReward": -68.22585000000024,
-   "lossesPerRun": 2.67625,
-   "timePerRun": 65.43962499999907,
-   "bombRate": 1.21125,
-   "timeoutRate": 0.66375
+   "key": "flash/3/30/mid/flash",
+   "clearRate": 0.36625,
+   "meanReward": -34.45520000000001,
+   "lossesPerRun": 2.18,
+   "timePerRun": 33.26300000000035,
+   "bombRate": 1.89875,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/3/30/mid/flash",
-   "clearRate": 0.3275,
-   "meanReward": -68.78205000000027,
-   "lossesPerRun": 2.69375,
-   "timePerRun": 65.39262499999903,
-   "bombRate": 1.8675,
-   "timeoutRate": 0.65875
+   "clearRate": 0.35625,
+   "meanReward": -35.28285000000009,
+   "lossesPerRun": 2.2175,
+   "timePerRun": 31.64462500000033,
+   "bombRate": 1.83,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/3/30/door/flash",
+   "clearRate": 0.3525,
+   "meanReward": -36.12165000000022,
+   "lossesPerRun": 2.20375,
+   "timePerRun": 35.054125000000575,
+   "bombRate": 1.9425,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/30/door/quiet",
+   "clearRate": 0.355,
+   "meanReward": -37.06475000000021,
+   "lossesPerRun": 2.215,
+   "timePerRun": 31.193125000000347,
+   "bombRate": 1.2375,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/2/30/door/quiet",
+   "clearRate": 0.355,
+   "meanReward": -38.58280000000016,
+   "lossesPerRun": 2.2425,
+   "timePerRun": 33.58200000000043,
+   "bombRate": 1.28,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/2/30/mid/quiet",
+   "clearRate": 0.34,
+   "meanReward": -39.298550000000105,
+   "lossesPerRun": 2.27625,
+   "timePerRun": 30.496375000000377,
+   "bombRate": 1.265,
+   "timeoutRate": 0
+  },
+  {
+   "key": "quiet/3/30/door/quiet",
+   "clearRate": 0.36,
+   "meanReward": -47.38175000000002,
+   "lossesPerRun": 2.4825,
+   "timePerRun": 32.07937500000041,
+   "bombRate": 1.8725,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/3/30/door/quiet",
+   "clearRate": 0.3475,
+   "meanReward": -48.8021500000002,
+   "lossesPerRun": 2.50875,
+   "timePerRun": 34.286625000000456,
+   "bombRate": 1.955,
+   "timeoutRate": 0
+  },
+  {
+   "key": "flash/3/30/mid/quiet",
+   "clearRate": 0.3425,
+   "meanReward": -49.61140000000004,
+   "lossesPerRun": 2.5475,
+   "timePerRun": 33.12225000000049,
+   "bombRate": 1.97,
+   "timeoutRate": 0
   },
   {
    "key": "quiet/3/30/mid/quiet",
-   "clearRate": 0.30625,
-   "meanReward": -72.21150000000021,
-   "lossesPerRun": 2.76875,
-   "timePerRun": 66.90374999999906,
-   "bombRate": 1.93125,
-   "timeoutRate": 0.68
+   "clearRate": 0.3425,
+   "meanReward": -49.61795000000006,
+   "lossesPerRun": 2.5625,
+   "timePerRun": 30.951125000000353,
+   "bombRate": 1.89875,
+   "timeoutRate": 0
   },
   {
    "key": "flash/4/30/door/flash",
@@ -1103,13 +1103,13 @@
     0.9994659681083632
    ],
    "flawlessRate": 0.99525,
-   "meanReward": 53.15444999999952,
-   "lossesPerRun": 0.0065,
-   "timePerRun": 16.557624999999774,
+   "meanReward": 53.17896999999953,
+   "lossesPerRun": 0.006,
+   "timePerRun": 16.54007499999977,
    "bombRate": 0,
-   "timeoutRate": 0.00025,
+   "timeoutRate": 0,
    "warnRate": 0,
-   "backHitShare": 0.68,
+   "backHitShare": 0.7083333333333334,
    "backHitsPerRun": 0.00425,
    "backOtherPerRun": 0,
    "backOtherSeenPerRun": 0,
@@ -1258,15 +1258,15 @@
     0.9963650296829861
    ],
    "flawlessRate": 0.98575,
-   "meanReward": 49.86173999999959,
-   "lossesPerRun": 0.02075,
-   "timePerRun": 23.508150000000228,
+   "meanReward": 49.82355999999959,
+   "lossesPerRun": 0.02175,
+   "timePerRun": 23.503600000000223,
    "bombRate": 0,
    "timeoutRate": 0,
-   "warnRate": 0,
-   "backHitShare": 0.1566265060240964,
-   "backHitsPerRun": 0.00325,
-   "backOtherPerRun": 0.0115,
+   "warnRate": 0.00025,
+   "backHitShare": 0.19540229885057472,
+   "backHitsPerRun": 0.00425,
+   "backOtherPerRun": 0.0125,
    "backOtherSeenPerRun": 0.0095,
    "rearSecurity": 0.958121447801376,
    "holdMean": 9.440000000000008,
@@ -1288,21 +1288,52 @@
     0.9985851325891636,
     0.9999558686332625
    ],
-   "flawlessRate": 0.997,
-   "meanReward": 49.23014999999964,
-   "lossesPerRun": 0.00325,
-   "timePerRun": 26.668375000000232,
+   "flawlessRate": 0.99825,
+   "meanReward": 49.24066999999944,
+   "lossesPerRun": 0.002,
+   "timePerRun": 26.735825000000226,
    "bombRate": 0,
    "timeoutRate": 0,
-   "warnRate": 0.632,
-   "backHitShare": 0.7692307692307693,
-   "backHitsPerRun": 0.0025,
+   "warnRate": 0.6355,
+   "backHitShare": 0.875,
+   "backHitsPerRun": 0.00175,
    "backOtherPerRun": 0,
    "backOtherSeenPerRun": 0,
-   "rearSecurity": 0.9691897137311984,
-   "holdMean": 9.57750000000001,
+   "rearSecurity": 0.9705257478164098,
+   "holdMean": 9.63750000000001,
    "promoted": true,
    "promotedOld": true
+  },
+  {
+   "plan": {
+    "entry1": "quiet",
+    "split": 3,
+    "hold": 0,
+    "watch": "door",
+    "entry2": "flash"
+   },
+   "key": "quiet/3/0/door/flash",
+   "n": 4000,
+   "clearRate": 0.9605,
+   "clearCI": [
+    0.9540085653203492,
+    0.9661077549656482
+   ],
+   "flawlessRate": 0.93025,
+   "meanReward": 48.97879999999989,
+   "lossesPerRun": 0.13675,
+   "timePerRun": 14.559249999999885,
+   "bombRate": 0,
+   "timeoutRate": 0,
+   "warnRate": 0,
+   "backHitShare": 0.6197440585009141,
+   "backHitsPerRun": 0.08475,
+   "backOtherPerRun": 0.0035,
+   "backOtherSeenPerRun": 0.003,
+   "rearSecurity": 0.9173570624936075,
+   "holdMean": 0.09915000000000541,
+   "promoted": true,
+   "promotedOld": false
   },
   {
    "plan": {
@@ -1319,81 +1350,81 @@
     0.9985851325891636,
     0.9999558686332625
    ],
-   "flawlessRate": 0.9965,
-   "meanReward": 48.9055300000004,
-   "lossesPerRun": 0.00375,
-   "timePerRun": 27.442425000000274,
+   "flawlessRate": 0.9985,
+   "meanReward": 48.9428800000004,
+   "lossesPerRun": 0.00175,
+   "timePerRun": 27.499050000000306,
    "bombRate": 0,
    "timeoutRate": 0,
-   "warnRate": 0.6375,
-   "backHitShare": 0.8666666666666667,
-   "backHitsPerRun": 0.00325,
+   "warnRate": 0.63875,
+   "backHitShare": 0.8571428571428571,
+   "backHitsPerRun": 0.0015,
    "backOtherPerRun": 0,
    "backOtherSeenPerRun": 0,
-   "rearSecurity": 0.9698816548966496,
-   "holdMean": 10.26374999999953,
+   "rearSecurity": 0.9695033401103689,
+   "holdMean": 10.283874999999528,
    "promoted": true,
    "promotedOld": true
   },
   {
    "plan": {
     "entry1": "flash",
-    "split": 3,
-    "hold": 15,
-    "watch": "mid",
+    "split": 2,
+    "hold": 0,
+    "watch": "door",
     "entry2": "flash"
    },
-   "key": "flash/3/15/mid/flash",
+   "key": "flash/2/0/door/flash",
    "n": 4000,
-   "clearRate": 0.99475,
+   "clearRate": 0.98075,
    "clearCI": [
-    0.9919870325969989,
-    0.9965635634105953
+    0.9760077046513187,
+    0.9845697567547469
    ],
-   "flawlessRate": 0.98275,
-   "meanReward": 48.42237999999953,
-   "lossesPerRun": 0.02525,
-   "timePerRun": 26.76280000000021,
+   "flawlessRate": 0.8585,
+   "meanReward": 47.99768000000027,
+   "lossesPerRun": 0.17775,
+   "timePerRun": 15.380800000000272,
    "bombRate": 0,
    "timeoutRate": 0,
-   "warnRate": 0.64775,
-   "backHitShare": 0.32673267326732675,
-   "backHitsPerRun": 0.00825,
-   "backOtherPerRun": 0.0225,
-   "backOtherSeenPerRun": 0.01675,
-   "rearSecurity": 0.9638329604772558,
-   "holdMean": 9.802500000000009,
+   "warnRate": 0,
+   "backHitShare": 0.7679324894514767,
+   "backHitsPerRun": 0.1365,
+   "backOtherPerRun": 0.00225,
+   "backOtherSeenPerRun": 0.00075,
+   "rearSecurity": 0.847370870172173,
+   "holdMean": 0.0995000000000055,
    "promoted": true,
-   "promotedOld": true
+   "promotedOld": false
   },
   {
    "plan": {
     "entry1": "quiet",
     "split": 3,
-    "hold": 0,
+    "hold": 5,
     "watch": "door",
     "entry2": "flash"
    },
-   "key": "quiet/3/0/door/flash",
+   "key": "quiet/3/5/door/flash",
    "n": 4000,
-   "clearRate": 0.9635,
+   "clearRate": 0.96225,
    "clearCI": [
-    0.9572294362778075,
-    0.9688811271370887
+    0.9558862018214215,
+    0.967726760289767
    ],
-   "flawlessRate": 0.93025,
-   "meanReward": 47.4730899999999,
-   "lossesPerRun": 0.15825,
-   "timePerRun": 16.567274999999828,
+   "flawlessRate": 0.93375,
+   "meanReward": 47.23682,
+   "lossesPerRun": 0.1395,
+   "timePerRun": 18.68294999999997,
    "bombRate": 0,
-   "timeoutRate": 0.026,
+   "timeoutRate": 0,
    "warnRate": 0,
-   "backHitShare": 0.6049149338374291,
-   "backHitsPerRun": 0.08,
-   "backOtherPerRun": 0,
-   "backOtherSeenPerRun": 0,
-   "rearSecurity": 0.9390828199863107,
-   "holdMean": 0.09810000000000518,
+   "backHitShare": 0.6039426523297491,
+   "backHitsPerRun": 0.08425,
+   "backOtherPerRun": 0.00625,
+   "backOtherSeenPerRun": 0.002,
+   "rearSecurity": 0.94581205700785,
+   "holdMean": 4.835000000000004,
    "promoted": true,
    "promotedOld": false
   }
@@ -1414,13 +1445,13 @@
    0.9994659681083632
   ],
   "flawlessRate": 0.99525,
-  "meanReward": 53.15444999999952,
-  "lossesPerRun": 0.0065,
-  "timePerRun": 16.557624999999774,
+  "meanReward": 53.17896999999953,
+  "lossesPerRun": 0.006,
+  "timePerRun": 16.54007499999977,
   "bombRate": 0,
-  "timeoutRate": 0.00025,
+  "timeoutRate": 0,
   "warnRate": 0,
-  "backHitShare": 0.68,
+  "backHitShare": 0.7083333333333334,
   "backHitsPerRun": 0.00425,
   "backOtherPerRun": 0,
   "backOtherSeenPerRun": 0,

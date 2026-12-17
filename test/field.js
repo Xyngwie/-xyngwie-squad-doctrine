@@ -81,3 +81,36 @@ console.log('field (still/peek/3 huts) ok');
   assert(other > 0, 'S3 では別の小屋からの被弾が出る');
   console.log('field (back from other huts) ok');
 }
+
+// S3b：足を止める・ばらばらに探す・見張りが加わる・角から角へ
+{
+  for (const name of ['s3b-l', 's3b-far']) {
+    const sc = require(`../scenarios/${name}.json`), W = F.buildWorld(sc), ws = W.huts.flatMap((h) => h.walls);
+    const plans = [
+      { entry1: 'flash', split: 3, hold: 0, watch: 'corner', entry2: 'flash', peek: 1, move: 'corner' },
+      { entry1: 'quiet', split: 2, hold: 'W', watch: 'mid', entry2: 'quiet', peek: 0, move: 'straight' },
+    ];
+    for (const p of plans) {
+      // 同じ種なら同じ結果
+      assert.deepStrictEqual(F.runEpisode(sc, p, F.makeRng(11), { world: W, hazard: true }), F.runEpisode(sc, p, F.makeRng(11), { world: W, hazard: true }));
+      let waited = 0, rejoin = 0;
+      for (let s = 1; s <= 40; s++) {
+        const prev = new Map();
+        const o = F.runEpisode(sc, p, F.makeRng(s), { world: W, hazard: true, trace(al, en, t) {
+          for (const u of [...al, ...en]) {
+            const q = prev.get(u);
+            if (q && !u.observing && !q[2]) for (const w of ws) assert.ok(!F.segX(q[0], q[1], u.x, u.y, w[0], w[1], w[2], w[3]), `${name} seed ${s}: 壁を抜けた`);
+            prev.set(u, [u.x, u.y, u.observing]);
+            if (u.side === 'A' && u.waitUntil > t) waited++;
+          }
+        } });
+        rejoin += o.rejoin;
+        // 突入班が残っているかぎり、見張りが動かず時間切れで終わることはない
+        assert.ok(!(o.timeout && o.rejoin === 0 && o.l < 4 && p.split === 2 && o.l >= 2), `${name} seed ${s}: 見張りが加わらなかった`);
+      }
+      if (p.move === 'corner') assert.ok(waited > 0, `${name}: 角で止まっていない`);
+      if (p.move === 'straight') assert.strictEqual(waited, 0);
+    }
+  }
+  console.log('field (s3b corners/rejoin) ok');
+}

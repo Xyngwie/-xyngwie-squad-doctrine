@@ -95,7 +95,11 @@
     "peekInfo": true,
     "knownRadius": 1.0,
     "stopToShoot": true,
-    "searchRadius": 4
+    "searchRadius": 4,
+    "cornerGap": 0.4,
+    "searchReact": 0.4,
+    "enemyReactAmbush": 0.25,
+    "peekFirstShot": 0
   },
   "planSpace": {
     "entry1": [
@@ -114,7 +118,8 @@
     ],
     "watch": [
       "door",
-      "mid"
+      "mid",
+      "corner"
     ],
     "entry2": [
       "quiet",
@@ -123,6 +128,10 @@
     "peek": [
       0,
       1
+    ],
+    "move": [
+      "straight",
+      "corner"
     ]
   },
   "promotion": {
@@ -131,7 +140,7 @@
     "backHitsPerRunMax": 0.05
   },
   "baselines": {
-    "flash": "flash/3/0/door/flash/0",
-    "noflash": "quiet/3/0/door/quiet/0"
+    "flash": "flash/3/0/door/flash/0/straight",
+    "noflash": "quiet/3/0/door/quiet/0/straight"
   }
 }
