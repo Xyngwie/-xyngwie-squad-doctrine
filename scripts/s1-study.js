@@ -16,13 +16,13 @@ const R = (o) => 10 * o.k - 30 * o.l - 0.4 * o.t + 20 * o.c;
 const S = sc.planSpace;
 const arms = [];
 // peek（覗きの回数）は S2-peek 以降のシナリオだけにある。ないシナリオでは今までと同じ作戦の並び
-for (const entry1 of S.entry1) for (const split of S.split) for (const hold of S.hold) for (const watch of S.watch) for (const entry2 of S.entry2) for (const peek of S.peek || [undefined]) {
+for (const entry1 of S.entry1) for (const split of S.split) for (const hold of S.hold) for (const watch of S.watch) for (const entry2 of S.entry2) for (const peek of S.peek || [undefined]) for (const move of S.move || [undefined]) {
   if (split === 4 && watch !== 'door') continue; // 外の見張りがいないときは見張り位置は関係ない
   if (variant === 'noflash' && (entry1 === 'flash' || entry2 === 'flash')) continue;
-  const p = { entry1, split, hold, watch, entry2 }; if (peek !== undefined) p.peek = peek;
+  const p = { entry1, split, hold, watch, entry2 }; if (peek !== undefined) p.peek = peek; if (move !== undefined) p.move = move;
   arms.push(p);
 }
-const key = (p) => `${p.entry1}/${p.split}/${p.hold}/${p.watch}/${p.entry2}${p.peek !== undefined ? '/' + p.peek : ''}`;
+const key = (p) => `${p.entry1}/${p.split}/${p.hold}/${p.watch}/${p.entry2}${p.peek !== undefined ? '/' + p.peek : ''}${p.move !== undefined ? '/' + p.move : ''}`;
 
 function wilson(k, n, z = 1.96) {
   if (!n) return [0, 0];
