@@ -72,7 +72,7 @@ function makeBlock(people,seed){let r=seed||1;const R=()=>(r=(r*16807)%214748364
         // 巡回の敵は、気づくと35%で通路へ出てくる
         else if(k<.85)L.enemies.push({kind:'patrol',room,loop:[[rr[0]+1.3,rr[1]+1.3],[rr[2]-1.3,rr[1]+1.3],[rr[2]-1.3,rr[3]-1.3],[rr[0]+1.3,rr[3]-1.3]],flank:{door,p:.35,path:[[d.c[0],cy]],look:[ox,cy]}})}}
     const n=++ti;
-    L.teams.push({role:'security',spawn:[[ox-1.9,oy+.8+nc*2.6],[ox-.8,oy+.8+nc*2.6]],plan:[],blk:b,names:[n+'α',n+'β'],posts:[{p:[ox+.7,cy],look:[xe,cy]},{p:[xe-.7,cy],look:[ox,cy]}]})}
+    L.teams.push({role:'security',spawn:[[ox-1.9,oy+.8+nc*2.6],[ox-.8,oy+.8+nc*2.6]],plan:[],blk:b,names:[n+'α',n+'β'],posts:[{p:[ox+.7,cy],look:[xe,cy]},{p:[ox-1.25,cy+1.4],look:[ox-1.25,oy+12.4]}]})} // 通路は入口から奥まで見通し、もう1人は入ってきた通りの南側を見張る
   return L}
 // 16人：工場地帯（左右非対称）。事務所の廊下、資材置き場（屋外）、倉庫、制御室
 const FACTORY={key:'sq16',name:'16人',sub:'工場地帯',W:46,H:30,tmax:260,big:true,
@@ -160,7 +160,7 @@ const DEFENSE=(()=>{const W=140,H=40,C=[28,20],teams=[],obst=[[24.6,19.3,31.4,20
   [[49,23,50.6,24],[60,16,61.6,17],[71,23.5,72.6,24.5],[82,16,83.6,17],[93,23.5,94.6,24.5],[104,16,105.6,17],[113,23,114.6,24]].forEach(o=>obst.push(o));
   const route=[[40,21.5],[48.6,22.4],[59.6,17.6],[70.6,22.6],[81.6,17.6],[92.6,22.6],[103.6,17.6],[112.6,22.4],[118,20.6]];
   return{key:'sqbhd',name:'墜落機の防衛',sub:'32人・負け前提',W,H,tmax:1200,big:true,defense:true,ammo:280,nades:2,box:[28,21.8],
-    radio:{route,door:'HUTd',at:[125,20],start:8,dur:6,wait:300},lz:[{p:[28,9],for:0},{p:[118,13],for:1}],
+    radio:{route,door:'HUTd',at:[125,20],start:8,dur:6,wait:300},lz:[{p:[28,15.6],for:0},{p:[118,13],for:1}],
     rally:[{blk:0,p:[23.5,23.4],dir:[1.25,0],side:[0,.8],front:[28,10],rear:[28,32]},{blk:1,p:[23.5,25],dir:[1.25,0],side:[0,.8],front:[40,20],rear:[28,32]}],
     waves:{start:6,every:4,base:2,grow:1/25,max:70,accT:260,ring:28},
     rooms:{HUT:{name:'通信機の小屋',r:[122,16,128,24],kind:'bunker'},F:{name:'墜落地点の周り',r:[0,0,W,H],open:true,kind:'field'}},halls:[],extra:[],

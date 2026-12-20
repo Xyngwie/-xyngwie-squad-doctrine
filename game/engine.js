@@ -219,19 +219,45 @@ function nadeAI(st){if(!st.L.defense||st.t<(st.ndNext||0))return;st.ndNext=st.t+
 // 打って出る：見張りの組の前に、すぐ倒せそうな少数の敵だけがいて、両隣の組が健在で、弾も十分なら、前へ出て押し返してすぐ戻る
 // 勝利の道：100m先の小屋の通信機で応援を呼ぶ。予備から2組（予備が少なければ1組）を出し、交互前進で小屋へ。1組が小屋を確保して通信機を使い、もう1組は小屋の外を押さえる
 function radioAI(st){const R=st.L.radio;if(!R||st.callT!=null||st.t<R.start||st.t<(st.raNext||0))return;st.raNext=st.t+2;
-  if(st.teams.some(t=>t.radio&&alv(t).length))return;const res=st.teams.filter(t=>t.phase==='reserve'&&alv(t).length===t.ops.length&&alv(t).every(o=>o.hp===2));if(!res.length)return;
+  if(st.teams.some(t=>t.radio&&alv(t).length))return;
+  if(st.radioArm&&!st.radioFailed){st.radioFailed=1;(st.eps=st.eps||[]).push({keys:[['radio:route',st.radioArm]],r:-1.5,lost:4})}
+  st.radioFailed=0;const res=st.teams.filter(t=>t.phase==='reserve'&&alv(t).length===t.ops.length&&alv(t).every(o=>o.hp===2));if(!res.length)return;
   const n=res.length>=3?2:1,pick=res.slice(0,n),d=st.L.doors[R.door];st.radioTry=(st.radioTry||0)+1;
-  pick.forEach((t,i)=>{t.radio=1;t.blk=1;t.role='clear';t.relieved=false;t.k=0;const pts=R.route.map(p=>add(p,[0,i?1.4:0]));
-    t.plan=i===0?[{bound:'F',pts,look:d.c,noClear:1},{door:R.door},{radio:1},{posts:[{p:[124,18],look:[122,20]},{p:[126.5,22.5],look:[122,20]}]}]:[{bound:'F',pts,look:d.c,noClear:1},{posts:[{p:[119.5,17.2],look:[100,17]},{p:[119.5,23],look:[100,23]}]}];nextItem(st,t)});
-  log(st,pick.map(t=>t.ops[0].name.replace(/[αβ]/,'')).join('組と')+'組が、100m先の小屋の通信機へ向かう'+(st.radioTry>1?'（'+st.radioTry+'度目）':''),'info');say(st,alv(pick[0])[0],['通信機を取りに行く、ここを頼む','小屋まで行ってくる']);
+  const arms=['bound','skip','rush'],pa=expOn(st)?pickArm(st,pick[0],'radio:route',arms,'bound'):{arm:'bound'};st.radioArm=pa.arm;st.radioT0=st.t;
+  const base=pa.arm==='skip'?R.route.filter((p,j)=>j%2===1||j===R.route.length-1):R.route;
+  pick.forEach((t,i)=>{t.radio=1;t.blk=1;t.role='clear';t.relieved=false;t.k=0;const pts=base.map(p=>add(p,[0,i?1.4:0]));
+    t.plan=i===0?[{bound:'F',pts,look:d.c,noClear:1,rush:pa.arm==='rush'},{door:R.door},{radio:1},{posts:[{p:[124,18],look:[122,20]},{p:[126.5,22.5],look:[122,20]}]}]:[{bound:'F',pts,look:d.c,noClear:1,rush:pa.arm==='rush'},{posts:[{p:[119.5,17.2],look:[100,17]},{p:[119.5,23],look:[100,23]}]}];nextItem(st,t)});
+  log(st,pick.map(t=>t.ops[0].name.replace(/[αβ]/,'')).join('組と')+'組が、100m先の小屋の通信機へ向かう（'+{bound:'遮蔽ごとに交互前進',skip:'遮蔽を1つ飛ばして交互前進',rush:'遮蔽から遮蔽へ全員で走る'}[pa.arm]+'）'+(st.radioTry>1?'（'+st.radioTry+'度目）':''),'info');say(st,alv(pick[0])[0],['通信機を取りに行く、ここを頼む','小屋まで行ってくる']);
   if(st.radioTry===1)coach(st,'守るだけでは終わらない。少数で通信機へ走らせ、残りはヘリを守れ')}
-function radioStep(st,tm,alive){const R=st.L.radio;if(tm.phase==='radio'&&st.t>=tm.raT){if(st.callT==null){st.callT=st.t;st.rescueT=st.t+R.wait;log(st,'通信機で応援を要請した。'+R.wait+'秒後にヘリ2機（96名）が来る','good');say(st,alive[0],['応援を呼んだ、5分持たせろ！','要請完了、5分だ！']);coach(st,'応援は'+Math.round(R.wait/60)+'分後だ。弾と人を持たせろ。無理に打って出るな')}tm.k++;nextItem(st,tm)}}
-function rescue(st){if(st.rescueT==null||st.t<st.rescueT)return;const LZ=st.L.lz;
-  if(!st.rescueOn){st.rescueOn=st.t;log(st,'応援のヘリ2機が到着。96名が降りて周りを押さえる。乗り込め！','good');coach(st,'応援だ。負傷者から順にヘリへ乗せろ');
-    for(const tm of st.teams){const z=LZ.find(z=>z.for===(tm.radio?1:0))||LZ[0];tm.phase='board';tm.cv=null;alv(tm).forEach((o,j)=>{o.state='cmove';o.csp=1.8;o.cvBusy=1;o.runFor=null;o.path=routeH(st,o.pos,add(z.p,[(o.i%6)*.7-1.7,(o.i/6|0)%3*.6]));o.clook=null})}}
-  if(st.t>=(st.rgNext||0)){st.rgNext=st.t+1;for(const e of st.en){if(!e.alive)continue;if(LZ.some(z=>len(sub(e.pos,z.p))<34)&&rnd()<.3){e.alive=false;e.tgt=null;st.flags.helpK=(st.flags.helpK||0)+1}}}
-  const up=st.ops.filter(o=>o.alive),on=up.filter(o=>LZ.some(z=>len(sub(o.pos,z.p))<4));if(up.length&&(on.length===up.length||st.t-st.rescueOn>70)){st.saved=on.length;finish(st,'defense')}}
-function sallyAI(st){if(st.t<(st.syNext||0))return;st.syNext=st.t+.5;const C=st.L.box,secs=st.teams.filter(t=>t.role==='security');
+function radioStep(st,tm,alive){const R=st.L.radio;if(tm.phase==='radio'&&st.t>=tm.raT){if(st.callT==null){st.callT=st.t;st.rescueT=st.t+R.wait;if(st.radioArm){const lost=st.teams.filter(t=>t.radio).reduce((a,t)=>a+t.ops.filter(o=>!o.alive).length,0);(st.eps=st.eps||[]).push({keys:[['radio:route',st.radioArm]],r:1-(st.t-st.radioT0)/150-lost*.25,lost})}log(st,'通信機で応援を要請した。'+R.wait+'秒後にヘリ2機（96名）が来る','good');say(st,alive[0],['応援を呼んだ、5分持たせろ！','要請完了、5分だ！']);coach(st,'応援は'+Math.round(R.wait/60)+'分後だ。弾と人を持たせろ。無理に打って出るな')}tm.k++;nextItem(st,tm)}}
+// 応援：ヘリ2機が着陸し、それぞれから中堅の友軍32人（計64人）が降りて周りを押さえ、倒れた隊員を運ぶ。最後は96人全員でヘリに乗って帰る
+function spawnEscort(st,z,zi){const L=st.L,n0=st.ops.length,R=8.5;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,u=[Math.cos(a),Math.sin(a)],t=[-u[1],u[0]];
+    const tm={i:st.teams.length,plan:[],k:0,phase:'post',ops:[],blk:2+zi,role:'security',escort:1,posts:[0,1].map(j=>{let p=add(z.p,add(mul(u,R),mul(t,j?.8:-.8)));p=[Math.max(.6,Math.min(L.W-.6,p[0])),Math.max(.6,Math.min(L.H-.6,p[1]))];return{p,look:add(p,mul(u,30))}})};
+    for(let j=0;j<2;j++){const o={i:st.ops.length,j,team:tm,name:(zi?'B':'A')+(k+1)+(j?'β':'α'),sk:'vet',S:Object.assign({},SKILL.vet),pos:add(z.p,[(j-.5)*.8,(k%4-1.5)*.5]),face:a,hp:2,alive:true,state:'move',path:[],tgt:null,react:0,cool:0,speed:0,trail:[],side:j?1:-1,escort:1,ammo:L.ammo||280,ammo0:L.ammo||280,nades:L.nades||2};st.ops.push(o);tm.ops.push(o)}
+    tm.ops.forEach(o=>o.mate=tm.ops.find(x=>x!==o));st.teams.push(tm);toPosts(st,tm,tm.posts)}}
+function rescue(st){if(st.rescueT==null||st.t<st.rescueT)return;const LZ=st.L.lz,lzOf=o=>LZ.find(z=>z.for===(o.team.radio?1:0))||LZ[0],nearLZ=o=>LZ.some(z=>len(sub(o.pos,z.p))<4);
+  if(!st.rescueOn){st.rescueOn=st.t;st.orig=st.ops.slice();log(st,'応援のヘリ2機が着陸。友軍64人（中堅）が降りて周りを押さえる','good');coach(st,'応援だ。友軍が周りを押さえる間に、生きている者はヘリへ。倒れた者は友軍に運ばせろ');
+    LZ.forEach((z,zi)=>spawnEscort(st,z,zi));st.linkT=st.t+8;}
+  if(st.linkT&&st.t>=st.linkT){st.linkT=null;log(st,'友軍が周りを押さえた。元の隊員から乗り込む','info');
+    for(const tm of st.teams){if(tm.escort)continue;const z=lzOf(tm.ops[0]);tm.phase='board';tm.cv=null;alv(tm).forEach(o=>{o.state='cmove';o.csp=1.8;o.cvBusy=1;o.runFor=null;o.path=routeH(st,o.pos,add(z.p,[(o.i%6)*.7-1.7,(o.i/6|0)%3*.6]));o.clook=null})}}
+  // ヘリのドアガンが着陸地点の周りを撃つ
+  if(st.t>=(st.dgNext||0)){st.dgNext=st.t+1;for(const e of st.en)if(e.alive&&LZ.some(z=>len(sub(e.pos,z.p))<30)&&rnd()<.12){e.alive=false;e.tgt=null;st.flags.doorK=(st.flags.doorK||0)+1}}
+  // 倒れた隊員は、手の空いた友軍の組が運ぶ
+  if(st.t>=(st.rcNext||0)){st.rcNext=st.t+1;for(const c of st.orig){if(c.alive||c.carriedBy||nearLZ(c))continue;const free=st.teams.filter(t=>t.escort&&t.phase==='hold'&&alv(t).length===2&&!t.carry);if(!free.length)break;
+      const t=free.reduce((b,x)=>!b||len(sub(x.ops[0].pos,c.pos))<len(sub(b.ops[0].pos,c.pos))?x:b,null),[a,b]=t.ops,z=lzOf(c);t.carry=c;c.carriedBy=t;t.phase='carry';
+      a.state='cmove';a.csp=2;a.path=routeH(st,a.pos,c.pos);a.clook=null;b.state='cmove';b.csp=2;b.path=routeH(st,b.pos,add(c.pos,[1,0]));b.clook=threatLook(st,c.pos)||c.pos.slice();t.cz=z.p;t.cstep='go';say(st,a,['倒れた仲間を運ぶ','担いでヘリへ戻る'])}}
+  for(const t of st.teams){if(t.phase!=='carry')continue;const c=t.carry,[a,b]=t.ops;if(!a.alive||!b.alive){c.carriedBy=null;t.carry=null;t.phase='hold';continue}
+    if(t.cstep==='go'&&a.state==='cwait'){t.cstep='back';a.state='cmove';a.csp=1.3;a.path=routeH(st,a.pos,add(t.cz,[2.5,1.5]));b.state='cmove';b.csp=1.3;b.path=routeH(st,b.pos,add(t.cz,[3.5,1.5]));b.clook=c.pos.slice()}
+    else if(t.cstep==='back'){const dv=a.path[0]?sub(a.path[0],a.pos):[1,0],L2=len(dv)||1;c.pos=sub(a.pos,mul(dv,.55/L2));if(a.state==='cwait'){c.pos=add(t.cz,[2,1]);t.cstep='done';t.phase='hold';t.carry=null;a.state='hold';b.state='hold';st.flags.carried=(st.flags.carried||0)+1;log(st,c.name+'を友軍がヘリまで運んだ','good')}}}
+  const origUp=st.orig.filter(o=>o.alive),downLeft=st.orig.filter(o=>!o.alive&&!nearLZ(o));
+  // 元の隊員が乗り込み、倒れた隊員を運び終えたら、友軍もヘリへ
+  if(!st.escBoard&&!st.linkT&&(origUp.every(nearLZ)&&(!downLeft.length||st.t-st.rescueOn>50)||st.t-st.rescueOn>75)){st.escBoard=st.t;log(st,'全員ヘリへ。友軍も乗り込む','info');
+    for(const t of st.teams){if(!t.escort)continue;t.phase='board';const z=LZ[t.blk-2]||LZ[0];alv(t).forEach(o=>{o.state='cmove';o.csp=2;o.cvBusy=1;o.path=routeH(st,o.pos,add(z.p,[(o.i%8)*.5-1.7,((o.i/8|0)%4)*.5-1]));o.clook=null})}}
+  const up=st.ops.filter(o=>o.alive);if(st.escBoard&&(up.every(nearLZ)||st.t-st.escBoard>30)||st.t-st.rescueOn>120){st.saved=up.filter(nearLZ).length;st.savedOrig=st.orig.filter(o=>o.alive&&nearLZ(o)).length;st.recovered=st.orig.filter(o=>!o.alive&&nearLZ(o)).length;finish(st,'defense')}}
+function contract(st){if(st.contracted||st.t<(st.ctNext||0))return;st.ctNext=st.t+1;const secs=st.teams.filter(t=>t.role==='security'&&!t.escort);const tot=secs.reduce((a,t)=>a+t.ops.length,0),up=secs.reduce((a,t)=>a+alv(t).length,0);
+  if(up>tot*.5)return;st.contracted=1;const C=st.L.box;log(st,'外周が半分を割った。輪を縮めて墜落機の周りで守る','bad');coach(st,'人が減ったら輪を縮めろ。間が空いた外周より、ヘリを背にした小さな輪のほうが持つ');
+  for(const t of secs){if(!t.posts)continue;t.posts=t.posts.map(P=>{const v=sub(P.p,C),L=len(v)||1,r=Math.min(L,4.6);return{p:add(C,mul(v,r/L)),look:P.look}});if(['hold','post'].includes(t.phase)&&alv(t).length)toPosts(st,t,t.posts)}}
+function sallyAI(st){if(st.t<(st.syNext||0))return;st.syNext=st.t+.5;const C=st.L.box,secs=st.teams.filter(t=>t.role==='security'&&!t.escort);if(st.contracted||st.rescueT!=null&&st.rescueT-st.t<90)return;
   for(const tm of secs){const a=alv(tm);
     if(tm.phase==='sally'){const pc=tm.sy.p,near=st.en.filter(e=>e.alive&&len(sub(e.pos,pc))<14),vis=near.filter(e=>e.seenBy);
       const bad=a.length<tm.ops.length||a.some(o=>o.hp<2||o.ammo<100)||near.length>=4,done=!vis.length&&st.t-tm.sy.t0>3||st.t-tm.sy.t0>14;
@@ -366,18 +392,18 @@ function step(st){if(st.res)return;st.t+=DT;
   for(const b of st.bangs)if(!b.det&&st.t>=b.at)detonate(st,b);
   for(const o of st.ops)stepOp(st,o);
   for(const e of st.en)stepEn(st,e);
-  markSeen(st);for(const tm of st.teams){team(st,tm);casTeam(st,tm)}fallBack(st);dispatchCas(st);if(st.L.defense){waves(st);ammoAI(st);nadeAI(st);sallyAI(st);radioAI(st);rescue(st);if(st.res)return;if(ready(st))signal(st)}
+  markSeen(st);for(const tm of st.teams){team(st,tm);casTeam(st,tm)}fallBack(st);dispatchCas(st);if(st.L.defense){waves(st);ammoAI(st);nadeAI(st);contract(st);sallyAI(st);radioAI(st);rescue(st);if(st.res)return;if(ready(st))signal(st)}
   st.fx=st.fx.filter(f=>st.t-f.t<.6);st.bubbles=st.bubbles.filter(b=>st.t-b.t<1.6);
   const enLeft=st.en.filter(e=>e.alive).length,opLeft=st.ops.filter(o=>o.alive).length;
   const casLeft=!global_NOCAS()&&st.teams.length>1&&enLeft===0&&(st.teams.some(t=>t.phase==='casevac')||st.ops.some(o=>casOK(st,o))&&st.ops.some(o=>o.alive&&o.hp===2&&!o.cvBusy)||st.teams.some(t=>t.phase==='cvback'))&&st.t-st.clearT<90;
-  if(st.L.defense){const up=st.ops.filter(o=>o.alive).length;if(up===0||st.t>=st.tmax)finish(st,'defense');return}
+  if(st.L.defense){const up=(st.orig||st.ops).filter(o=>o.alive).length+(st.rescueOn?1:0);if(up===0||st.t>=st.tmax)finish(st,'defense');return}
   if(opLeft===0)finish(st,'fail');else if(st.goT!=null&&st.t-st.goT>st.tmax&&enLeft>0)finish(st,'timeout');
   else{const allHold=st.teams.every(t=>['hold','reserve','rearsec','post'].includes(t.phase)&&t.phase!=='post'||t.ops.every(o=>!o.alive)),hunters=st.en.some(e=>e.alive&&e.reinf);
     if(allHold&&enLeft===0&&!casLeft&&st.t-st.clearT>.8)finish(st,'clear');
     else if(allHold&&enLeft===0&&st.t-st.clearT>12)finish(st,'clear');
     else if(allHold&&st.t-st.clearT>(hunters?40:12)){let moved=false;for(const t of st.teams){if(t.role==='security'||!['reserve','hold'].includes(t.phase)||!t.ops.some(o=>o.alive))continue;if(takeOver(st,t)){t.k=t.plan.length-1;t.relieved=true;nextItem(st,t);moved=true;break}}if(moved)st.clearT=st.t;else finish(st,'missed')}}}
 
-function finish(st,kind){if(kind==='defense'){const k=st.en.filter(e=>!e.alive).length;st.res={kind,t:st.t,k,n:st.en.length,d:st.ops.filter(o=>!o.alive).length,w:0,tr:st.ops.filter(o=>o.treated).length,held:st.t>=st.tmax,share:st.flags.share||0,win:st.saved!=null,saved:st.saved||0,called:st.callT!=null?Math.round(st.callT):null,helpK:st.flags.helpK||0,nadeK:st.flags.nadeK||0,sally:st.flags.sally||0,seen:0};log(st,st.res.win?'応援のヘリで帰還。'+st.res.saved+'人が乗り込んだ':st.res.held?'時間いっぱい守り切った':'全員倒れた。'+Math.round(st.t)+'秒耐え、'+k+'人を倒した',st.res.win||st.res.held?'good':'bad');return}const k=st.en.filter(e=>!e.alive).length,d=st.ops.filter(o=>!o.alive).length,w=st.ops.filter(o=>o.alive&&o.hp<2).length;
+function finish(st,kind){if(kind==='defense'){const k=st.en.filter(e=>!e.alive).length;st.res={kind,t:st.t,k,n:st.en.length,d:st.ops.filter(o=>!o.alive).length,w:0,tr:st.ops.filter(o=>o.treated).length,held:st.t>=st.tmax,share:st.flags.share||0,win:(st.saved||0)>0,saved:st.saved||0,total:st.ops.length,savedOrig:st.savedOrig||0,recovered:st.recovered||0,carried:st.flags.carried||0,called:st.callT!=null?Math.round(st.callT):null,nadeK:st.flags.nadeK||0,sally:st.flags.sally||0,seen:0};log(st,st.res.win?'応援のヘリで帰還。'+st.res.total+'人中'+st.res.saved+'人が乗り込み、倒れた'+st.res.recovered+'人も運んだ':st.res.held?'時間いっぱい守り切った':'全員倒れた。'+Math.round(st.t)+'秒耐え、'+k+'人を倒した',st.res.win||st.res.held?'good':'bad');return}const k=st.en.filter(e=>!e.alive).length,d=st.ops.filter(o=>!o.alive).length,w=st.ops.filter(o=>o.alive&&o.hp<2).length;
   st.res={kind,k,n:st.en.length,d,w,tr:st.ops.filter(o=>o.treated).length,t:st.goT==null?0:(st.clearT||st.t)-st.goT,seen:seenRatio(st)};
   log(st,kind==='clear'?'作戦終了：全部屋を制圧':kind==='fail'?'作戦失敗：全員倒れた':kind==='missed'?'作戦終了：ただし見落とした敵が残っている':'時間切れ',kind==='clear'?'good':'bad')}
 function seenRatio(st){let n=0;for(const v of st.seen)n+=v;return n/st.L.cells.length}
@@ -497,6 +523,7 @@ function stepBack(st,o,d){if(typeof NOSB!=='undefined'&&NOSB)return;if(o.team.si
 function doorWatch(st,o,rng,skip){const cl=st.cleared||{};let best=null,bd=rng||2.4;for(const d of Object.values(st.L.doors)){if(!st.open[d.id]||cl[d.to]||d===skip)continue;const v=sub(o.pos,d.c),dd=len(v);if(dd<bd&&dot(v,d.n)<-.1){bd=dd;best=d}}
   if(best&&o.dw!==best.id){o.dw=best.id;o.dwSkip=rnd()<o.S.doorSkip;if(o.dwSkip)advise(st,o,'door');else say(st,o,['ドア警戒','開いてる、見る','中を見ながら通る'])}else if(!best)o.dw=null;return best&&o.dwSkip?null:best}
 function bound(st,tm,alive){const it=tm.bit,P=it.pts;if(alive.some(o=>o.state==='bmove'))return;
+  if(it.rush&&tm.bi<P.length){const q=P[tm.bi];alive.forEach((o,j)=>{o.state='bmove';o.path=route(st,o.pos,add(q,[0,j?1:0]))});tm.bi++;if(tm.bi===1)say(st,alive[0],['一気に走るぞ！','遮蔽まで全員で走れ！']);return}
   if(tm.bi>=P.length&&it.noClear){tm.k++;for(const o of alive){o.state='hold';o.holdLook=it.look}nextItem(st,tm);return}
   if(tm.bi>=P.length){tm.phase='inside';for(const o of alive){o.state='cover';o.coverDir=ang(sub(it.look||tm.door.c,o.pos))}say(st,alive[0],['前進終わり、周りを確かめる','位置よし、残りを見る']);return}
   const m=alive[tm.bi%alive.length];m.state='bmove';m.path=route(st,m.pos,P[tm.bi]);say(st,m,['前進！','移動する、援護頼む','行く！']);
@@ -535,7 +562,7 @@ function stepEn(st,e){if(!e.alive)return;if(!e.alert&&st.t>=e.alertAt){e.alert=t
       e.react=pre?(e.heard?.32:.22)+rnd()*.08:e.alert?.5+rnd()*.2:.85+rnd()*.3;if(!e.alert){e.alert=true;e.alertAt=st.t;e.apt=o.pos.slice();onAlert(st,e)}}}
   if(e.tgt){const o=e.tgt,ta=ang(sub(o.pos,e.pos));e.face=turn(e.face,ta,7*DT);e.react-=DT;e.cool-=DT;e.moving=false;
     if(e.react<=0&&e.cool<=0&&Math.abs(wrap(ta-e.face))<8*D2R){e.cool=.34;shot(st,e,o,'en');noise(st,e.pos,true);o.shotAt={p:e.pos.slice(),t:st.t};
-      const p=(o.speed>.4?.35:.5)*rangeF(len(sub(o.pos,e.pos)))*(conceal(st,o)?.6:1)*(o.proneT>st.t?.5:1)*(st.L.defense?Math.min(1.8,1+st.t/(st.L.waves.accT||500)):1);if(rnd()<p){o.hp--;o.hitBy=e;o.hitT=st.t;if(o.hp<=0){o.alive=false;o.tgt=null;log(st,e.label+'の射撃で'+o.name+'が倒れた','bad');{const back=Math.abs(wrap(ang(sub(e.pos,o.pos))-o.face))>Math.PI/2,k=e.flanking?'dieFlank':back?'dieBack':['ready','waitbang','stack'].includes(o.state)?'dieDoor':o.speed>.4?'dieMove':'dieDuel';ev(st,o,k);
+      const p=(o.speed>.4?.35:.5)*rangeF(len(sub(o.pos,e.pos)))*(conceal(st,o)?.6:1)*(o.proneT>st.t?.5:1)*(st.L.defense?(st.rescueOn?1:Math.min(1.8,1+st.t/(st.L.waves.accT||500))):1);if(rnd()<p){o.hp--;o.hitBy=e;o.hitT=st.t;if(o.hp<=0){o.alive=false;o.tgt=null;log(st,e.label+'の射撃で'+o.name+'が倒れた','bad');{const back=Math.abs(wrap(ang(sub(e.pos,o.pos))-o.face))>Math.PI/2,k=e.flanking?'dieFlank':back?'dieBack':['ready','waitbang','stack'].includes(o.state)?'dieDoor':o.speed>.4?'dieMove':'dieDuel';ev(st,o,k);
       if(!st.firstDeath){st.firstDeath=1;coach(st,{dieFlank:o.name+'は回り込んだ敵に後ろから撃たれた。来た方向を誰が見ていたか考えろ',dieBack:o.name+'は背中側の隅から撃たれた。入ってすぐの隅を相方と分担しろ',dieDoor:o.name+'は戸口の前で待つ間に撃たれた。開いたドアの線に立つな',dieMove:o.name+'は動きながらの撃ち合いで負けた。止まって撃て',dieDuel:o.name+'は撃ち合いで先を取られた。閃光弾で先手を取れ'}[k])}}for(const m of o.team.ops)if(m!==o&&m.alive)say(st,m,[o.name+'がやられた！',o.name+'ダウン！'])}else{log(st,o.name+'が被弾（負傷、動きが鈍る）','bad');say(st,o,['被弾！まだやれる','当たった！','くそ、撃たれた']);if(o.speed>.4||o.tgt)advise(st,o,'hitmove')}}}
     return}
   if(e.path.length){const q=e.path[0],v=sub(q,e.pos),L=len(v),sp=e.kind==='cover'?1.6:e.flanking?.95:e.alert?1.3:.7,s=sp*DT;
