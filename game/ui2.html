@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツーマンセル突入</title>
+<meta name="claude:search" content="2人組や分隊の隊員が、ボタンフックやクロスエントリーで部屋へ突入する見下ろし型の戦術ゲーム。ステージと人数（2〜32人）を選ぶと、隊員が入り方と閃光弾を自分で決め、声をかけ合いながら部屋を確保し、負傷者を回収する。32人で墜落したヘリを守り、通信機で応援を呼んで帰還をめざす防衛訓練もある。回数を重ねるとドアごとの選び方を覚えていく。CQBや室内突入のシミュレーション風の画面。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9ecef,#0f1417);--ink:light-dark(#111719,#e8eef0);--mut:light-dark(#4c585d,#9aa9ae);--panel:light-dark(#ffffff,#182126);--line:light-dark(#cfd6da,#2c3a41);--acc:light-dark(#d4520f,#ff8a3d);--blue:light-dark(#1565c0,#5aa9ff);--good:light-dark(#1b7a3c,#5fd38a);--bad:light-dark(#b3261e,#ff7369)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+h1{font:800 clamp(28px,4vw,42px)/1.08 "Archivo","Noto Sans JP",sans-serif;margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 14px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media(max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#0b0f11;border-radius:12px;padding:6px;position:relative;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+canvas{display:block;width:100%;height:auto;border-radius:8px}
+.hud{position:absolute;left:16px;top:12px;right:16px;display:flex;justify-content:space-between;gap:10px;color:#e8eef0;font:600 14px "Archivo","Noto Sans JP",sans-serif;pointer-events:none}
+.hud b{font-size:22px;margin-right:6px}
+.banner{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.banner div{background:rgba(10,14,16,.86);color:#fff;border-radius:12px;padding:16px 22px;text-align:center;max-width:80%}
+.banner strong{display:block;font:800 30px "Archivo","Noto Sans JP",sans-serif}
+.banner.on{display:grid}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{font:800 15px "Noto Sans JP",sans-serif;margin:12px 0 6px;color:var(--mut)}
+.panel h2:first-child{margin-top:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg.three{grid-template-columns:repeat(3,1fr)}.seg.five{grid-template-columns:repeat(5,1fr)}
+.seg button{font:700 15px "Noto Sans JP",sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;padding:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg button small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.who{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;margin-top:6px}
+.who b{font:800 20px "Archivo",sans-serif;text-align:center}
+.go{width:100%;margin-top:14px;font:800 20px "Noto Sans JP",sans-serif;min-height:58px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+.go:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.row button{flex:1;font:700 14px "Noto Sans JP",sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:760px){.below{grid-template-columns:minmax(0,1fr)}}
+.below h2{font:800 20px "Archivo","Noto Sans JP",sans-serif;margin:0 0 8px}
+#log{max-height:300px;overflow:auto;font-size:14px;margin:0;padding:0;list-style:none}
+#log li{padding:4px 0;border-bottom:1px solid var(--line)}
+#log li span{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:8px}
+#log li.coach{color:var(--acc);font-weight:700}
+.coachbox{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}.coachbox h2{font:800 20px "Archivo","Noto Sans JP",sans-serif;margin:0 0 8px}
+.coachbox p{margin:4px 0}.coachbox b{color:var(--acc)}
+#log li.bad{color:var(--bad);font-weight:700}#log li.good{color:var(--good);font-weight:700}#log li.info{color:var(--blue)}
+.checks{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.checks span{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+.checks span.ok{border-color:var(--good);color:var(--good)}.checks span.ng{border-color:var(--bad);color:var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mut)}
+.scroll{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:8px 2px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<main>
+<h1>ツーマンセル突入</h1>
+<p class="lead">2人組がドアの両脇に並び、あなたの合図で突入します。入り方と閃光弾は先頭の隊員がドアごとに決め、担当の隅を確かめて死角をつぶし、クリアを宣言します。監督が全体を見ていて、危なかった場面を指導し、言われた隊員は次の回から少しずつ上手くなります。</p>
+<div class="grid">
+  <div>
+    <div class="stage">
+      <canvas id="cv" width="1120" height="800" aria-label="小屋と廊下を上から見た図"></canvas>
+      <div class="hud"><span><b id="hT">0.0</b>秒</span><span id="hS">移動中</span><span>確認 <b id="hC">0</b>%</span></div>
+      <div class="banner" id="ban"><div><strong id="banT"></strong><span id="banS"></span></div></div>
+    </div>
+    <div class="legend"><span><i style="background:#5aa9ff"></i>α</span><span><i style="background:#ffd34d"></i>β</span><span><i style="background:#ff5a4f"></i>見えている敵</span><span><i style="background:#6b2f2c"></i>まだ見えていない敵</span><span><i style="background:#3a2a1a"></i>未確認の場所</span></div>
+  </div>
+  <aside class="panel">
+    <h2>人数</h2>
+    <div class="seg five" id="sSize"><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button><button data-v="16">16</button><button data-v="32">32</button></div>
+    <div class="seg" id="sSize2" style="margin-top:6px;grid-template-columns:1fr"><button data-v="bhd">墜落機の防衛（32人・負け前提）</button></div>
+    <p class="hint" id="bhdHint" hidden>墜落したヘリを32人で守ります。勝つには、100m先の小屋の通信機まで予備の2組を走らせて応援を呼び、300秒後に来るヘリ2機から友軍64人（中堅）が降りて周りを押さえ、倒れた隊員を運びます。最後は96人全員でヘリに乗って帰ります。敵は地図の端から途切れずに来て、だんだん増えて腕も上がります。何秒耐えて何人倒せたかを記録します。1人280発と手榴弾2個。弾は相方や予備から受け取るか、ヘリの弾薬箱で補充します。前の敵が少ないときは、両隣の援護で打って出て押し返します。</p><p class="hint" id="bhdBest" hidden></p>
+    <div id="stageBox"><h2>ステージ（2人）</h2>
+    <div class="seg" id="sStage"></div></div>
+    <p class="hint" id="sizeHint" hidden>4人と8人は、廊下をはさんで部屋が並ぶ棟です（1組が通路を確保）。16人は工場地帯、32人は野原と塹壕です。開けた場所は交互前進で進み、確保できたら建物や塹壕に入ります。合図は受け持ちの区域ごとに出せます。担当を終えた組は集結地点で予備になり、負傷者や倒れた相棒が出た組は予備と交代します。16人と32人では、途中で敵の援軍が来ます。</p>
+    <p class="hint">入り方（ボタンフック/クロス）と閃光弾は、ドアごとに先頭の隊員が状況を見て決めます。</p>
+    <h2>隊員</h2>
+    <div class="who"><b style="color:#5aa9ff">α</b><div class="seg three" id="sA"><button data-v="rookie">新人</button><button data-v="vet">中堅</button><button data-v="ace">エース</button></div></div>
+    <div class="who"><b style="color:#e0a800">β</b><div class="seg three" id="sB"><button data-v="rookie">新人</button><button data-v="vet">中堅</button><button data-v="ace">エース</button></div></div>
+    <p class="hint">新人は反応が遅く、狙いがぶれ、撃つときに止まり切らず、相方を待てずに飛び出しがちです。</p>
+    <button class="go" id="go" disabled>突入の合図（Space）</button>
+    <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
+    <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
+    <label class="chk"><input type="checkbox" id="tree" checked>戦術の木を表示（各組からその根元への線。緑は根元が確保済み、橙は確保されていない。点線はスタート地点）</label>
+    <h2>監督の指導で伸びた所</h2>
+    <div id="growth" class="hint"></div>
+    <div class="row"><button id="resetG">成長を最初に戻す</button></div>
+    <h2>回数で覚えたこと</h2>
+    <label class="chk"><input type="checkbox" id="learn" checked>回数で学ぶ（ドアごとの並び方・入り方・閃光弾を結果から選び直す）</label>
+    <div id="expv" class="hint"></div>
+    <div class="row"><button id="resetE">毎日の自動調整の値に戻す</button></div>
+  </aside>
+</div>
+<section class="coachbox"><h2>監督の講評</h2><div id="coach"></div></section>
+<div class="below">
+  <section><h2 id="rTitle">この回の流れ</h2><div class="checks" id="checks"></div><ul id="log"></ul></section>
+  <section><h2>これまでの回</h2><div class="scroll"><table><thead><tr><th>回</th><th>ステージ</th><th>α・β</th><th>結果</th><th>時間</th></tr></thead><tbody id="hist"></tbody></table></div></section>
+</div>
+</main>
+<script>
+/*SIM*/
+</script>
+<script>
+/*LEVELS*/
+</script>
+<script>
+var SHARED_EXP=/*EXP*/null;
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('cv'),cx=cv.getContext('2d');
+let W=14,H=10,S=80;const lv=()=>LEVELS.find(l=>l.key===(cfg.size==='2'?cfg.stage:'sq'+cfg.size))||LEVELS[0];
+const SK=CQB.SKILL;
+const sharedCopy=()=>JSON.parse(JSON.stringify(SHARED_EXP||{d:{},m:{},rounds:{}}));
+let cfg={exp:sharedCopy(),expBase:(SHARED_EXP||{}).updated||'',learn:true,growth:{0:{},1:{}},size:'2',stage:'house',entry:'hook',flash:true,skill:['vet','vet']},hist=[],speed=1,auto=true,round=0;
+let st=null,acc=0,last=0,doneAt=null,autoGo=null;
+
+function restore(d){if(d&&d.cfg)cfg=Object.assign(cfg,d.cfg);cfg.growth=cfg.growth||{0:{},1:{}};const base=(SHARED_EXP||{}).updated||'';if(!cfg.exp||cfg.expBase!==base){cfg.exp=sharedCopy();cfg.expBase=base}if(cfg.learn==null)cfg.learn=true;if(d&&d.hist)hist=d.hist;if(d&&d.speed)speed=d.speed;if(d&&d.auto!=null)auto=d.auto;round=hist.length}
+window.claude?.hot?.snapshot?.(()=>({cfg,hist,speed,auto}));
+
+function bindSeg(id,get,set){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===get())));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);paint();applyCfg()});paint()}
+// 並ぶまでの変更はこの回に反映、突入後の変更は次の回から
+function applyCfg(){$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if(st.L!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=cfg.skill[o.i%2];o.S=SK[o.sk]})}
+
+function newRound(){setTimeout(renderExp,0);const L=lv();W=L.W;H=L.H;cv.width=1400;cv.height=Math.round(1400*H/W);st=CQB.newGame(L,JSON.parse(JSON.stringify(cfg)));doneAt=null;autoGo=null;$('go').disabled=true;$('ban').classList.remove('on');renderLog();renderChecks()}
+
+function signal(){if(st&&!st.res&&CQB.signal(st)){$('go').disabled=true}}
+$('go').onclick=signal;
+addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
+$('again').onclick=()=>{st=null;newRound()};
+$('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
+$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+
+const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
+const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
+const nRooms=()=>st.L.teams.reduce((a,t)=>a+t.plan.filter(isArea).length,0),nDoors=()=>st.L.teams.reduce((a,t)=>a+t.plan.filter(isDoor).length,0);
+const tmText=()=>{if(st.L.defense){const up=st.ops.filter(o=>o.alive).length,am=st.ops.filter(o=>o.alive).reduce((a,o)=>a+o.ammo,0);const rc=st.rescueOn?'乗り込み中':st.callT!=null?'応援まで'+Math.max(0,Math.ceil(st.rescueT-st.t))+'秒':'通信機はまだ';return '健在 '+up+'/'+st.ops.length+'　倒した '+st.en.filter(e=>!e.alive).length+'　弾 '+am+'発　'+rc}const n=nRooms();if(st.teams.length>1)return st.flags.rooms+'/'+n+'か所 '+(CQB.ready(st)?'全組並んだ：合図を待つ':'進行中');const tm=st.teams[0];return (n>1?(Math.min(tm.k+1,n)+'/'+n+'部屋 '):'')+(phaseText[tm.phase]||'')};
+
+function frame(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
+  if(st&&!st.res){acc+=dt*speed;while(acc>=CQB.DT&&!st.res){CQB.step(st);acc-=CQB.DT}
+    if(CQB.ready(st)){$('go').disabled=false;if(auto){if(autoGo==null)autoGo=ts+900;else if(ts>=autoGo){autoGo=null;signal()}}}
+    if(st.res)onEnd()}
+  else acc=0;
+  if(st&&st.res&&auto&&doneAt&&ts-doneAt>2600){st=null;newRound()}
+  draw();if(st){$('hT').textContent=(st.goT==null?0:(st.res?st.res.t:st.t-st.goT)).toFixed(1);$('hS').textContent=st.res?resText(st.res).t:tmText();$('hC').textContent=Math.round(CQB.seenRatio(st)*100)}
+  if(st&&st.logs.length!==st._ln){st._ln=st.logs.length;renderLog()}
+  requestAnimationFrame(frame)}
+
+function treeText(r){if(r.tipFresh==null)return'';let s='。先端の組の元気さ平均'+Math.round(r.tipFresh*100)+'%';if(r.rootRes!=null)s+='、引き上げ前に根元にいた予備'+r.rootRes+'人・負傷者や倒れた隊員'+(r.rootHurt||0)+'/'+(r.hurtAll||0)+'人';if(r.rot)s+='、先端の入れ替え'+r.rot+'回';if(r.pair)s+='、組み直し'+r.pair+'回';return s}
+function resText(r){const x=resText0(r);if(r.kind!=='defense')x.s+=treeText(r);return x}
+function resText0(r){if(r.kind==='defense')return{t:r.win?'帰還':r.held?'守り切った':'全滅',s:(r.win?'応援のヘリで'+r.total+'人中'+r.saved+'人が帰還（元の32人のうち'+r.savedOrig+'人）、倒れた'+r.recovered+'人も運んだ。':'')+Math.round(r.t)+'秒耐えて'+r.k+'人を倒した（要請'+(r.called!=null?r.called+'秒':'できず')+'、弾の受け渡し'+r.share+'回、打って出た'+(r.sally||0)+'回、手榴弾で'+r.nadeK+'人、処置'+r.tr+'人）'};if(r.kind==='clear')return{t:'制圧',s:(r.d?r.d+'人倒れたが':r.w?'負傷者ありで':'無傷で')+'全部屋を確保'+(r.tr?'（'+r.tr+'人を処置）':'')};if(r.kind==='missed')return{t:'取り残し',s:'敵'+(r.n-r.k)+'人が残ったまま終了'};if(r.kind==='fail')return{t:'失敗',s:'全員倒れた（敵'+r.n+'人中'+r.k+'人を制圧）'};return{t:'時間切れ',s:'確保し切れなかった'}}
+function onEnd(){doneAt=performance.now();if(st.res&&st.res.kind==='defense'){cfg.best=cfg.best||{};const b=cfg.best.bhd||{t:0,k:0,n:0};b.n=(b.n||0)+1;if(st.res.win){b.win=(b.win||0)+1;b.saved=Math.max(b.saved||0,st.res.saved)}b.last={t:Math.round(st.res.t),k:st.res.k};if(st.res.t>b.t)b.t=Math.round(st.res.t);if(st.res.k>b.k)b.k=st.res.k;cfg.best.bhd=b;renderBest()}if(cfg.learn){CQB.learn(cfg.exp,st);}renderExp();const r=st.res,x=resText(r);$('banT').textContent=x.t+(r.kind==='clear'?'　'+r.t.toFixed(1)+'秒':'');$('banS').textContent=x.s+'。'+(auto?'次の回へ進みます':'「次の回へ」で敵の配置が変わります');$('ban').classList.add('on');
+  coachEnd();round++;hist.unshift({n:round,stage:st.L.big?st.L.name+'の棟':st.L.name,skill:st.cfg.skill.slice(),kind:r.kind,t:r.t,d:r.d,w:r.w});hist=hist.slice(0,30);renderHist();renderChecks()}
+
+// ---------- 監督：回の終わりの講評と、隊員の伸び ----------
+const NEG={late:['相方に続くのが遅れた','先頭が一人になる時間を減らす',1,'pat',.04,'続く間合い'],early:['合図を待たずに飛び出した','合図で2人そろって動く',0,'pat',.04,'合図を待つ我慢'],
+  hitmove:['動きながら撃って被弾した','撃つときは足を止める',null,'stop',.05,'止まって撃つ'],door:['開いたドアの前を見ずに通った','開いたドアは中を見ながら通る',null,'door',.08,'ドアの警戒'],
+  muzzle:['相方の射線に入った','相方の銃口の前を横切らない',null,null],jam:['戸口で詰まった','戸口で止まらず流れる',null,'pat',.02,'流れ'],flash:['味方の閃光を浴びた','閃光弾の炸裂から顔を背ける',null,null],
+  missed:['クリア宣言のあとに敵が見つかった','死角を残したまま宣言しない',null,null],badFlash:['閃光弾の使いどころを誤った','部屋の広さと敵が気づいているかで決める',null,'react',.01,'判断'],
+  dieFlank:['回り込んだ敵に後ろから撃たれた','来た方向を誰かが見ておく',null,null],dieBack:['背中側の隅から撃たれた','入ってすぐの隅を相方と分担する',null,'react',.01,'反応'],
+  dieDoor:['戸口の前で待つ間に撃たれた','開いたドアの線に立たない',null,null],dieMove:['動きながらの撃ち合いで負けた','止まって撃つ',null,'stop',.05,'止まって撃つ'],dieDuel:['撃ち合いで先を取られた','閃光弾で先手を取る',null,'react',.015,'反応']};
+const CAP={pat:.4,stop:.4,door:.35,react:.1};
+function coachEnd(){const ev=st.ev,r=st.res,names=['α','β'];const neg=Object.keys(NEG).filter(k=>ev[k]).sort((a,b)=>ev[b]-ev[a]);
+  const good=[];if(ev.corner)good.push('担当の隅を'+ev.corner+'回確かめた');if(ev.killStill)good.push('止まって撃って'+ev.killStill+'人を制圧');if(ev.treated)good.push('負傷者を'+ev.treated+'人回収・処置した');if(ev.killStun)good.push('閃光弾でひるんだ敵を'+ev.killStun+'人仕留めた');if(ev.killFlank)good.push('回り込んだ敵を後方確保で止めた');if(st.flags.sync&&st.goT!=null)good.push('合図で2人そろって動けた');
+  const lines=[];lines.push('<p><b>危なかった場面：</b>'+(neg.length?neg.slice(0,3).map(k=>esc(NEG[k][0])+(ev[k]>1?'（'+ev[k]+'回）':'')).join('、'):'特になし')+'</p>');
+  lines.push('<p><b>良かった動き：</b>'+(good.length?esc(good.slice(0,3).join('、')):'まだ型が身についていない')+'</p>');
+  lines.push('<p><b>次に気をつけること：</b>'+(neg.length?esc(NEG[neg[0]][1]):r.kind==='clear'?'この流れを崩さず、もっと速く':'まず生き残ること')+'</p>');
+  // 指導で、言われた隊員の癖が少しずつ良くなる
+  const grown=[];for(const j of[0,1]){const e=st.evj[j],g=cfg.growth[j]=cfg.growth[j]||{};for(const k of Object.keys(e)){const N=NEG[k];if(!N||!N[3])continue;const before=g[N[3]]||0,after=Math.min(CAP[N[3]],before+N[4]);if(after>before){g[N[3]]=+after.toFixed(3);grown.push(names[j]+'の'+N[5])}}}
+  if(grown.length)lines.push('<p><b>指導：</b>'+esc([...new Set(grown)].join('、'))+'を少し伸ばした（次の回から効く）</p>');
+  st.coachHTML=lines.join('');renderCoach();renderGrowth()}
+function renderCoach(){if(!st){$('coach').innerHTML='';return}const mid=st.coach.map(c=>'<p>'+c.t.toFixed(1)+'秒　'+esc(c.text)+'</p>').join('');$('coach').innerHTML=(mid||'<p class="hint">回の途中で気づいたことがあれば、ここに出ます。</p>')+(st.coachHTML||'')}
+function renderExp(){const L=lv(),s=CQB.expSummary(cfg.exp,L),sh=(SHARED_EXP&&SHARED_EXP.updated)?'毎日の自動調整（'+SHARED_EXP.updated+'時点）の上に、':'';
+  const el=$('expv');if(!el)return;const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  let h='<p>'+esc(cfg.learn===false?'いまは学ばずに、型どおりの選び方だけで動きます。':sh+'このステージで'+s.rounds+'回分の経験があります。'+(s.doors.length?'':'まだドアごとの選び方は決まっていません。'))+'</p>';
+  if(s.doors.length&&cfg.learn!==false)h+='<ul>'+s.doors.slice(0,8).map(d=>'<li>'+esc(d.door+'：'+d.txt+'（'+d.n+'回）')+'</li>').join('')+'</ul>';el.innerHTML=h}
+function renderBest(){const el=$('bhdBest');if(!el)return;const b=(cfg.best||{}).bhd;el.hidden=cfg.size!=='bhd'||!b;if(b)el.textContent='自己ベスト：'+b.t+'秒、'+b.k+'人（'+b.n+'回中'+(b.win?'、帰還'+b.win+'回・最多'+b.saved+'/96人':'')+'）'+(b.last?'。前回は'+b.last.t+'秒、'+b.last.k+'人':'')}
+function renderGrowth(){const g=cfg.growth||{},lab={pat:'我慢強さ・続く間合い',stop:'止まって撃つ',door:'ドアの警戒',react:'反応'},f=(j)=>Object.keys(g[j]||{}).filter(k=>g[j][k]>0).map(k=>lab[k]+' +'+Math.round(g[j][k]/CAP[k]*10)).join('、');
+  $('growth').textContent='α：'+(f(0)||'まだなし')+'／β：'+(f(1)||'まだなし')}
+function renderChecks(){const f=st?st.flags:null;if(!f){$('checks').innerHTML='';return}
+  const done=!!st.res,nr=nRooms(),need=nDoors()*2,items=[['合図でそろって動けた',st.goT==null?null:f.sync],['担当の隅 '+f.corners+'/'+need,f.corners>=need?true:done?false:null],['部屋・区域の確認 '+f.rooms+'/'+nr,f.rooms>=nr?true:done?false:null],['後方確保',f.rear?true:done?false:null]];
+  $('checks').innerHTML=items.map(([t,v])=>`<span class="${v===true?'ok':v===false?'ng':''}">${v===true?'✓ ':v===false?'× ':''}${t}</span>`).join('')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function renderLog(){renderCoach();if(!st){$('log').innerHTML='';return}$('log').innerHTML=st.logs.slice().reverse().map(l=>`<li class="${l.c}"><span>${l.t.toFixed(1)}</span>${esc(l.m)}</li>`).join('');renderChecks()}
+function renderHist(){$('hist').innerHTML=hist.map(h=>`<tr><td>${h.n}</td><td>${esc(h.stage||'小屋1軒')}</td><td>${SK[h.skill[0]].name}・${SK[h.skill[1]].name}</td><td>${h.kind==='clear'?(h.d?'制圧（1人倒れる）':h.w?'制圧（負傷）':'制圧'):h.kind==='fail'?'失敗':h.kind==='missed'?'取り残し':'時間切れ'}</td><td>${h.kind==='clear'?h.t.toFixed(1)+'秒':'－'}</td></tr>`).join('')}
+
+// ---------- 描画 ----------
+const X=p=>p[0]*S,Y=p=>p[1]*S;
+const OPC=['#5aa9ff','#ffd34d'];
+function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
+  if(!st)return;const L=st.L;
+  // 廊下と室内の床
+  cx.fillStyle='#262f33';for(const r of L.halls)cx.fillRect(r[0]*S,r[1]*S,(r[2]-r[0])*S,(r[3]-r[1])*S);
+  const FLOOR={field:'#3d4a2c',yard:'#3b3f42',trench:'#5a4630',bunker:'#4a4438'};
+  const rk=Object.keys(L.rooms).sort((a,b)=>(L.rooms[b].open?1:0)-(L.rooms[a].open?1:0));
+  for(const id of rk){const R=L.rooms[id],r=R.r;cx.fillStyle=FLOOR[R.kind]||'#4a3b2c';cx.fillRect(r[0]*S,r[1]*S,(r[2]-r[0])*S,(r[3]-r[1])*S);
+    if(!R.open&&!R.kind){cx.strokeStyle='rgba(0,0,0,.18)';cx.lineWidth=1;for(let y=r[1]+.5;y<r[3];y+=.5){cx.beginPath();cx.moveTo(r[0]*S,y*S);cx.lineTo(r[2]*S,y*S);cx.stroke()}}}
+  // 未確認の場所
+  cx.fillStyle='rgba(20,12,6,.62)';L.cells.forEach((c,i)=>{if(!st.seen[i]){const h=L.rooms[c.room].open?.75:.25;cx.fillRect((c.p[0]-h)*S,(c.p[1]-h)*S,2*h*S+1,2*h*S+1)}});
+  // 部屋の名前
+  cx.fillStyle='rgba(232,238,240,.4)';cx.font=`${Math.round(S*.26)}px "Noto Sans JP"`;cx.textAlign='left';for(const id in L.rooms){const r=L.rooms[id].r;if(S>30)cx.fillText(L.rooms[id].name,(r[0]+.2)*S,(r[1]+.4)*S)}
+  // 家具
+  for(const [ci,C] of L.obst.entries()){cx.fillStyle=L.defense?(ci<2?'#4c5a4a':ci===2?'#3e463c':'#6b6146'):L.key==='sq32'?'#6b6146':L.key==='sq16'?'#5f6a73':'#7a6a55';cx.fillRect(C[0]*S,C[1]*S,(C[2]-C[0])*S,(C[3]-C[1])*S)}
+  // 軌跡
+  st.ops.forEach(o=>{cx.strokeStyle=OPC[o.i%2]+'55';cx.lineWidth=S*.05;cx.beginPath();o.trail.forEach((p,k)=>k?cx.lineTo(X(p),Y(p)):cx.moveTo(X(p),Y(p)));cx.stroke()});
+  // 視界の扇
+  st.ops.forEach(o=>{if(!o.alive)return;cx.fillStyle=OPC[o.i%2]+'22';cx.beginPath();cx.moveTo(X(o.pos),Y(o.pos));cx.arc(X(o.pos),Y(o.pos),S*3.2,o.face-50*Math.PI/180,o.face+50*Math.PI/180);cx.closePath();cx.fill()});
+  // 壁（家具の輪郭は除く）
+  cx.strokeStyle='#d9e1e4';cx.lineCap='round';cx.lineWidth=S*.14;
+  L.walls.slice(0,L.walls.length-4*L.obst.length).forEach(([a,b])=>{cx.beginPath();cx.moveTo(X(a),Y(a));cx.lineTo(X(b),Y(b));cx.stroke()});
+  // ドア
+  for(const id in L.doors)door(L.doors[id]);
+  // 閃光
+  for(const b of st.bangs)if(!b.det){cx.fillStyle='#fff';cx.beginPath();cx.arc(X(b.p),Y(b.p),S*.1,0,7);cx.fill()}
+  if(L.defense&&L.box){cx.fillStyle='#d9a441';cx.fillRect(X(L.box)-S*.45,Y(L.box)-S*.3,S*.9,S*.6);if(S>14){cx.fillStyle='#1b1b1b';cx.font=`700 ${Math.round(S*.4)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText('弾',X(L.box),Y(L.box)+S*.15)}}
+  (L.lz||[]).forEach(z=>{cx.strokeStyle=st.rescueOn?'#7fe0a0':'rgba(255,255,255,.35)';cx.lineWidth=2;cx.beginPath();cx.arc(X(z.p),Y(z.p),S*2.2,0,7);cx.stroke();if(S>8){cx.fillStyle=cx.strokeStyle;cx.font=`700 ${Math.max(11,Math.round(S*.6))}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText(st.rescueOn?'ヘリ':'H',X(z.p),Y(z.p)+S*.2)}});
+  if(cfg.tree!==false&&st.teams.length>1){for(const e of CQB.treeOf(st)){cx.strokeStyle=e.ok?'rgba(127,224,160,.55)':'rgba(255,170,60,.85)';cx.lineWidth=e.trunk?3:1.6;cx.setLineDash(e.start?[6,5]:[]);cx.beginPath();cx.moveTo(X(e.from),Y(e.from));cx.lineTo(X(e.to),Y(e.to));cx.stroke()}cx.setLineDash([]);cx.lineWidth=1}
+  (st.nades||[]).forEach(g=>{cx.fillStyle='#2a2a2a';cx.beginPath();cx.arc(X(g.p),Y(g.p),Math.max(3,S*.15),0,7);cx.fill()});
+  st.fx.forEach(f=>{const a=1-(st.t-f.t)/.6;if(f.bang){cx.fillStyle=f.nade?`rgba(255,150,60,${.75*a})`:`rgba(255,255,230,${.7*a})`;cx.beginPath();cx.arc(X(f.bang),Y(f.bang),S*(1+4*(1-a)),0,7);cx.fill()}else{cx.strokeStyle=f.col==='en'?`rgba(255,90,79,${a})`:`rgba(255,240,180,${a})`;cx.lineWidth=S*.04;cx.beginPath();cx.moveTo(X(f.a),Y(f.a));cx.lineTo(X(f.b),Y(f.b));cx.stroke()}});
+  // 敵
+  st.en.forEach(e=>{const vis=e.seenBy||!e.alive;body(e.pos,e.face,e.alive?(vis?'#ff5a4f':'#6b2f2c'):'#3a2422',e.alive?'':'×',st.t<e.stun);
+    if(e.alive&&S>40){cx.fillStyle=vis?'#ffb3ad':'#9b6a66';cx.font=`${Math.round(S*.2)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText(e.label,X(e.pos),Y(e.pos)+S*.5)}});
+  // 隊員
+  st.ops.forEach(o=>{body(o.pos,o.face,o.alive?(o.escort?'#6fbf73':OPC[o.i%2]):o.treated?'#3f6b4c':'#444',o.alive?o.name:o.treated?'＋':'×',st.t<(o.stun||0),o.hp<2&&o.alive);
+    if(S>40){cx.fillStyle='#e8eef0';cx.font=`${Math.round(S*.19)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText(SK[o.sk].name,X(o.pos),Y(o.pos)+S*.52)}});
+  // 吹き出し
+  if(S<30)return;const seen={};st.bubbles.slice().reverse().forEach(b=>{if(seen[b.o.i])return;seen[b.o.i]=1;const a=Math.min(1,(1.6-(st.t-b.t))/.4);bubble(b.o.pos,b.text,a,b.o.i)});
+  const cc=st.coach[st.coach.length-1];if(cc&&st.t-cc.t<4.5){const fs=Math.max(15,Math.round(cv.width/58));cx.font=`700 ${fs}px "Noto Sans JP"`;const tw=Math.min(cv.width-20,cx.measureText('監督：'+cc.text).width+24);cx.fillStyle='rgba(10,14,16,.85)';cx.fillRect((cv.width-tw)/2,cv.height-fs*2.2,tw,fs*1.7);cx.fillStyle='#ffb27a';cx.textAlign='center';cx.fillText('監督：'+cc.text,cv.width/2,cv.height-fs*1.0)}
+  cx.fillStyle='rgba(232,238,240,.35)';cx.font=`${Math.round(S*.28)}px "Noto Sans JP"`;cx.textAlign='left';const hr=L.halls[0];if(!L.big||L.key==='sq4'||L.key==='sq8')cx.fillText('廊下',(hr[0]+.3)*S,(hr[3]-.3)*S)}
+function door(d){if(d.leaf===false){const lp=[d.c[0]-d.n[0]*.5,d.c[1]-d.n[1]*.5];cx.fillStyle='rgba(232,238,240,.5)';cx.font=`800 ${Math.round(S*.22)}px Archivo`;cx.textAlign='center';cx.fillText(d.id,X(lp),Y(lp)+S*.08);return}const open=st.open[d.id],g=CQB.GAP,c=d.c,l=d.l,n=d.n;cx.lineWidth=S*.07;cx.strokeStyle=open?'#a3845e':'#c9a477';const hp=[c[0]-l[0]*g,c[1]-l[1]*g];
+  cx.beginPath();cx.moveTo(X(hp),Y(hp));const tip=open?[hp[0]+n[0]*.9,hp[1]+n[1]*.9]:[c[0]+l[0]*g,c[1]+l[1]*g];cx.lineTo(X(tip),Y(tip));cx.stroke();
+  const lp=[c[0]-n[0]*.45+l[0]*.95,c[1]-n[1]*.45+l[1]*.95];cx.fillStyle='rgba(232,238,240,.75)';cx.font=`800 ${Math.round(S*.22)}px Archivo`;cx.textAlign='center';cx.fillText(d.id,X(lp),Y(lp)+S*.08)}
+function body(p,f,col,txt,stun,hurt){const r=S*.24;cx.fillStyle=col;cx.beginPath();cx.arc(X(p),Y(p),r,0,7);cx.fill();
+  cx.strokeStyle='#0b0f11';cx.lineWidth=S*.05;cx.beginPath();cx.moveTo(X(p),Y(p));cx.lineTo(X(p)+Math.cos(f)*r*1.6,Y(p)+Math.sin(f)*r*1.6);cx.stroke();
+  if(hurt){cx.strokeStyle='#ff5a4f';cx.lineWidth=S*.04;cx.beginPath();cx.arc(X(p),Y(p),r+S*.05,0,7);cx.stroke()}
+  if(stun){cx.strokeStyle='#fff';cx.setLineDash([S*.06,S*.06]);cx.lineWidth=S*.03;cx.beginPath();cx.arc(X(p),Y(p),r+S*.1,0,7);cx.stroke();cx.setLineDash([])}
+  if(txt){cx.fillStyle='#0b0f11';cx.font=`800 ${Math.round(S*.26)}px Archivo,"Noto Sans JP"`;cx.textAlign='center';cx.fillText(txt,X(p),Y(p)+S*.09)}}
+function bubble(p,t,a,i){cx.globalAlpha=Math.max(0,a);cx.font=`700 ${Math.round(S*.22)}px "Noto Sans JP"`;const w=cx.measureText(t).width+S*.24,hh=S*.36,x=X(p)-w/2,y=Y(p)-S*.75-(i?0:S*.0);
+  cx.fillStyle='#f4f6f7';cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,hh,S*.08):cx.rect(x,y,w,hh);cx.fill();cx.fillStyle='#111719';cx.textAlign='center';cx.fillText(t,X(p),y+hh*.7);cx.globalAlpha=1}
+
+function start(d){restore(d||{});$('auto').checked=auto;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍';
+  $('sStage').innerHTML=LEVELS.map(l=>`<button data-v="${l.key}">${l.name}<small>${l.sub}</small></button>`).join('');
+  bindSeg('sStage',()=>cfg.stage,v=>cfg.stage=v);bindSeg('sSize',()=>cfg.size||'2',v=>cfg.size=v);bindSeg('sSize2',()=>cfg.size||'2',v=>cfg.size=v);$('sSize').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$('sSize2').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}));$('sSize2').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$('sSize').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}));$('stageBox').hidden=(cfg.size||'2')!=='2';$('sizeHint').hidden=(cfg.size||'2')==='2';
+  renderExp();$('learn').checked=cfg.learn!==false;$('learn').onchange=e=>{cfg.learn=e.target.checked;renderExp()};$('resetE').onclick=()=>{cfg.exp=sharedCopy();renderExp()};
+  renderGrowth();$('resetG').onclick=()=>{cfg.growth={0:{},1:{}};renderGrowth()};
+  bindSeg('sA',()=>cfg.skill[0],v=>cfg.skill[0]=v);bindSeg('sB',()=>cfg.skill[1],v=>cfg.skill[1]=v);
+  renderHist();newRound();requestAnimationFrame(frame)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

@@ -16,8 +16,8 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 const clone=o=>JSON.parse(JSON.stringify(o));
 function play(L,e,learn,seed){const st=C.newGame(L,{skill:PLAN.skill||['vet','vet'],growth:{},exp:e,learn},seed==null?null:rng(seed));let n=0;while(!st.res&&n<60*600){C.step(st);n++;if(C.ready(st))C.signal(st)}if(!st.res)st.res={kind:'timeout',d:0,w:0};return st}
 function score(L,e,seeds){if(L.defense){let T=0,K=0,Wn=0,Sv=0;for(const s of seeds){const st=play(L,e,'eval',s);T+=st.res.t;K+=st.res.k;if(st.res.win){Wn++;Sv+=st.res.saved}}const N=seeds.length;return{t:T/N,k:K/N,win:Wn/N,saved:Sv/N,dead:1,hurt:0,clear:0,missed:0,fail:1,loss:-(T/N)/300-(K/N)/600-Wn/N*2-Sv/N/8}}
-  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,t=0;for(const s of seeds){const st=play(L,e,'eval',s);for(const o of st.ops){ops++;if(!o.alive)dead++;else if(o.hp<2)hurt++}const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else fail++;t+=st.res.t||0}
-  const N=seeds.length;return{dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,loss:dead/ops+.4*hurt/ops+.6*missed/N+1*fail/N}}
+  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,t=0,tf=0,tfn=0,rr=0,rh=0;for(const s of seeds){const st=play(L,e,'eval',s);for(const o of st.ops){ops++;if(!o.alive)dead++;else if(o.hp<2)hurt++}const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else fail++;t+=st.res.t||0;if(st.res.tipFresh!=null){tf+=st.res.tipFresh;tfn++}rr+=st.res.rootRes||0;rh+=st.res.rootHurt||0}
+  const N=seeds.length;return{dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,tipFresh:tfn?+(tf/tfn).toFixed(3):null,rootRes:+(rr/N).toFixed(2),rootHurt:+(rh/N).toFixed(2),loss:dead/ops+.4*hurt/ops+.6*missed/N+1*fail/N}}
 const pct=x=>(x*100).toFixed(1)+'%';
 const rows=[];const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const L=LEVELS.find(l=>l.key===P.key);if(!L){console.log('ステージが見つからない',P.key);continue}
@@ -44,8 +44,8 @@ fs.appendFileSync(path.join(DIR,'history.jsonl'),rows.map(r=>JSON.stringify(r)).
 const all=fs.readFileSync(path.join(DIR,'history.jsonl'),'utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l));
 const by={};for(const r of all)(by[r.stage]=by[r.stage]||[]).push(r);
 let md='# 隊員の微調整の記録\n\n毎日の自動アクションが、各ステージを回してドアごとの選び方と隊員ごとの調整値を学び、同じ場面で今の値と比べて悪くならなかったときだけ採用します。数字は中堅の隊員での「倒れる割合」です。墜落機の防衛（負け前提）だけは「耐えた秒数・倒した人数・帰還できた割合」で、帰還の割合が上がったとき、または帰還の割合を落とさずに秒数も人数も下がらなかったときに採用します。\n\n';
-md+='| ステージ | 学んだ回数 | 最新の倒れる割合 | 取り残し | 採用した日の数 / 回した日の数 |\n|---|---|---|---|---|\n';
-for(const k of Object.keys(by)){const R=by[k],last=R[R.length-1],best=last.adopted?last.after:last.before;if(best.t!=null&&best.k!=null&&best.dead===1&&best.fail===1){md+=`| ${last.name} | ${last.rounds} | 耐えた ${best.t.toFixed(0)}秒・倒した ${best.k.toFixed(0)}人・帰還 ${pct(best.win||0)} | － | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`;continue}md+=`| ${last.name} | ${last.rounds} | ${pct(best.dead)} | ${pct(best.missed)} | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`}
+md+='| ステージ | 学んだ回数 | 最新の倒れる割合 | 取り残し | 先端の元気さ | 根元の予備・負傷者 | 採用した日の数 / 回した日の数 |\n|---|---|---|---|---|---|---|\n';
+for(const k of Object.keys(by)){const R=by[k],last=R[R.length-1],best=last.adopted?last.after:last.before;if(best.t!=null&&best.k!=null&&best.dead===1&&best.fail===1){md+=`| ${last.name} | ${last.rounds} | 耐えた ${best.t.toFixed(0)}秒・倒した ${best.k.toFixed(0)}人・帰還 ${pct(best.win||0)} | － | － | － | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`;continue}md+=`| ${last.name} | ${last.rounds} | ${pct(best.dead)} | ${pct(best.missed)} | ${best.tipFresh!=null?pct(best.tipFresh):'－'} | ${best.rootRes!=null&&best.tipFresh!=null?best.rootRes+'人・'+best.rootHurt+'人':'－'} | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`}
 md+='\n## 日ごとの推移\n\n| 日付 | ステージ | 今の値 | 候補 | 採用 |\n|---|---|---|---|---|\n';
 const fmt=x=>x.dead===1&&x.fail===1&&x.k!=null?x.t.toFixed(0)+'秒・'+x.k.toFixed(0)+'人・帰還'+pct(x.win||0):pct(x.dead);
 for(const r of all.slice(-120).reverse())md+=`| ${r.day} | ${r.name} | ${fmt(r.before)} | ${fmt(r.after)} | ${r.adopted?'採用':'見送り'} |\n`;
