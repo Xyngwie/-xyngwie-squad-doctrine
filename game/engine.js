@@ -591,6 +591,7 @@ function step(st){if(st.res)return;st.t+=DT;
     log(st,'敵の援軍が'+(R.from||'地図の端')+'から現れた','bad');coach(st,'敵の援軍だ。予備と見張りは後方と側面を見ろ')});
   if(st.advq&&st.advq.length){const q=st.advq;for(let i=q.length-1;i>=0;i--){const a=q[i];if(st.t>=a.at){q.splice(i,1);if(a.from.alive&&!a.from.tgt){say(st,a.from,a.text);log(st,a.from.name+'「'+a.text+'」','info');if(a.reply&&a.to.alive&&!a.said){q.push({at:st.t+1.1,from:a.to,to:a.from,text:pick(a.to.sk==='rookie'?['はい！','気をつけます','了解']:['了解','すまん','わかってる']),reply:false,said:1})}}}}}
   for(const b of st.bangs)if(!b.det&&st.t>=b.at)detonate(st,b);
+  st.oprev=st.oprev||{};st.dOpen=st.dOpen||[];for(const id in st.open)if(st.open[id]&&!st.oprev[id]){st.oprev[id]=1;const d=st.L.doors[id];if(d)st.dOpen.push({p:d.c,t:st.t})}if(st.dOpen.length&&st.t-st.dOpen[0].t>3)st.dOpen.shift();
   for(const o of st.ops)stepOp(st,o);
   for(const e of st.en)stepEn(st,e);
   markSeen(st);if(st.L.chain){cxStep(st);if(!st.res)cxEnd(st);return}for(const tm of st.teams){team(st,tm);casTeam(st,tm)}for(const t of st.teams)if((t.phase==='reserve'||t.phase==='torally')&&t.fatigue>0)t.fatigue=Math.max(0,t.fatigue-DT/20);chainFill(st);reorg(st);pairUp(st);fallBack(st);treeRepair(st);dispatchCas(st);if(!st.L.defense&&st.teams.length>1&&st.t>=(st.mtNext||0)){st.mtNext=st.t+1;const tips=st.teams.filter(t=>t.role!=='security'&&alv(t).length&&['move','stacked','go','inside','wait','waitClear','bound','waitRoot'].includes(t.phase));if(tips.length){st.mt=st.mt||{fs:0,n:0};st.mt.fs+=tips.reduce((a,t)=>a+fresh(t),0)/tips.length;st.mt.n++}}if(st.L.defense){waves(st);ammoAI(st);nadeAI(st);contract(st);sallyAI(st);radioAI(st);rescue(st);if(st.res)return;if(ready(st))signal(st)}
@@ -703,6 +704,7 @@ function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm
   else if(o.state==='hold'){want=o.holdLook?ang(sub(o.holdLook,o.pos)):null}
   if(want!=null&&!o.tgt&&!stunned&&['move','tohold','cmove','cx'].includes(o.state)&&o.path&&o.path[0]){const pd=ang(sub(o.path[0],o.pos));if(Math.abs(wrap(want-pd))<.05)want=scanLook(st,o,pd)}
   if(pk&&!o.tgt&&!stunned)want=ang(sub(pk,o.pos));
+  if(!o.tgt&&!stunned&&st.dOpen&&st.dOpen.length&&!(typeof global!=='undefined'&&global.NODOORLOOK)&&['hold','watch','cover','over','cx'].includes(o.state)&&!(o.state==='cx'&&o.path.length)){for(let i=st.dOpen.length-1;i>=0;i--){const ev=st.dOpen[i];const own=o.team.door&&o.team.door.c===ev.p&&o.state!=='hold'&&o.state!=='watch'||st.cx&&['room_clear','doorway_watch','entry_member'].includes(o.cxRole);if(!own&&st.t-ev.t<1.2&&len(sub(ev.p,o.pos))<14&&len(sub(ev.p,o.pos))>1.6){want=ang(sub(ev.p,o.pos));break}}}
   if(o.shotAt&&st.t-o.shotAt.t<2.5&&!o.tgt)want=ang(sub(o.shotAt.p,o.pos));
   else if(o.heardT!=null&&st.t-o.heardT<2.5&&!o.tgt&&['cover','hold','stack','pod','watch','ready'].includes(o.state)&&(!['stack','ready'].includes(o.state)||o.j===1))want=ang(sub(o.heardAt,o.pos));
   if(!o.tgt&&want!=null&&!stunned)o.face=turn(o.face,want,S.turnR*DT);
