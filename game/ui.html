@@ -95,7 +95,9 @@ th{font-size:12px;color:var(--mut)}
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
     <label class="chk"><input type="checkbox" id="chain" checked>1人ずつの補充（試し）：穴の空いた組には手前の組から1人を送り、負傷者は後ろへ下げる。外すと前の、組ごとの交代に戻る</label>
-    <label class="chk"><input type="checkbox" id="tree" checked>戦術の木を表示（各組からその根元への線。緑は根元が確保済み、橙は確保されていない。点線はスタート地点）</label>
+    <label class="chk"><input type="checkbox" id="geo" checked>タクティカルリンクを今いる位置で組む（試し）：スタート時の分隊（所属）にこだわらず、近くで手前を押さえている組を根元にする。外すと所属ごとの根元に戻る</label>
+    <label class="chk"><input type="checkbox" id="aff">所属リンクも表示（スタート時の分隊ごとに、そのスタート地点への灰色の点線）</label>
+    <label class="chk"><input type="checkbox" id="tree" checked>タクティカルリンクを表示（各組からその根元への線。緑は根元が確保済み、橙は確保されていない。点線はスタート地点）</label>
     <h2>監督の指導で伸びた所</h2>
     <div id="growth" class="hint"></div>
     <div class="row"><button id="resetG">成長を最初に戻す</button></div>
@@ -146,7 +148,7 @@ $('go').onclick=signal;
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
 $('again').onclick=()=>{st=null;newRound()};
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
-$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
@@ -238,6 +240,7 @@ function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fill
   for(const b of st.bangs)if(!b.det){cx.fillStyle='#fff';cx.beginPath();cx.arc(X(b.p),Y(b.p),S*.1,0,7);cx.fill()}
   if(L.defense&&L.box){cx.fillStyle='#d9a441';cx.fillRect(X(L.box)-S*.45,Y(L.box)-S*.3,S*.9,S*.6);if(S>14){cx.fillStyle='#1b1b1b';cx.font=`700 ${Math.round(S*.4)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText('弾',X(L.box),Y(L.box)+S*.15)}}
   (L.lz||[]).forEach(z=>{cx.strokeStyle=st.rescueOn?'#7fe0a0':'rgba(255,255,255,.35)';cx.lineWidth=2;cx.beginPath();cx.arc(X(z.p),Y(z.p),S*2.2,0,7);cx.stroke();if(S>8){cx.fillStyle=cx.strokeStyle;cx.font=`700 ${Math.max(11,Math.round(S*.6))}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText(st.rescueOn?'ヘリ':'H',X(z.p),Y(z.p)+S*.2)}});
+  if(cfg.aff&&st.teams.length>1){cx.strokeStyle='rgba(170,170,170,.6)';cx.lineWidth=1.2;cx.setLineDash([2,4]);for(const e of CQB.affOf(st)){cx.beginPath();cx.moveTo(X(e.from),Y(e.from));cx.lineTo(X(e.to),Y(e.to));cx.stroke()}cx.setLineDash([])}
   if(cfg.tree!==false&&st.teams.length>1){for(const e of CQB.treeOf(st)){cx.strokeStyle=e.ok?'rgba(127,224,160,.55)':'rgba(255,170,60,.85)';cx.lineWidth=e.trunk?3:1.6;cx.setLineDash(e.start?[6,5]:[]);cx.beginPath();cx.moveTo(X(e.from),Y(e.from));cx.lineTo(X(e.to),Y(e.to));cx.stroke()}cx.setLineDash([]);cx.lineWidth=1}
   (st.nades||[]).forEach(g=>{cx.fillStyle='#2a2a2a';cx.beginPath();cx.arc(X(g.p),Y(g.p),Math.max(3,S*.15),0,7);cx.fill()});
   st.fx.forEach(f=>{const a=1-(st.t-f.t)/.6;if(f.bang){cx.fillStyle=f.nade?`rgba(255,150,60,${.75*a})`:`rgba(255,255,230,${.7*a})`;cx.beginPath();cx.arc(X(f.bang),Y(f.bang),S*(1+4*(1-a)),0,7);cx.fill()}else{cx.strokeStyle=f.col==='en'?`rgba(255,90,79,${a})`:`rgba(255,240,180,${a})`;cx.lineWidth=S*.04;cx.beginPath();cx.moveTo(X(f.a),Y(f.a));cx.lineTo(X(f.b),Y(f.b));cx.stroke()}});
