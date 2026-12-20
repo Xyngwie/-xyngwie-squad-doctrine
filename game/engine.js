@@ -105,6 +105,7 @@ function advise(st,o,kind){ev(st,o,kind);const m=o.mate;if(!m||!m.alive||!o.aliv
     door:up?['開いたドアは中を見ながら通れ','今のドア、見てなかったろ']:['ドア、見落としました'],
     flash:up?['光を見るな、顔を背けろ']:['光を見てしまった'],
     jam:up?['戸口で止まるな、流れろ']:['戸口で詰まりました'],
+    bothMove:up?['2人とも動くな、俺が見に行く間はそこで援護しろ','援護を空けるな']:['援護、空けました'],
     missed:up?['まだ残ってたぞ、宣言が早い','死角を残したまま言うな']:['見落としてました']}[kind];
   if(!L)return;const by=up?m:o;st.advq=st.advq||[];st.advq.push({at:st.t+.9,from:by,to:by===m?o:m,text:pick(L),reply:up})}
 function say(st,o,text){if(Array.isArray(text))text=pick(text);if(!o||!o.alive&&!/やられた/.test(text))return;st.bubbles.push({o,text,t:st.t})}
@@ -473,7 +474,7 @@ function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm
       for(const m of st.ops)if(m!==o&&m.alive&&len(sub(m.pos,o.pos))<15&&!m.tgt){m.heardAt=sp.slice();m.heardT=st.t}}
     let best=null,bd=1e9;for(const e of st.en){if(!e.alive||len(sub(e.pos,sp))>3)continue;const v=sub(e.pos,o.pos),L=len(v);if(L<30&&L<bd&&inCone(o.face,v,50*D2R)&&seeBody(st.ws,o.pos,e.pos)){best=e;bd=L}}
     if(best){o.tgt=best;o.react=S.react+.15+rnd()*.1;best.seenBy|=1;say(st,o,'あそこだ、撃ち返す！');log(st,o.name+'が遠くから撃ってきた'+best.label+'に撃ち返す')}}
-  if(!stunned&&!o.tgt){const e=spot(st,o,st.en,50*D2R,['hold','over','cover','watch','stack'].includes(o.state)?18:14);if(e){if(st.cleared&&st.cleared[e.room]&&!e.saidMiss&&e.room!=='hall'){e.saidMiss=1;const cl=o.team.ops.find(x=>x!==o&&x.alive)||o;advise(st,o.mate&&o.mate.alive?o.mate:o,'missed')}o.tgt=e;o.react=S.react*(o.hp<2?1.25:1)+rnd()*.08;e.seenBy|=1;say(st,o,'敵、'+dirWord(o,e.pos)+'！');log(st,o.name+'が'+e.label+'を発見')}}
+  if(!stunned&&!o.tgt){const e=spot(st,o,st.en,50*D2R,['hold','over','cover','watch','stack'].includes(o.state)?18:14);if(e){if(st.cleared&&st.cleared[e.room]&&!e.saidMiss&&e.room!=='hall'){e.saidMiss=1;const cl=o.team.ops.find(x=>x!==o&&x.alive)||o;advise(st,o.mate&&o.mate.alive?o.mate:o,'missed')}o.tgt=e;const pre=inCone(o.face,sub(e.pos,o.pos),14*D2R)&&!(typeof global!=='undefined'&&global.NOPRE);o.react=(S.react*(pre?.6:1))*(o.hp<2?1.25:1)+rnd()*.08;e.seenBy|=1;say(st,o,'敵、'+dirWord(o,e.pos)+'！');log(st,o.name+'が'+e.label+'を発見')}}
   if(o.tgt){const e=o.tgt,ta=ang(sub(e.pos,o.pos));o.face=turn(o.face,ta,(S.turnR+4)*DT);o.react-=DT;o.cool-=DT;
     if(st.L.defense&&o.ammo<3){if(!o.dry){o.dry=1;say(st,o,['弾切れ！','弾がない！']);log(st,o.name+'が弾切れ','bad')}o.cool=.3}
     else if(o.react<=0&&o.cool<=0&&Math.abs(wrap(ta-o.face))<7*D2R){if(allyInLine(st,o,e)){o.cool=.12;st.ffHold=(st.ffHold||0)+DT;if(!o.ffSaid||st.t-o.ffSaid>2){o.ffSaid=st.t;say(st,o,['射線から出ろ！','どけ、撃てない！']);const m=st.ops.find(x=>x!==o&&x.alive&&x.team===o.team);if(m&&m!==o)advise(st,m,'muzzle')}}else{o.cool=.22;if(st.L.defense)o.ammo-=3;shot(st,o,e,o.i);noise(st,o.pos);
@@ -530,8 +531,11 @@ function team(st,tm){const alive=tm.ops.filter(o=>o.alive);if(!alive.length)retu
   if(b&&b.goAt==null&&!a&&st.open[d.id])b.goAt=st.t+.2;
   const w=alive.find(o=>o.state==='watch');if(w&&!alive.some(o=>o!==w&&o.state!=='watch')&&tm.phase==='go'){w.state='ready';w.goAt=st.t+.3;log(st,w.name+'が相方の代わりに入る','bad')}
   if(tm.phase==='go'&&alive.every(o=>INSIDE.includes(o.state)||o.state==='watch')&&alive.some(o=>INSIDE.includes(o.state)))tm.phase='inside';
+  if(tm.phase==='inside'&&alive.some(o=>o.state==='clearing')&&st.t>=(tm.cvT||0)&&!(typeof global!=='undefined'&&global.NOCOVERDS)){tm.cvT=st.t+.4;const mv=alive.find(o=>o.state==='clearing'),cv=alive.find(o=>o.state==='cover');
+    if(mv&&cv&&mv.lookAt){const C=st.L.cells,rest=[];for(let i=0;i<C.length;i++)if(!st.seen[i]&&C[i].room===d.to&&len(sub(C[i].p,mv.lookAt))>2.5)rest.push(C[i].p);
+      if(rest.length){const c=rest.reduce((b,p)=>!b||len(sub(p,cv.pos))<len(sub(b,cv.pos))?p:b,null);cv.coverDir=ang(sub(c,cv.pos));if(!cv.saidDs||st.t-cv.saidDs>6){cv.saidDs=st.t;say(st,cv,['そっちは任せた、こっちの死角を見てる','反対側は押さえてる'])}}}}
   if(tm.phase==='inside'&&!alive.some(o=>o.state==='clearing')){const C=st.L.cells,un=[];for(let i=0;i<C.length;i++)if(!st.seen[i]&&C[i].room===d.to)un.push(C[i].p);
-    if(un.length>0){const mv=pickMover(alive,un);if(mv)goLook(st,mv,un);const ot=mv&&mv.mate;if(ot&&ot.alive&&ot.state==='cover'&&rnd()>ot.S.patience&&un.length>8)goLook(st,ot,un)}
+    if(un.length>0){const mv=pickMover(alive,un);if(mv)goLook(st,mv,un);const ot=mv&&mv.mate;if(ot&&ot.alive&&ot.state==='cover'&&ot.sk==='rookie'&&rnd()>ot.S.patience&&un.length>8){goLook(st,ot,un);advise(st,ot,'bothMove')}}
     else{st.flags.rooms++;st.clearT=st.t;if(!st.firstRoom&&alive.length===tm.ops.length){st.firstRoom=1;coach(st,'いい流れだ。'+st.L.rooms[d.to].name+'を無傷で確保。この調子で次も型どおりに')}say(st,alive[0],tm.k<tm.plan.length-1?['部屋クリア、次へ','クリア、移動する']:['クリア！','部屋クリア！']);if(alive[1])say(st,alive[1],['了解','カバーする','後ろは見てる']);log(st,st.L.rooms[d.to].name+'の確認が終わった。クリア宣言','good');
       st.cleared=st.cleared||{};st.cleared[d.to]=1;
       // 全滅した組の受け持ちが残っていれば引き継ぐ
