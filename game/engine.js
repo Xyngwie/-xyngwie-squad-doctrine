@@ -14,9 +14,9 @@ const span=v=>Array.isArray(v)?v[0]+rnd()*(v[1]-v[0]):v;
 
 // 隊員の熟練度（反応の速さ・狙い・相方を待つ我慢強さ・旋回の速さ・撃つときの速さの残り）
 const SKILL={
-  rookie:{name:'新人',react:.55,hit:.55,patience:.35,turnR:7,stopShoot:.6},
-  vet:{name:'中堅',react:.40,hit:.72,patience:.7,turnR:9,stopShoot:.25},
-  ace:{name:'エース',react:.28,hit:.88,patience:.95,turnR:11,stopShoot:0}
+  rookie:{name:'新人',react:.55,hit:.55,patience:.35,turnR:7,stopShoot:.6,scanP:4.5,scanQ:.4,peekQ:.5,peekT:.5},
+  vet:{name:'中堅',react:.40,hit:.72,patience:.7,turnR:9,stopShoot:.25,scanP:2.8,scanQ:.8,peekQ:.9,peekT:.8},
+  ace:{name:'エース',react:.28,hit:.88,patience:.95,turnR:11,stopShoot:0,scanP:2,scanQ:.95,peekQ:.98,peekT:.9}
 };
 
 // ---------- ステージの準備 ----------
@@ -499,6 +499,27 @@ function conceal(st,o){if(o.speed>.4||!['over','hold','cover','stack','ready','w
 function spot(st,o,list,half,range){let best=null,bd=1e9;for(const e of list){if(!e.alive)continue;const v=sub(e.pos,o.pos),L=len(v);if(L<range&&L<bd&&inCone(o.face,v,half)&&seeBody(st.ws,o.pos,e.pos)){best=e;bd=L}}return best}
 function allyInLine(st,o,e){const ab=sub(e.pos,o.pos),L2=dot(ab,ab);for(const m of st.ops){if(m===o||!m.alive)continue;const t=dot(sub(m.pos,o.pos),ab)/L2;if(t<=.03||t>=.97)continue;if(len(sub(m.pos,add(o.pos,mul(ab,t))))<.38)return true}return false}
 
+// 前進中の目配り：前に味方がいれば、その味方が見ていない左右を埋める。1人のときは一定間隔で左右をちらっと見る
+function scanLook(st,o,pd){if(typeof global!=='undefined'&&global.NOSCAN)return pd;if(o.heardT!=null&&st.t-o.heardT<4||st.en.some(e=>e.alive&&e.seenBy&&len(sub(e.pos,o.pos))<35))return pd;const S=o.S,P=S.scanP||3,Q=S.scanQ==null?.7:S.scanQ;
+  if(st.t>=(o.scanNext||0)){o.scanNext=st.t+.5;o.scanOK=rnd()<Q;const dir=[Math.cos(pd),Math.sin(pd)];let lead=null,bd=6.5;
+    for(const m of st.ops){if(m===o||!m.alive||m.escort!==o.escort)continue;const v=sub(m.pos,o.pos),f=v[0]*dir[0]+v[1]*dir[1];if(f<.6)continue;const L=len(v);if(L<bd&&Math.abs(wrap(ang(v)-pd))<.9){bd=L;lead=m}}
+    o.scanLead=lead}
+  const lead=o.scanLead;
+  if(lead&&lead.alive){if(!o.scanOK)return pd;// 新人は前の味方と同じ方を見てしまいがち
+    const rel=wrap(lead.face-pd),side=Math.abs(rel)<.35?(o.side||1):(rel>0?-1:1);return pd+side*.7}
+  // 1人で前進：周期ごとに左右を交互に、0.45秒だけ見る
+  const ph=((st.t+o.i*.73)%P);if(ph<.45&&(o.scanOK||Q>.5)){const k=Math.floor((st.t+o.i*.73)/P)%2?1:-1;return pd+k*.75}
+  return pd}
+// 曲がり角のチラ見：道筋が曲がる角に近づいたら速さを落とし、曲がった先の死角へ銃口を向けて確かめてから曲がる
+function cornerPeek(st,o){if(typeof global!=='undefined'&&global.NOPEEK)return null;if(o.tgt||!o.path||o.path.length<2||!['move','tohold','cmove'].includes(o.state))return null;
+  const c=o.path[0],nx=o.path[1],dc=len(sub(c,o.pos));if(dc>2.6)return null;const a0=ang(sub(c,o.pos)),a1=ang(sub(nx,c)),tr=wrap(a1-a0);if(Math.abs(tr)<.75||len(sub(nx,c))<2)return null;
+  const key=c[0].toFixed(1)+','+c[1].toFixed(1);if(o.peekKey===key){if(st.t<o.peekEnd&&Math.abs(wrap(o.face-ang(sub(o.peekLook,o.pos))))>.26)o.peekEnd+=DT;return st.t<o.peekEnd?o.peekLook:null}
+  // 見えている敵や味方が先にいる角はチラ見しない（もう分かっているか、味方が押さえている）
+  if(st.en.some(e=>e.alive&&e.seenBy&&len(sub(e.pos,o.pos))<20))return null;
+  const ahead=st.ops.some(m=>m!==o&&m.alive&&len(sub(m.pos,add(c,mul(sub(nx,c),1.5/len(sub(nx,c))))))<2.5);
+  o.peekKey=key;if(ahead||rnd()>(o.S.peekQ==null?.8:o.S.peekQ)){o.peekEnd=0;return null}
+  const u=mul(sub(nx,c),1/len(sub(nx,c)));o.peekLook=add(c,mul(u,4));o.peekEnd=st.t+(o.S.peekT||.5)+.35;st.flags.peek=(st.flags.peek||0)+1;
+  if(!st.flags.peekSay||st.t-st.flags.peekSay>8){st.flags.peekSay=st.t;say(st,o,['角、確認','角の先、見る','クリア、曲がる'])}return o.peekLook}
 function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm=o.team,d=tm.door;let want=null,sp=0;
   if(stunned)o.tgt=null;
   if(!stunned&&o.tgt&&(!o.tgt.alive||!seeBody(st.ws,o.pos,o.tgt.pos)))o.tgt=null;
@@ -514,7 +535,7 @@ function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm
     else if(o.react<=0&&o.cool<=0&&Math.abs(wrap(ta-o.face))<7*D2R){if(allyInLine(st,o,e)){o.cool=.12;st.ffHold=(st.ffHold||0)+DT;if(!o.ffSaid||st.t-o.ffSaid>2){o.ffSaid=st.t;say(st,o,['射線から出ろ！','どけ、撃てない！']);const m=st.ops.find(x=>x!==o&&x.alive&&x.team===o.team);if(m&&m!==o)advise(st,m,'muzzle')}}else{o.cool=.22;if(st.L.defense)o.ammo-=3;shot(st,o,e,o.i);noise(st,o.pos);
         const moving=o.speed>.4,dd=len(sub(e.pos,o.pos)),p=S.hit*(moving?.62:1)*(o.hp<2?.8:1)*rangeF(dd); // 止まって撃つ有利。遠いほど当たりにくい
         if(rnd()<p){e.alive=false;e.tgt=null;log(st,o.name+'が'+e.label+'を制圧','good');ev(st,o,moving?'killMove':'killStill');if(e.flanking&&!st.L.defense){ev(st,o,'killFlank');coach(st,'よし、'+o.name+'が回り込んだ敵を止めた。後方確保が効いている')}if(st.t<e.stunEnd+.1)ev(st,o,'killStun');say(st,o,['ダウン','1人倒した','制圧'])}}}}
-  const ms=o.hp<2?.7:1;
+  const pk=cornerPeek(st,o);const ms=(o.hp<2?.7:1)*(pk?.35:1);
   if(['move','bmove','tohold','clearing'].includes(o.state)&&o.downT&&st.t<o.downT){want=ang(sub(o.heardAt,o.pos));o.speed=0;if(!o.tgt&&!stunned)o.face=turn(o.face,want,S.turnR*DT);return}
   if(o.state==='amove'){want=stepAmmoMove(st,o,ms)}
   else if(o.state==='cmove'||o.state==='cwait'){if(o.state==='cmove'){sp=(o.csp||1.5)*ms;if(o.tgt)sp*=S.stopShoot;if(!o.path.length||moveAlong(st,o,sp,false)){o.state='cwait';o.path=[]}}
@@ -550,6 +571,8 @@ function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm
     if(!o.path.length||moveAlong(st,o,sp,true)){o.state='cover';o.coverDir=o.lookAt?ang(sub(o.lookAt,o.pos)):o.face}}
   else if(o.state==='tohold'){const dw=doorWatch(st,o);sp=1.6*ms*(dw?.7:1);if(o.tgt)sp*=S.stopShoot;want=dw?ang(sub(F(dw,2.5,0),o.pos)):ang(sub(o.holdLook,o.pos));if(!o.path.length||moveAlong(st,o,sp,true))o.state='hold'}
   else if(o.state==='hold'){want=o.holdLook?ang(sub(o.holdLook,o.pos)):null}
+  if(want!=null&&!o.tgt&&!stunned&&['move','tohold','cmove'].includes(o.state)&&o.path&&o.path[0]){const pd=ang(sub(o.path[0],o.pos));if(Math.abs(wrap(want-pd))<.05)want=scanLook(st,o,pd)}
+  if(pk&&!o.tgt&&!stunned)want=ang(sub(pk,o.pos));
   if(o.shotAt&&st.t-o.shotAt.t<2.5&&!o.tgt)want=ang(sub(o.shotAt.p,o.pos));
   else if(o.heardT!=null&&st.t-o.heardT<2.5&&!o.tgt&&['cover','hold','stack','pod','watch','ready'].includes(o.state)&&(!['stack','ready'].includes(o.state)||o.j===1))want=ang(sub(o.heardAt,o.pos));
   if(!o.tgt&&want!=null&&!stunned)o.face=turn(o.face,want,S.turnR*DT);
