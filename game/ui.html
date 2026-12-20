@@ -94,6 +94,7 @@ th{font-size:12px;color:var(--mut)}
     <button class="go" id="go" disabled>突入の合図（Space）</button>
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
+    <label class="chk"><input type="checkbox" id="chain" checked>1人ずつの補充（試し）：穴の空いた組には手前の組から1人を送り、負傷者は後ろへ下げる。外すと前の、組ごとの交代に戻る</label>
     <label class="chk"><input type="checkbox" id="tree" checked>戦術の木を表示（各組からその根元への線。緑は根元が確保済み、橙は確保されていない。点線はスタート地点）</label>
     <h2>監督の指導で伸びた所</h2>
     <div id="growth" class="hint"></div>
@@ -145,7 +146,7 @@ $('go').onclick=signal;
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
 $('again').onclick=()=>{st=null;newRound()};
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
-$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
@@ -162,7 +163,7 @@ function frame(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
   if(st&&st.logs.length!==st._ln){st._ln=st.logs.length;renderLog()}
   requestAnimationFrame(frame)}
 
-function treeText(r){if(r.tipFresh==null)return'';let s='。先端の組の元気さ平均'+Math.round(r.tipFresh*100)+'%';if(r.rootRes!=null)s+='、引き上げ前に根元にいた予備'+r.rootRes+'人・負傷者や倒れた隊員'+(r.rootHurt||0)+'/'+(r.hurtAll||0)+'人';if(r.rot)s+='、先端の入れ替え'+r.rot+'回';if(r.pair)s+='、組み直し'+r.pair+'回';return s}
+function treeText(r){if(r.tipFresh==null)return'';let s='。先端の組の元気さ平均'+Math.round(r.tipFresh*100)+'%';if(r.rootRes!=null)s+='、引き上げ前に根元にいた予備'+r.rootRes+'人・負傷者や倒れた隊員'+(r.rootHurt||0)+'/'+(r.hurtAll||0)+'人';if(r.rot)s+='、先端の入れ替え'+r.rot+'回';if(r.chain)s+='、1人ずつの補充'+r.chain+'回';if(r.pair)s+='、組み直し'+r.pair+'回';return s}
 function resText(r){const x=resText0(r);if(r.kind!=='defense')x.s+=treeText(r);return x}
 function resText0(r){if(r.kind==='defense')return{t:r.win?'帰還':r.held?'守り切った':'全滅',s:(r.win?'応援のヘリで'+r.total+'人中'+r.saved+'人が帰還（元の32人のうち'+r.savedOrig+'人）、倒れた'+r.recovered+'人も運んだ。':'')+Math.round(r.t)+'秒耐えて'+r.k+'人を倒した（要請'+(r.called!=null?r.called+'秒':'できず')+'、弾の受け渡し'+r.share+'回、打って出た'+(r.sally||0)+'回、手榴弾で'+r.nadeK+'人、処置'+r.tr+'人）'};if(r.kind==='clear')return{t:'制圧',s:(r.d?r.d+'人倒れたが':r.w?'負傷者ありで':'無傷で')+'全部屋を確保'+(r.tr?'（'+r.tr+'人を処置）':'')};if(r.kind==='missed')return{t:'取り残し',s:'敵'+(r.n-r.k)+'人が残ったまま終了'};if(r.kind==='fail')return{t:'失敗',s:'全員倒れた（敵'+r.n+'人中'+r.k+'人を制圧）'};return{t:'時間切れ',s:'確保し切れなかった'}}
 function onEnd(){doneAt=performance.now();if(st.res&&st.res.kind==='defense'){cfg.best=cfg.best||{};const b=cfg.best.bhd||{t:0,k:0,n:0};b.n=(b.n||0)+1;if(st.res.win){b.win=(b.win||0)+1;b.saved=Math.max(b.saved||0,st.res.saved)}b.last={t:Math.round(st.res.t),k:st.res.k};if(st.res.t>b.t)b.t=Math.round(st.res.t);if(st.res.k>b.k)b.k=st.res.k;cfg.best.bhd=b;renderBest()}if(cfg.learn){CQB.learn(cfg.exp,st);}renderExp();const r=st.res,x=resText(r);$('banT').textContent=x.t+(r.kind==='clear'?'　'+r.t.toFixed(1)+'秒':'');$('banS').textContent=x.s+'。'+(auto?'次の回へ進みます':'「次の回へ」で敵の配置が変わります');$('ban').classList.add('on');
