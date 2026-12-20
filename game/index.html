@@ -93,6 +93,7 @@ th{font-size:12px;color:var(--mut)}
     <button class="go" id="go" disabled>突入の合図（Space）</button>
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
+    <label class="chk"><input type="checkbox" id="tree" checked>戦術の木を表示（各組からその根元への線。緑は根元が確保済み、橙は確保されていない。点線はスタート地点）</label>
     <h2>監督の指導で伸びた所</h2>
     <div id="growth" class="hint"></div>
     <div class="row"><button id="resetG">成長を最初に戻す</button></div>
@@ -230,6 +231,7 @@ function nextItem(st,tm){closeEp(st,tm);if(buddyCarry(st,tm))return;const it=tm.
   if(it&&it.radio){tm.phase='radio';tm.raT=st.t+st.L.radio.dur;alv(tm).forEach(o=>{o.state='hold';o.path=[];o.holdLook=st.L.doors[st.L.radio.door].c});say(st,alv(tm)[0],['通信機だ、呼ぶぞ','無線をつなぐ、見ててくれ']);log(st,alv(tm)[0].name+'が通信機で応援を呼ぶ','info');return}if(!it){if(st.teams.length>1&&rallyOf(st,tm))goRally(st,tm);else{assignHold(st,tm);tm.phase='clear'}return}
   if(needsRelief(st,tm)){requestRelief(st,tm);return}
   if(it.after&&!(st.cleared||{})[it.after]){if(tm.phase!=='waitClear'){tm.phase='waitClear';for(const o of tm.ops)if(o.alive){o.state='hold';o.path=[];o.holdLook=it.door?st.L.doors[it.door].c:(it.look||add(o.pos,[Math.cos(o.face),Math.sin(o.face)]))}}return}
+  if((it.door||it.bound)&&st.teams.length>1&&!st.L.defense&&!rootOK(st,tm)){if(tm.phase!=='waitRoot'){tm.phase='waitRoot';tm.wrT0=st.t;for(const o of alv(tm)){o.state='hold';o.path=[];o.holdLook=it.door?st.L.doors[it.door].c:(it.look||o.holdLook)}say(st,alv(tm)[0],['根元が崩れた、ここで止まる','後ろが押さえられていない、待て']);log(st,tm.ops[0].name.replace(/[αβ]/,'')+'組は根元（'+(rootOf(st,tm).ops?rootOf(st,tm).ops[0].name.replace(/[αβ]/,'')+'組':'')+'）が確保されていないので止まる','bad')}return}
   if(it.door)moveToDoor(st,tm);else if(it.bound)startBound(st,tm,it);else if(it.posts)toPosts(st,tm,it.posts)}
 // ---------- 経験（回数で学ぶ） ----------
 // ドクトリンの型はそのまま。その型の中で、ドアごとの並び方（片側か両側か）、入り方、閃光弾の使い方を、
@@ -366,6 +368,25 @@ function rescue(st){if(st.rescueT==null||st.t<st.rescueT)return;const LZ=st.L.lz
     for(const t of st.teams){if(!t.escort)continue;t.phase='board';const z=LZ[t.blk-2]||LZ[0];alv(t).forEach(o=>{o.state='cmove';o.csp=2;o.cvBusy=1;o.path=routeH(st,o.pos,add(z.p,[(o.i%8)*.5-1.7,((o.i/8|0)%4)*.5-1]));o.clook=null})}}
   const up=st.ops.filter(o=>o.alive);if(st.escBoard&&(up.every(nearLZ)||st.t-st.escBoard>30)||st.t-st.rescueOn>120){st.saved=up.filter(nearLZ).length;st.savedOrig=st.orig.filter(o=>o.alive&&nearLZ(o)).length;st.recovered=st.orig.filter(o=>!o.alive&&nearLZ(o)).length;finish(st,'defense')}}
 // 撤収：全部クリアしたら、区域ごとに集結地点の組が来た道（通路の入口）を押さえ、その手前で押さえている組がいるのを確かめてから、外側の組から順にスタート地点へ戻る。生きている全員が戻ったら終わり
+// ---------- 戦術上の木 ----------
+// 上下関係ではなく、押さえている場所でつながる木。根元はスタート地点、通路を押さえる組が幹、そこから部屋に入る組が枝葉。
+// 各組は自分の根元を持ち、根元が確保されている間だけ先へ進む。根元が崩れたら、止まる、別の確保済みの根元に付け替える、下がる。
+function rootOf(st,tm){if(st.L.defense||tm.role==='security'||['reserve','torally','rearsec','lock','home','cvback'].includes(tm.phase))return'start';
+  const sec=st.teams.filter(t=>t.role==='security'&&!t.escort&&t.blk===tm.blk);if(sec.length)return sec.find(t=>alv(t).length)||sec[0];
+  const it=tm.plan[tm.k]||tm.plan[tm.plan.length-1];if(it&&it.after){const h=st.teams.find(t=>t!==tm&&alv(t).length&&t.plan.some(x=>x.bound===it.after||x.door&&st.L.doors[x.door]&&st.L.doors[x.door].to===it.after));if(h)return h;
+    const h2=st.teams.find(t=>t!==tm&&t.plan.some(x=>x.bound===it.after||x.door&&st.L.doors[x.door]&&st.L.doors[x.door].to===it.after));if(h2)return h2}
+  return'start'}
+function rootOK(st,tm){const r=rootOf(st,tm);if(r==='start')return true;if(!alv(r).length)return false;if(r.role==='security')return r.phase==='hold'||r.phase==='lock';return true}
+function startPt(st,tm){const R=(st.L.rally||[]).find(r=>r.blk===tm.blk)||(st.L.rally||[])[0];if(st.L.defense)return st.L.box;if(R)return R.p;const h=tm.ops.map(o=>o.home).filter(Boolean);return h.length?[h.reduce((a,p)=>a+p[0],0)/h.length,h.reduce((a,p)=>a+p[1],0)/h.length]:[0,0]}
+function treeOf(st){const out=[],ctr=t=>{const a=alv(t);return a.length?[a.reduce((s,o)=>s+o.pos[0],0)/a.length,a.reduce((s,o)=>s+o.pos[1],0)/a.length]:null};
+  for(const t of st.teams){if(t.escort)continue;const c=ctr(t);if(!c)continue;const r=rootOf(st,t),rc=r==='start'?startPt(st,t):ctr(r)||startPt(st,t);out.push({from:c,to:rc,ok:rootOK(st,t),start:r==='start',trunk:t.role==='security'})}return out}
+// 幹（通路の組）が全滅したら、予備の組を新しい幹に付け替える
+function treeRepair(st){if(st.L.defense||st.t<(st.trNext||0))return;st.trNext=st.t+1;
+  for(const t of st.teams){if(t.role!=='security'||t.escort||alv(t).length||t.replaced||!t.posts)continue;const rv=st.teams.filter(x=>x.blk===t.blk&&x.phase==='reserve'&&alv(x).length===x.ops.length&&alv(x).every(o=>o.hp===2));if(!rv.length)continue;
+    const n=rv[0];t.replaced=1;n.role='security';n.posts=t.posts;toPosts(st,n,t.posts);t.role='clear';log(st,n.ops[0].name.replace(/[αβ]/,'')+'組が倒れた幹（通路の組）の代わりに通路を押さえる。先の組の根元が戻る','info');coach(st,'根元が崩れたら、まず根元を立て直せ。先の組はそれまで動くな')}
+  // 根元を待つ組：根元が戻れば進み、戻らなければ下がる
+  for(const t of st.teams){if(t.phase!=='waitRoot')continue;const a=alv(t);if(!a.length)continue;if(rootOK(st,t)){log(st,t.ops[0].name.replace(/[αβ]/,'')+'組の根元が確保された。前進を再開','info');t.phase='wait';t.waitT=st.t+.3;continue}
+    if(st.t-t.wrT0>14){log(st,t.ops[0].name.replace(/[αβ]/,'')+'組は根元が戻らないので、集結地点まで下がる','bad');t.handoff=(t.plan.slice(t.k)).filter(x=>x.door);t.plan=t.plan.slice(0,t.k);t.relieved=true;if(rallyOf(st,t))goRally(st,t);else{assignHold(st,t);t.phase='clear'}}}}
 function withdraw(st){const R=st.L.rally;if(!st.wd){st.wd={t:st.t,lock:{}};log(st,'全部クリア。手前を押さえながら、外側の組から順にスタート地点へ引き上げる','info');coach(st,'引き上げも型どおりに。手前で誰かが押さえてから、外側の組が下がれ')}
   const W=st.wd,home=o=>len(sub(o.pos,o.home))<1.2;
   for(const r of R){const T=st.teams.filter(t=>t.blk===r.blk&&alv(t).length);if(!T.length)continue;
@@ -373,7 +394,8 @@ function withdraw(st){const R=st.L.rally;if(!st.wd){st.wd={t:st.t,lock:{}};log(s
     let lk=W.lock[r.blk];if(!lk||!alv(lk).length){lk=T.find(t=>t.phase==='reserve')||T.reduce((b,t)=>!b||pathLen(st,alv(t)[0].pos,r.p)<pathLen(st,alv(b)[0].pos,r.p)?t:b,null);W.lock[r.blk]=lk;
       lk.phase='lock';alv(lk).forEach((o,j)=>{o.state='cmove';o.csp=1.6;o.path=routeH(st,o.pos,add(r.p,mul(r.side||[.8,0],j)));o.clook=j===0?(r.front||r.p).slice():(r.rear||r.p).slice()});say(st,alv(lk)[0],['手前は押さえた、下がってこい','ここで押さえる、戻れ'])}
     const locked=alv(lk).every(o=>o.state==='cwait');
-    for(const t of T){if(t===lk||t.phase==='home'||t.phase==='casevac')continue;if(!locked)continue;t.phase='home';alv(t).forEach(o=>{o.state='cmove';o.csp=1.6;o.cvBusy=1;o.path=routeH(st,o.pos,o.home);o.clook=null});
+    const leavesOut=T.some(x=>x!==lk&&x.role!=='security'&&!alv(x).every(home));
+    for(const t of T){if(t===lk||t.phase==='home'||t.phase==='casevac')continue;if(!locked)continue;if(t.role==='security'&&leavesOut)continue;t.phase='home';alv(t).forEach(o=>{o.state='cmove';o.csp=1.6;o.cvBusy=1;o.path=routeH(st,o.pos,o.home);o.clook=null});
       say(st,alv(t)[0],t.role==='security'?['手前が押さえた、通路を離れる','通路から下がる']:['戻るぞ','スタート地点へ下がる']);log(st,t.ops[0].name.replace(/[αβ]/,'')+'組が'+(t.role==='security'?'通路を離れて':'')+'スタート地点へ下がる','info')}
     // 途中で手当てなどで止まった隊員は、もう一度スタート地点へ向かわせる
     for(const t of T)if(t.phase==='home')for(const o of alv(t))if(!home(o)&&o.state!=='cmove'&&!o.cvBusy2){o.state='cmove';o.csp=1.6;o.path=routeH(st,o.pos,o.home);o.clook=null}
@@ -519,10 +541,11 @@ function step(st){if(st.res)return;st.t+=DT;
   for(const b of st.bangs)if(!b.det&&st.t>=b.at)detonate(st,b);
   for(const o of st.ops)stepOp(st,o);
   for(const e of st.en)stepEn(st,e);
-  markSeen(st);for(const tm of st.teams){team(st,tm);casTeam(st,tm)}fallBack(st);dispatchCas(st);if(st.L.defense){waves(st);ammoAI(st);nadeAI(st);contract(st);sallyAI(st);radioAI(st);rescue(st);if(st.res)return;if(ready(st))signal(st)}
+  markSeen(st);for(const tm of st.teams){team(st,tm);casTeam(st,tm)}fallBack(st);treeRepair(st);dispatchCas(st);if(st.L.defense){waves(st);ammoAI(st);nadeAI(st);contract(st);sallyAI(st);radioAI(st);rescue(st);if(st.res)return;if(ready(st))signal(st)}
   st.fx=st.fx.filter(f=>st.t-f.t<.6);st.bubbles=st.bubbles.filter(b=>st.t-b.t<1.6);
   const enLeft=st.en.filter(e=>e.alive).length,opLeft=st.ops.filter(o=>o.alive).length;
   const casLeft=!global_NOCAS()&&st.teams.length>1&&enLeft===0&&(st.teams.some(t=>t.phase==='casevac')||st.ops.some(o=>casOK(st,o))&&st.ops.some(o=>o.alive&&o.hp===2&&!o.cvBusy)||st.teams.some(t=>t.phase==='cvback'))&&st.t-st.clearT<90;
+  if(!st.L.defense&&st.t>(st.goT||0)+st.tmax+300){finish(st,enLeft?'timeout':'clear');return}
   if(st.L.defense){const up=(st.orig||st.ops).filter(o=>o.alive).length+(st.rescueOn?1:0);if(up===0||st.t>=st.tmax)finish(st,'defense');return}
   if(opLeft===0)finish(st,'fail');else if(st.goT!=null&&st.t-st.goT>st.tmax&&enLeft>0)finish(st,'timeout');
   else if(st.wd){if(withdraw(st))finish(st,'clear')}
@@ -708,7 +731,7 @@ function onAlert(st,e){
       const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...fl.path.map(p=>p.slice())];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
     else{e.path=[]}}}
 
-return{SKILL_BASE:SKILL,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
+return{SKILL_BASE:SKILL,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
 })();
 if(typeof module!=='undefined')module.exports=CQB;
 
@@ -915,7 +938,7 @@ $('go').onclick=signal;
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
 $('again').onclick=()=>{st=null;newRound()};
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
-$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
@@ -998,6 +1021,7 @@ function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fill
   for(const b of st.bangs)if(!b.det){cx.fillStyle='#fff';cx.beginPath();cx.arc(X(b.p),Y(b.p),S*.1,0,7);cx.fill()}
   if(L.defense&&L.box){cx.fillStyle='#d9a441';cx.fillRect(X(L.box)-S*.45,Y(L.box)-S*.3,S*.9,S*.6);if(S>14){cx.fillStyle='#1b1b1b';cx.font=`700 ${Math.round(S*.4)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText('弾',X(L.box),Y(L.box)+S*.15)}}
   (L.lz||[]).forEach(z=>{cx.strokeStyle=st.rescueOn?'#7fe0a0':'rgba(255,255,255,.35)';cx.lineWidth=2;cx.beginPath();cx.arc(X(z.p),Y(z.p),S*2.2,0,7);cx.stroke();if(S>8){cx.fillStyle=cx.strokeStyle;cx.font=`700 ${Math.max(11,Math.round(S*.6))}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText(st.rescueOn?'ヘリ':'H',X(z.p),Y(z.p)+S*.2)}});
+  if(cfg.tree!==false&&st.teams.length>1){for(const e of CQB.treeOf(st)){cx.strokeStyle=e.ok?'rgba(127,224,160,.55)':'rgba(255,170,60,.85)';cx.lineWidth=e.trunk?3:1.6;cx.setLineDash(e.start?[6,5]:[]);cx.beginPath();cx.moveTo(X(e.from),Y(e.from));cx.lineTo(X(e.to),Y(e.to));cx.stroke()}cx.setLineDash([]);cx.lineWidth=1}
   (st.nades||[]).forEach(g=>{cx.fillStyle='#2a2a2a';cx.beginPath();cx.arc(X(g.p),Y(g.p),Math.max(3,S*.15),0,7);cx.fill()});
   st.fx.forEach(f=>{const a=1-(st.t-f.t)/.6;if(f.bang){cx.fillStyle=f.nade?`rgba(255,150,60,${.75*a})`:`rgba(255,255,230,${.7*a})`;cx.beginPath();cx.arc(X(f.bang),Y(f.bang),S*(1+4*(1-a)),0,7);cx.fill()}else{cx.strokeStyle=f.col==='en'?`rgba(255,90,79,${a})`:`rgba(255,240,180,${a})`;cx.lineWidth=S*.04;cx.beginPath();cx.moveTo(X(f.a),Y(f.a));cx.lineTo(X(f.b),Y(f.b));cx.stroke()}});
   // 敵
