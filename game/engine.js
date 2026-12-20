@@ -72,7 +72,7 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
   for(const id in L.doors)st.open[id]=L.doors[id].leaf===false;st.ws=walls(st);
   st.ops=[];st.teams=L.teams.map((T,ti)=>{const tm={i:ti,plan:T.plan.map(x=>typeof x==='string'?{door:x}:Object.assign({},x)),k:0,phase:'move',ops:[],blk:T.blk||0,role:T.role||'clear',posts:T.posts};
     T.spawn.forEach((p,j)=>{const sk=cfg.skill[(ti*2+j)%cfg.skill.length]||'vet';const G=(cfg.growth||{})[j]||{},S0=SKILL[sk],SS=Object.assign({},S0,{patience:Math.min(1,S0.patience+(G.pat||0)),stopShoot:Math.max(0,S0.stopShoot-(G.stop||0)),react:Math.max(.22,S0.react-(G.react||0)),doorSkip:Math.max(0,(sk==='rookie'?.35:0)-(G.door||0))});{const M=cfg.learn===false?null:(((cfg.exp||{}).m||{})[L.key]||{})[ti+':'+j];if(M&&typeof M==='object'){SS.patience=Math.max(0,Math.min(1,SS.patience+(M.pat||0)));SS.stopShoot=Math.max(0,Math.min(1,SS.stopShoot-(M.stop||0)));SS.latD=Math.max(-.25,Math.min(.25,M.lat||0));SS.resD=Math.max(-40,Math.min(40,M.res||0));SS.nadeD=Math.max(-3,Math.min(3,M.nr||0))}}
-    const o={i:st.ops.length,j,team:tm,name:(T.names||['α','β'])[j],sk,S:SS,pos:p.slice(),face:-Math.PI/2,hp:2,alive:true,state:'move',path:[],tgt:null,react:0,cool:0,speed:0,trail:[],side:j===0?-1:1};st.ops.push(o);tm.ops.push(o)});
+    const o={i:st.ops.length,j,team:tm,home:p.slice(),name:(T.names||['α','β'])[j],sk,S:SS,pos:p.slice(),face:-Math.PI/2,hp:2,alive:true,state:'move',path:[],tgt:null,react:0,cool:0,speed:0,trail:[],side:j===0?-1:1};st.ops.push(o);tm.ops.push(o)});
     tm.ops.forEach(o=>o.mate=tm.ops.find(x=>x!==o));return tm});
   st.teams.forEach(tm=>{if(tm.role==='security')toPosts(st,tm);else nextItem(st,tm)});
   st.en=[];for(const E of L.enemies){if(E.p!=null&&rnd()>E.p)continue;st.en.push(mkEnemy(st,E))}
@@ -254,6 +254,22 @@ function rescue(st){if(st.rescueT==null||st.t<st.rescueT)return;const LZ=st.L.lz
   if(!st.escBoard&&!st.linkT&&(origUp.every(nearLZ)&&(!downLeft.length||st.t-st.rescueOn>50)||st.t-st.rescueOn>75)){st.escBoard=st.t;log(st,'全員ヘリへ。友軍も乗り込む','info');
     for(const t of st.teams){if(!t.escort)continue;t.phase='board';const z=LZ[t.blk-2]||LZ[0];alv(t).forEach(o=>{o.state='cmove';o.csp=2;o.cvBusy=1;o.path=routeH(st,o.pos,add(z.p,[(o.i%8)*.5-1.7,((o.i/8|0)%4)*.5-1]));o.clook=null})}}
   const up=st.ops.filter(o=>o.alive);if(st.escBoard&&(up.every(nearLZ)||st.t-st.escBoard>30)||st.t-st.rescueOn>120){st.saved=up.filter(nearLZ).length;st.savedOrig=st.orig.filter(o=>o.alive&&nearLZ(o)).length;st.recovered=st.orig.filter(o=>!o.alive&&nearLZ(o)).length;finish(st,'defense')}}
+// 撤収：全部クリアしたら、区域ごとに集結地点の組が来た道（通路の入口）を押さえ、その手前で押さえている組がいるのを確かめてから、外側の組から順にスタート地点へ戻る。生きている全員が戻ったら終わり
+function withdraw(st){const R=st.L.rally;if(!st.wd){st.wd={t:st.t,lock:{}};log(st,'全部クリア。手前を押さえながら、外側の組から順にスタート地点へ引き上げる','info');coach(st,'引き上げも型どおりに。手前で誰かが押さえてから、外側の組が下がれ')}
+  const W=st.wd,home=o=>len(sub(o.pos,o.home))<1.2;
+  for(const r of R){const T=st.teams.filter(t=>t.blk===r.blk&&alv(t).length);if(!T.length)continue;
+    // 手前で押さえる組：集結地点にいる組（いなければ一番近い組）
+    let lk=W.lock[r.blk];if(!lk||!alv(lk).length){lk=T.find(t=>t.phase==='reserve')||T.reduce((b,t)=>!b||pathLen(st,alv(t)[0].pos,r.p)<pathLen(st,alv(b)[0].pos,r.p)?t:b,null);W.lock[r.blk]=lk;
+      lk.phase='lock';alv(lk).forEach((o,j)=>{o.state='cmove';o.csp=1.6;o.path=routeH(st,o.pos,add(r.p,mul(r.side||[.8,0],j)));o.clook=j===0?(r.front||r.p).slice():(r.rear||r.p).slice()});say(st,alv(lk)[0],['手前は押さえた、下がってこい','ここで押さえる、戻れ'])}
+    const locked=alv(lk).every(o=>o.state==='cwait');
+    for(const t of T){if(t===lk||t.phase==='home'||t.phase==='casevac')continue;if(!locked)continue;t.phase='home';alv(t).forEach(o=>{o.state='cmove';o.csp=1.6;o.cvBusy=1;o.path=routeH(st,o.pos,o.home);o.clook=null});
+      say(st,alv(t)[0],t.role==='security'?['手前が押さえた、通路を離れる','通路から下がる']:['戻るぞ','スタート地点へ下がる']);log(st,t.ops[0].name.replace(/[αβ]/,'')+'組が'+(t.role==='security'?'通路を離れて':'')+'スタート地点へ下がる','info')}
+    // 途中で手当てなどで止まった隊員は、もう一度スタート地点へ向かわせる
+    for(const t of T)if(t.phase==='home')for(const o of alv(t))if(!home(o)&&o.state!=='cmove'&&!o.cvBusy2){o.state='cmove';o.csp=1.6;o.path=routeH(st,o.pos,o.home);o.clook=null}
+    // ほかの組が全員戻ったら、押さえていた組も戻る
+    if(T.every(t=>t===lk||alv(t).every(o=>home(o)||o.state==='cwait'&&t.phase==='home'))&&lk.phase==='lock'&&locked){lk.phase='home';alv(lk).forEach(o=>{o.state='cmove';o.csp=1.6;o.path=routeH(st,o.pos,o.home);o.clook=null});say(st,alv(lk)[0],['全員戻った、こっちも下がる'])}}
+  const up=st.ops.filter(o=>o.alive);if(up.every(home)){log(st,'生きている全員がスタート地点に戻った','good');return true}
+  return st.t-W.t>150}
 function contract(st){if(st.contracted||st.t<(st.ctNext||0))return;st.ctNext=st.t+1;const secs=st.teams.filter(t=>t.role==='security'&&!t.escort);const tot=secs.reduce((a,t)=>a+t.ops.length,0),up=secs.reduce((a,t)=>a+alv(t).length,0);
   if(up>tot*.5)return;st.contracted=1;const C=st.L.box;log(st,'外周が半分を割った。輪を縮めて墜落機の周りで守る','bad');coach(st,'人が減ったら輪を縮めろ。間が空いた外周より、ヘリを背にした小さな輪のほうが持つ');
   for(const t of secs){if(!t.posts)continue;t.posts=t.posts.map(P=>{const v=sub(P.p,C),L=len(v)||1,r=Math.min(L,4.6);return{p:add(C,mul(v,r/L)),look:P.look}});if(['hold','post'].includes(t.phase)&&alv(t).length)toPosts(st,t,t.posts)}}
@@ -398,9 +414,10 @@ function step(st){if(st.res)return;st.t+=DT;
   const casLeft=!global_NOCAS()&&st.teams.length>1&&enLeft===0&&(st.teams.some(t=>t.phase==='casevac')||st.ops.some(o=>casOK(st,o))&&st.ops.some(o=>o.alive&&o.hp===2&&!o.cvBusy)||st.teams.some(t=>t.phase==='cvback'))&&st.t-st.clearT<90;
   if(st.L.defense){const up=(st.orig||st.ops).filter(o=>o.alive).length+(st.rescueOn?1:0);if(up===0||st.t>=st.tmax)finish(st,'defense');return}
   if(opLeft===0)finish(st,'fail');else if(st.goT!=null&&st.t-st.goT>st.tmax&&enLeft>0)finish(st,'timeout');
+  else if(st.wd){if(withdraw(st))finish(st,'clear')}
   else{const allHold=st.teams.every(t=>['hold','reserve','rearsec','post'].includes(t.phase)&&t.phase!=='post'||t.ops.every(o=>!o.alive)),hunters=st.en.some(e=>e.alive&&e.reinf);
-    if(allHold&&enLeft===0&&!casLeft&&st.t-st.clearT>.8)finish(st,'clear');
-    else if(allHold&&enLeft===0&&st.t-st.clearT>12)finish(st,'clear');
+    if(allHold&&enLeft===0&&!casLeft&&st.t-st.clearT>.8){if(st.teams.length>1&&st.L.rally&&!st.L.defense){if(withdraw(st))finish(st,'clear')}else finish(st,'clear')}
+    else if(allHold&&enLeft===0&&st.t-st.clearT>12){if(st.teams.length>1&&st.L.rally&&!st.L.defense){if(withdraw(st))finish(st,'clear')}else finish(st,'clear')}
     else if(allHold&&st.t-st.clearT>(hunters?40:12)){let moved=false;for(const t of st.teams){if(t.role==='security'||!['reserve','hold'].includes(t.phase)||!t.ops.some(o=>o.alive))continue;if(takeOver(st,t)){t.k=t.plan.length-1;t.relieved=true;nextItem(st,t);moved=true;break}}if(moved)st.clearT=st.t;else finish(st,'missed')}}}
 
 function finish(st,kind){if(kind==='defense'){const k=st.en.filter(e=>!e.alive).length;st.res={kind,t:st.t,k,n:st.en.length,d:st.ops.filter(o=>!o.alive).length,w:0,tr:st.ops.filter(o=>o.treated).length,held:st.t>=st.tmax,share:st.flags.share||0,win:(st.saved||0)>0,saved:st.saved||0,total:st.ops.length,savedOrig:st.savedOrig||0,recovered:st.recovered||0,carried:st.flags.carried||0,called:st.callT!=null?Math.round(st.callT):null,nadeK:st.flags.nadeK||0,sally:st.flags.sally||0,seen:0};log(st,st.res.win?'応援のヘリで帰還。'+st.res.total+'人中'+st.res.saved+'人が乗り込み、倒れた'+st.res.recovered+'人も運んだ':st.res.held?'時間いっぱい守り切った':'全員倒れた。'+Math.round(st.t)+'秒耐え、'+k+'人を倒した',st.res.win||st.res.held?'good':'bad');return}const k=st.en.filter(e=>!e.alive).length,d=st.ops.filter(o=>!o.alive).length,w=st.ops.filter(o=>o.alive&&o.hp<2).length;
