@@ -14,9 +14,9 @@ const span=v=>Array.isArray(v)?v[0]+rnd()*(v[1]-v[0]):v;
 
 // 隊員の熟練度（反応の速さ・狙い・相方を待つ我慢強さ・旋回の速さ・撃つときの速さの残り）
 const SKILL={
-  rookie:{name:'新人',react:.55,hit:.55,patience:.35,turnR:7,stopShoot:.6},
-  vet:{name:'中堅',react:.40,hit:.72,patience:.7,turnR:9,stopShoot:.25},
-  ace:{name:'エース',react:.28,hit:.88,patience:.95,turnR:11,stopShoot:0}
+  rookie:{name:'新人',react:.55,hit:.55,patience:.35,turnR:7,stopShoot:.6,scanP:4.5,scanQ:.4},
+  vet:{name:'中堅',react:.40,hit:.72,patience:.7,turnR:9,stopShoot:.25,scanP:2.8,scanQ:.8},
+  ace:{name:'エース',react:.28,hit:.88,patience:.95,turnR:11,stopShoot:0,scanP:2,scanQ:.95}
 };
 
 // ---------- ステージの準備 ----------
@@ -499,6 +499,17 @@ function conceal(st,o){if(o.speed>.4||!['over','hold','cover','stack','ready','w
 function spot(st,o,list,half,range){let best=null,bd=1e9;for(const e of list){if(!e.alive)continue;const v=sub(e.pos,o.pos),L=len(v);if(L<range&&L<bd&&inCone(o.face,v,half)&&seeBody(st.ws,o.pos,e.pos)){best=e;bd=L}}return best}
 function allyInLine(st,o,e){const ab=sub(e.pos,o.pos),L2=dot(ab,ab);for(const m of st.ops){if(m===o||!m.alive)continue;const t=dot(sub(m.pos,o.pos),ab)/L2;if(t<=.03||t>=.97)continue;if(len(sub(m.pos,add(o.pos,mul(ab,t))))<.38)return true}return false}
 
+// 前進中の目配り：前に味方がいれば、その味方が見ていない左右を埋める。1人のときは一定間隔で左右をちらっと見る
+function scanLook(st,o,pd){if(typeof global!=='undefined'&&global.NOSCAN)return pd;if(o.heardT!=null&&st.t-o.heardT<4||st.en.some(e=>e.alive&&e.seenBy&&len(sub(e.pos,o.pos))<35))return pd;const S=o.S,P=S.scanP||3,Q=S.scanQ==null?.7:S.scanQ;
+  if(st.t>=(o.scanNext||0)){o.scanNext=st.t+.5;o.scanOK=rnd()<Q;const dir=[Math.cos(pd),Math.sin(pd)];let lead=null,bd=6.5;
+    for(const m of st.ops){if(m===o||!m.alive||m.escort!==o.escort)continue;const v=sub(m.pos,o.pos),f=v[0]*dir[0]+v[1]*dir[1];if(f<.6)continue;const L=len(v);if(L<bd&&Math.abs(wrap(ang(v)-pd))<.9){bd=L;lead=m}}
+    o.scanLead=lead}
+  const lead=o.scanLead;
+  if(lead&&lead.alive){if(!o.scanOK)return pd;// 新人は前の味方と同じ方を見てしまいがち
+    const rel=wrap(lead.face-pd),side=Math.abs(rel)<.35?(o.side||1):(rel>0?-1:1);return pd+side*.8}
+  // 1人で前進：周期ごとに左右を交互に、0.45秒だけ見る
+  const ph=((st.t+o.i*.73)%P);if(ph<.45&&(o.scanOK||Q>.5)){const k=Math.floor((st.t+o.i*.73)/P)%2?1:-1;return pd+k*1}
+  return pd}
 function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm=o.team,d=tm.door;let want=null,sp=0;
   if(stunned)o.tgt=null;
   if(!stunned&&o.tgt&&(!o.tgt.alive||!seeBody(st.ws,o.pos,o.tgt.pos)))o.tgt=null;
@@ -550,6 +561,7 @@ function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm
     if(!o.path.length||moveAlong(st,o,sp,true)){o.state='cover';o.coverDir=o.lookAt?ang(sub(o.lookAt,o.pos)):o.face}}
   else if(o.state==='tohold'){const dw=doorWatch(st,o);sp=1.6*ms*(dw?.7:1);if(o.tgt)sp*=S.stopShoot;want=dw?ang(sub(F(dw,2.5,0),o.pos)):ang(sub(o.holdLook,o.pos));if(!o.path.length||moveAlong(st,o,sp,true))o.state='hold'}
   else if(o.state==='hold'){want=o.holdLook?ang(sub(o.holdLook,o.pos)):null}
+  if(want!=null&&!o.tgt&&!stunned&&['move','tohold','cmove'].includes(o.state)&&o.path&&o.path[0]){const pd=ang(sub(o.path[0],o.pos));if(Math.abs(wrap(want-pd))<.05)want=scanLook(st,o,pd)}
   if(o.shotAt&&st.t-o.shotAt.t<2.5&&!o.tgt)want=ang(sub(o.shotAt.p,o.pos));
   else if(o.heardT!=null&&st.t-o.heardT<2.5&&!o.tgt&&['cover','hold','stack','pod','watch','ready'].includes(o.state)&&(!['stack','ready'].includes(o.state)||o.j===1))want=ang(sub(o.heardAt,o.pos));
   if(!o.tgt&&want!=null&&!stunned)o.face=turn(o.face,want,S.turnR*DT);
