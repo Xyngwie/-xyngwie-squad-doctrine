@@ -1,0 +1,52 @@
+// 隊員の微調整を回数で積む（毎日の自動アクションから動く）
+// 1. 今の経験（exp.json）から始めて、各ステージを何回も回し、ドアごとの選び方を結果から選び直す
+// 2. 隊員ごとの調整値（我慢強さ・止まって撃つ・並ぶ位置のずれ）を少しだけ動かした候補を作る
+// 3. 同じ乱数の場面を今の経験と候補で回して比べ、倒れる割合・取り残し・失敗・全体の損失のどれも悪くならなかったステージだけ候補を採用する
+// 4. 結果を history.jsonl に1行ずつ足し、HISTORY.md を書き直す
+'use strict';
+const fs=require('fs'),path=require('path');
+const DIR=__dirname,C=require(path.join(DIR,'engine.js')),LEVELS=require(path.join(DIR,'levels.js'));
+const arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:null};
+const SCALE=+(arg('scale')||process.env.SCALE||1),ONLY=(arg('stages')||process.env.STAGES||'all'),RUN=process.env.GITHUB_RUN_ID||'local';
+const PLAN=JSON.parse(fs.readFileSync(path.join(DIR,'tune.json'),'utf8'));
+const expPath=path.join(DIR,'exp.json'),exp=fs.existsSync(expPath)?JSON.parse(fs.readFileSync(expPath,'utf8')):{d:{},m:{},rounds:{}};
+exp.d=exp.d||{};exp.m=exp.m||{};exp.rounds=exp.rounds||{};exp.obs=exp.obs||{};
+// exp.d はページと採用済みの選び方が使う値、exp.obs はこれまでの結果をすべて積んだ観察。観察は毎回積み、使う値は比べて悪くならないときだけ入れ替える
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function play(L,e,learn,seed){const st=C.newGame(L,{skill:PLAN.skill||['vet','vet'],growth:{},exp:e,learn},seed==null?null:rng(seed));let n=0;while(!st.res&&n<60*600){C.step(st);n++;if(C.ready(st))C.signal(st)}if(!st.res)st.res={kind:'timeout',d:0,w:0};return st}
+function score(L,e,seeds){if(L.defense){let T=0,K=0,Wn=0,Sv=0;for(const s of seeds){const st=play(L,e,'eval',s);T+=st.res.t;K+=st.res.k;if(st.res.win){Wn++;Sv+=st.res.saved}}const N=seeds.length;return{t:T/N,k:K/N,win:Wn/N,saved:Sv/N,dead:1,hurt:0,clear:0,missed:0,fail:1,loss:-(T/N)/300-(K/N)/600-Wn/N*2-Sv/N/8}}
+  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,t=0,tf=0,tfn=0,rr=0,rh=0;for(const s of seeds){const st=play(L,e,'eval',s);for(const o of st.ops){ops++;if(!o.alive)dead++;else if(o.hp<2)hurt++}const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else fail++;t+=st.res.t||0;if(st.res.tipFresh!=null){tf+=st.res.tipFresh;tfn++}rr+=st.res.rootRes||0;rh+=st.res.rootHurt||0}
+  const N=seeds.length;return{dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,tipFresh:tfn?+(tf/tfn).toFixed(3):null,rootRes:+(rr/N).toFixed(2),rootHurt:+(rh/N).toFixed(2),loss:dead/ops+.4*hurt/ops+.6*missed/N+1*fail/N}}
+const pct=x=>(x*100).toFixed(1)+'%';
+const rows=[];const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const L=LEVELS.find(l=>l.key===P.key);if(!L){console.log('ステージが見つからない',P.key);continue}
+  const t0=Date.now(),train=Math.max(1,Math.round(P.train*SCALE)),evalN=Math.max(4,Math.round(P.eval*SCALE));
+  // 候補：今の経験の写しから始める
+  const cand=clone(exp);cand.m[L.key]=cand.m[L.key]||{};const base0={pat:0,stop:0,lat:0,res:0,nr:0};if(exp.obs[L.key])cand.d[L.key]=clone(exp.obs[L.key]);
+  // 隊員ごとの調整値を少し動かす（1回に半分ほどの隊員だけ、小さく）
+  const r0=rng((Date.now()&0xffffff)^0x5bd1e995);
+  L.teams.forEach((T,ti)=>T.spawn.forEach((_,j)=>{if(r0()<.5)return;const k=ti+':'+j,m=cand.m[L.key][k]=Object.assign({},base0,cand.m[L.key][k]||{});
+    const keys=L.defense?['stop','res','nr']:['pat','stop','lat'],which=keys[r0()*3|0],step={pat:.05,stop:.05,lat:.06,res:10,nr:1}[which],lim={pat:.3,stop:.3,lat:.25,res:40,nr:3}[which];m[which]=Math.max(-lim,Math.min(lim,+(m[which]+(r0()<.5?-step:step)).toFixed(3)))}));
+  // 回数を重ねて、ドアごとの選び方を候補の上で学ぶ
+  for(let r=0;r<train;r++){const st=play(L,cand,true,null);C.learn(cand,st)}
+  // 同じ場面で比べる
+  const seeds=Array.from({length:evalN},(_,i)=>(Date.now()%100000)*131+i*7919);
+  const cur=score(L,exp,seeds),nw=score(L,cand,seeds),eps=1e-9,adopt=L.defense?(nw.win>cur.win+eps||nw.win>=cur.win-eps&&nw.t>=cur.t-eps&&nw.k>=cur.k-eps):nw.loss<=cur.loss+eps&&nw.dead<=cur.dead+eps&&nw.missed<=cur.missed+eps&&nw.fail<=cur.fail+eps;
+  exp.obs[L.key]=cand.d[L.key];exp.rounds[L.key]=cand.rounds[L.key];
+  if(adopt){exp.d[L.key]=cand.d[L.key];exp.m[L.key]=cand.m[L.key]}
+  const row={day,run:RUN,stage:L.key,name:L.name||L.key,train,evalN,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
+  if(L.defense)console.log(L.key,'回した回数',train,'比べた場面',evalN,'耐えた秒数',cur.t.toFixed(0),'→',nw.t.toFixed(0),'倒した人数',cur.k.toFixed(0),'→',nw.k.toFixed(0),'帰還',pct(cur.win),'→',pct(nw.win),adopt?'採用':'不採用（今のまま）',row.sec+'秒');
+  else console.log(L.key,'回した回数',train,'比べた場面',evalN,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
+exp.updated=day;fs.writeFileSync(expPath,JSON.stringify(exp));
+fs.appendFileSync(path.join(DIR,'history.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n')+(rows.length?'\n':''));
+// HISTORY.md：ステージごとの最新と推移
+const all=fs.readFileSync(path.join(DIR,'history.jsonl'),'utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l));
+const by={};for(const r of all)(by[r.stage]=by[r.stage]||[]).push(r);
+let md='# 隊員の微調整の記録\n\n毎日の自動アクションが、各ステージを回してドアごとの選び方と隊員ごとの調整値を学び、同じ場面で今の値と比べて悪くならなかったときだけ採用します。数字は中堅の隊員での「倒れる割合」です。墜落機の防衛（負け前提）だけは「耐えた秒数・倒した人数・帰還できた割合」で、帰還の割合が上がったとき、または帰還の割合を落とさずに秒数も人数も下がらなかったときに採用します。\n\n';
+md+='| ステージ | 学んだ回数 | 最新の倒れる割合 | 取り残し | 先端の元気さ | 根元の予備・負傷者 | 採用した日の数 / 回した日の数 |\n|---|---|---|---|---|---|---|\n';
+for(const k of Object.keys(by)){const R=by[k],last=R[R.length-1],best=last.adopted?last.after:last.before;if(best.t!=null&&best.k!=null&&best.dead===1&&best.fail===1){md+=`| ${last.name} | ${last.rounds} | 耐えた ${best.t.toFixed(0)}秒・倒した ${best.k.toFixed(0)}人・帰還 ${pct(best.win||0)} | － | － | － | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`;continue}md+=`| ${last.name} | ${last.rounds} | ${pct(best.dead)} | ${pct(best.missed)} | ${best.tipFresh!=null?pct(best.tipFresh):'－'} | ${best.rootRes!=null&&best.tipFresh!=null?best.rootRes+'人・'+best.rootHurt+'人':'－'} | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`}
+md+='\n## 日ごとの推移\n\n| 日付 | ステージ | 今の値 | 候補 | 採用 |\n|---|---|---|---|---|\n';
+const fmt=x=>x.dead===1&&x.fail===1&&x.k!=null?x.t.toFixed(0)+'秒・'+x.k.toFixed(0)+'人・帰還'+pct(x.win||0):pct(x.dead);
+for(const r of all.slice(-120).reverse())md+=`| ${r.day} | ${r.name} | ${fmt(r.before)} | ${fmt(r.after)} | ${r.adopted?'採用':'見送り'} |\n`;
+fs.writeFileSync(path.join(DIR,'HISTORY.md'),md);
