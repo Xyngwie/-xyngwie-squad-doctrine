@@ -39,6 +39,13 @@ jobs:
           STAGES: ${{ inputs.stages || 'all' }}
           SCALE: ${{ inputs.scale || '1' }}
         run: node game/tune.js
+      - name: 監督の講評（Gemini）
+        # 指示文は prompts/coach.md。キーはリポジトリの Secrets から渡し、ログやファイルには出さない。呼べなくても先へ進む
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINIAPIKEY || secrets.GEMINI_API_KEY }}
+          COACH_MAX: '10'
+        run: node game/coach.js
       - name: ページを作り直す
         run: node game/build.js
       - name: 記録をリポジトリに保存
@@ -46,6 +53,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add game/exp.json game/history.jsonl game/HISTORY.md game/index.html
+          [ -f game/coach.json ] && git add game/coach.json
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -m "隊員の微調整の記録を追加（run ${GITHUB_RUN_ID}）"
           for i in 1 2 3; do

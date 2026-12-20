@@ -291,7 +291,7 @@ function rootOf(st,tm){if(st.L.defense||tm.role==='security'||['reserve','torall
   const it=tm.plan[tm.k]||tm.plan[tm.plan.length-1];if(it&&it.after){const h=st.teams.find(t=>t!==tm&&alv(t).length&&t.plan.some(x=>x.bound===it.after||x.door&&st.L.doors[x.door]&&st.L.doors[x.door].to===it.after));if(h)return h;
     const h2=st.teams.find(t=>t!==tm&&t.plan.some(x=>x.bound===it.after||x.door&&st.L.doors[x.door]&&st.L.doors[x.door].to===it.after));if(h2)return h2}
   return'start'}
-function rootOK(st,tm){const r=rootOf(st,tm);if(r==='start')return true;if(!alv(r).length)return false;if(r.role==='security')return r.phase==='hold'||r.phase==='lock';return true}
+function rootOK(st,tm){const r=rootOf(st,tm);if(r==='start')return true;if(!alv(r).length)return false;if(r.role==='security'){if(r.phase==='casevac'&&r.cv&&r.cv.ret&&r.cv.ret.length&&[r.cv.a,r.cv.b].filter(Boolean).every((o,i)=>len(sub(o.pos,r.cv.ret[i]))<6))return true;return r.phase==='hold'||r.phase==='lock'}return true}
 function startPt(st,tm){const R=(st.L.rally||[]).find(r=>r.blk===tm.blk)||(st.L.rally||[])[0];if(st.L.defense)return st.L.box;if(R)return R.p;const h=tm.ops.map(o=>o.home).filter(Boolean);return h.length?[h.reduce((a,p)=>a+p[0],0)/h.length,h.reduce((a,p)=>a+p[1],0)/h.length]:[0,0]}
 function treeOf(st){const out=[],ctr=t=>{const a=alv(t);return a.length?[a.reduce((s,o)=>s+o.pos[0],0)/a.length,a.reduce((s,o)=>s+o.pos[1],0)/a.length]:null};
   for(const t of st.teams){if(t.escort)continue;const c=ctr(t);if(!c)continue;const r=rootOf(st,t),rc=r==='start'?startPt(st,t):ctr(r)||startPt(st,t);out.push({from:c,to:rc,ok:rootOK(st,t),start:r==='start',trunk:t.role==='security'})}return out}
@@ -344,9 +344,17 @@ function dispatchCas(st){if(global_NOCAS()||st.teams.length<2||st.t<(st.cvNext||
   const restPh=t=>t.phase==='reserve'||t.role!=='security'&&['hold','rearsec'].includes(t.phase)&&(allClear||t.phase==='rearsec')||allClear&&t.role==='security'&&t.phase==='hold';
   for(const c of st.ops){if(!casOK(st,c))continue;c.casT=c.casT||st.t;let best=null,bc=1e9;
     // 0) 相棒が無傷で手が空いていれば、まず相棒が担いで戻る
-    {const m=c.mate;if(m&&m.alive&&m.hp===2&&!m.cvBusy&&restPh(m.team)&&pathLen(st,m.pos,c.pos)<1e8){startCas(st,m.team,c,m,null);continue}}
+    {const m=c.mate;const busyPh=['move','stacked','go','inside','wait','waitRoot','waitClear','bound','waitRelief','casevac'];
+     // 見張りを続けている組でも、周りに敵の気配がなければ相棒の手当てに行く（すぐそばならその場で。離れているなら、先に頼っている組がいないときだけ）
+     const shotAt=c.hitBy&&c.hitBy.alive&&los(st.L.wg,c.pos,c.hitBy.pos)||st.t-(c.hitT||-99)<6;const holdOK=m&&!shotAt&&m.team.phase==='hold'&&!(typeof global!=='undefined'&&global.NOHOLDCAS)&&!threatNear(st,c.pos)&&!threatNear(st,m.pos)&&(len(sub(m.pos,c.pos))<6||!st.teams.some(u=>u!==m.team&&alv(u).length&&busyPh.includes(u.phase)&&rootOf(st,u)===m.team));
+     if(m&&m.alive&&m.hp===2&&!m.cvBusy&&(restPh(m.team)||holdOK)&&pathLen(st,m.pos,c.pos)<1e8){startCas(st,m.team,c,m,null);continue}}
     // 1) 無傷の組（予備が先、敵がいなくなれば見張りや後方警戒の組も）
     for(const t of st.teams){if(!restPh(t)||t.phase!=='reserve'&&!allClear||alv(t).length!==t.ops.length||!t.ops.every(o=>o.hp===2))continue;if(t===c.team&&c.alive)continue;const c2=pathLen(st,t.ops[0].pos,c.pos)*(t.blk===c.team.blk?1:1.2);if(c2<bc){bc=c2;best=[t,t.ops[0],t.ops[1]]}}
+    // 1.5) 通路や見張りを押さえている組でも、その先に頼っている組がもういなくて、周りに敵の気配がなければ回収に出る
+    if(!best&&!(typeof global!=='undefined'&&global.NOHOLDCAS)&&st.t-c.casT>3)for(const t of st.teams){if(t.phase!=='hold'||t.escort||t.radio||alv(t).length!==t.ops.length||!t.ops.every(o=>o.hp===2)||t===c.team&&c.alive)continue;
+      const busyPh=['move','stacked','go','inside','wait','waitRoot','waitClear','bound','waitRelief','casevac'];if(st.teams.some(u=>u!==t&&alv(u).length&&busyPh.includes(u.phase)&&rootOf(st,u)===t))continue;
+      if(t.ops.some(o=>threatNear(st,o.pos))||threatNear(st,c.pos)||c.hitBy&&c.hitBy.alive&&los(st.L.wg,c.pos,c.hitBy.pos)||st.t-(c.hitT||-99)<6)continue;const c2=pathLen(st,t.ops[0].pos,c.pos)*1.1;if(c2<bc){bc=c2;best=[t,t.ops[0],t.ops[1]];best.hold=1}}
+    if(best&&best.hold&&!st.flags.holdCasCoach){st.flags.holdCasCoach=1;coach(st,'先がもう片づいたなら、押さえていた組も回収に出ていい。周りの気配だけは確かめろ')}
     // 2) 無傷の組がいなければ、手の空いた無傷の隊員が1人で行く（相棒の手当てを含む）
     if(!best&&(allClear||st.t-c.casT>4))for(const t of st.teams){if(!restPh(t))continue;for(const o of t.ops){if(!o.alive||o.hp<2||o===c||o.cvBusy)continue;const c2=pathLen(st,o.pos,c.pos)*1.3*(t===c.team?.7:1);if(c2<bc){bc=c2;best=[t,o,null]}}}
     if(!best||bc>=1e8)continue;startCas(st,best[0],c,best[1],best[2])}}
@@ -651,6 +659,6 @@ function onAlert(st,e){
       const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...fl.path.map(p=>p.slice())];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
     else{e.path=[]}}}
 
-return{SKILL_BASE:SKILL,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
+return{SKILL_BASE:SKILL,rootOf,threatNear,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
 })();
 if(typeof module!=='undefined')module.exports=CQB;

@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <style>
+.nightly{border-left:3px solid #c84;padding-left:8px;margin-top:6px}.nightly ul{margin:4px 0 4px 18px;padding:0}
 :root{color-scheme:light dark;--bg:light-dark(#e9ecef,#0f1417);--ink:light-dark(#111719,#e8eef0);--mut:light-dark(#4c585d,#9aa9ae);--panel:light-dark(#ffffff,#182126);--line:light-dark(#cfd6da,#2c3a41);--acc:light-dark(#d4520f,#ff8a3d);--blue:light-dark(#1565c0,#5aa9ff);--good:light-dark(#1b7a3c,#5fd38a);--bad:light-dark(#b3261e,#ff7369)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -117,6 +118,7 @@ th{font-size:12px;color:var(--mut)}
 </script>
 <script>
 var SHARED_EXP=/*EXP*/null;
+var SHARED_COACH=/*COACH*/null;
 </script>
 <script>
 {
@@ -182,6 +184,13 @@ function coachEnd(){const ev=st.ev,r=st.res,names=['α','β'];const neg=Object.k
   // 指導で、言われた隊員の癖が少しずつ良くなる
   const grown=[];for(const j of[0,1]){const e=st.evj[j],g=cfg.growth[j]=cfg.growth[j]||{};for(const k of Object.keys(e)){const N=NEG[k];if(!N||!N[3])continue;const before=g[N[3]]||0,after=Math.min(CAP[N[3]],before+N[4]);if(after>before){g[N[3]]=+after.toFixed(3);grown.push(names[j]+'の'+N[5])}}}
   if(grown.length)lines.push('<p><b>指導：</b>'+esc([...new Set(grown)].join('、'))+'を少し伸ばした（次の回から効く）</p>');
+  // 毎晩の自動アクションで Gemini が書いた監督の指摘（このステージの分）。初めて読んだ日だけ、名指しされた隊員の癖に効かせる
+  const NC=SHARED_COACH&&SHARED_COACH.stages&&SHARED_COACH.stages[cfg.stage];
+  if(NC){const IT={'我慢':['pat','我慢強さ・続く間合い'],'止まって撃つ':['stop','止まって撃つ'],'ドア警戒':['door','ドアの警戒'],'反応':['react','反応']};cfg.coachSeen=cfg.coachSeen||{};const fresh=cfg.coachSeen[cfg.stage]!==NC.day,g2=[];
+    const pts=NC.points.map(p=>{const it=IT[p.item],j=/β$/.test(p.who)?1:/α$/.test(p.who)?0:-1;if(fresh&&it&&j>=0){const g=cfg.growth[j]=cfg.growth[j]||{},b=g[it[0]]||0,a=Math.min(CAP[it[0]],b+.04);if(a>b){g[it[0]]=+a.toFixed(3);g2.push(names[j]+'の'+it[1])}}
+      return '<li>'+esc([p.who,p.t!=null?p.t+'秒':'',p.where].filter(Boolean).join('・'))+(p.who||p.where?'：':'')+esc(p.issue)+(p.next?'<br>→ '+esc(p.next):'')+'</li>'}).join('');
+    if(fresh)cfg.coachSeen[cfg.stage]=NC.day;
+    lines.push('<div class="nightly"><p><b>昨夜の監督（'+esc(NC.day)+'の訓練から）：</b>'+esc(NC.sum)+'</p><ul>'+pts+'</ul>'+(NC.good?'<p>良かった：'+esc(NC.good)+'</p>':'')+(g2.length?'<p><b>指導：</b>'+esc([...new Set(g2)].join('、'))+'を少し伸ばした</p>':'')+'</div>')}
   st.coachHTML=lines.join('');renderCoach();renderGrowth()}
 function renderCoach(){if(!st){$('coach').innerHTML='';return}const mid=st.coach.map(c=>'<p>'+c.t.toFixed(1)+'秒　'+esc(c.text)+'</p>').join('');$('coach').innerHTML=(mid||'<p class="hint">回の途中で気づいたことがあれば、ここに出ます。</p>')+(st.coachHTML||'')}
 function renderExp(){const L=lv(),s=CQB.expSummary(cfg.exp,L),sh=(SHARED_EXP&&SHARED_EXP.updated)?'毎日の自動調整（'+SHARED_EXP.updated+'時点）の上に、':'';
