@@ -274,7 +274,7 @@ function treeRepair(st){if(st.L.defense||st.t<(st.trNext||0))return;st.trNext=st
     const n=rv[0];t.replaced=1;n.role='security';n.posts=t.posts;toPosts(st,n,t.posts);t.role='clear';log(st,n.ops[0].name.replace(/[αβ]/,'')+'組が倒れた幹（通路の組）の代わりに通路を押さえる。先の組の根元が戻る','info');coach(st,'根元が崩れたら、まず根元を立て直せ。先の組はそれまで動くな')}
   // 根元を待つ組：根元が戻れば進み、戻らなければ下がる
   for(const t of st.teams){if(t.phase!=='waitRoot')continue;const a=alv(t);if(!a.length)continue;if(rootOK(st,t)){log(st,t.ops[0].name.replace(/[αβ]/,'')+'組の根元が確保された。前進を再開','info');t.phase='wait';t.waitT=st.t+.3;continue}
-    if(st.t-t.wrT0>14){log(st,t.ops[0].name.replace(/[αβ]/,'')+'組は根元が戻らないので、集結地点まで下がる','bad');t.handoff=(t.plan.slice(t.k)).filter(x=>x.door);t.plan=t.plan.slice(0,t.k);t.relieved=true;if(rallyOf(st,t))goRally(st,t);else{assignHold(st,t);t.phase='clear'}}}}
+    if(st.t-t.wrT0>14){log(st,t.ops[0].name.replace(/[αβ]/,'')+'組は根元が戻らないので、集結地点まで下がる','bad');t.handoff=(t.plan.slice(t.k)).filter(x=>x.door);t.plan=t.plan.slice(0,t.k);t.relieved=true;if(rallyOf(st,t))goRally(st,t);else if(t.door){assignHold(st,t);t.phase='clear'}else{t.phase='hold';alv(t).forEach(o=>{o.state='hold';o.path=[]})}}}}
 function withdraw(st){const R=st.L.rally;if(!st.wd){st.wd={t:st.t,lock:{}};log(st,'全部クリア。手前を押さえながら、外側の組から順にスタート地点へ引き上げる','info');coach(st,'引き上げも型どおりに。手前で誰かが押さえてから、外側の組が下がれ')}
   const W=st.wd,home=o=>len(sub(o.pos,o.home))<1.2;
   for(const r of R){const T=st.teams.filter(t=>t.blk===r.blk&&alv(t).length);if(!T.length)continue;

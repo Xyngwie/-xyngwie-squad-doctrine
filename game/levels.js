@@ -59,7 +59,7 @@ function makeBlock(people,seed){let r=seed||1;const R=()=>(r=(r*16807)%214748364
   for(let b=0;b<blocks;b++){const ox=3+(b%bpr)*BW,oy=1+Math.floor(b/bpr)*14.4,nc=cols,xe=ox+nc*6,cy=oy+6.2;
     L.halls.push([ox-2.5,oy,ox,oy+12.4],[ox,oy+5,xe,oy+7.4]);
     L.extra.push([[ox-2.5,oy],[ox-2.5,oy+12.4]],[[ox-2.5,oy],[ox,oy]],[[ox-2.5,oy+12.4],[ox,oy+12.4]],[[xe,oy+5],[xe,oy+7.4]]);
-    L.nodes.push([ox-.8,cy],[ox+.8,cy]);L.rally=L.rally||[];L.rally.push({blk:b,p:[ox-1.8,oy+1.1],dir:[0,1.3],side:[.8,0],front:[ox+2,cy],rear:[ox-1.4,oy+12.4]});
+    L.nodes.push([ox-.42,oy+5.42],[ox+.42,oy+5.42],[ox-.42,oy+6.98],[ox+.42,oy+6.98]);/* 通りと通路の角を回るための点（角の内側すれすれ） */L.rally=L.rally||[];L.rally.push({blk:b,p:[ox-1.8,oy+1.1],dir:[0,1.3],side:[.8,0],front:[ox+2,cy],rear:[ox-1.4,oy+12.4]});
     for(let c=0;c<nc;c++){const x=ox+c*6,n=++ti,top='T'+n,bot='U'+n,dt='A'+n,db='B'+n;
       L.rooms[top]={name:'部屋'+(n*2-1),r:[x,oy,x+6,oy+5]};L.rooms[bot]={name:'部屋'+(n*2),r:[x,oy+7.4,x+6,oy+12.4]};
       const ot=(R()-.5)*2.4,ob=(R()-.5)*2.4;
@@ -86,7 +86,7 @@ const FACTORY={key:'sq16',name:'16人',sub:'工場地帯',W:46,H:30,tmax:260,big
   R1:{c:[24,21],n:[1,0],to:'WH',from:'YD',gap:1.6,leaf:false},W2:{c:[33,12.5],n:[0,1],to:'WH',from:'hall'},C1:{c:[37,8],n:[0,-1],to:'CR',from:'hall'}},
  obst:[[8,13,10.5,15.4],[12,19.5,14.4,22],[7,24,9.5,26.5],[16.5,14,19,16.4],[17,25,19.5,27.5],[20.5,19,22.5,20.5],
   [27,16,30,18],[33,15.5,36,17.5],[27,22,29.5,26],[33,21,36,23],[37,26,39.5,28.5],[39,3,42,4.5],[44.5,1,46,3.5],[4,7.8,5.4,9],[22.6,3.4,24,4.6]],
- nodes:[[23.5,10.5],[25,10.5],[3.4,2.2],[4.8,2.2]],
+ nodes:[[23.6,9.45],[24.4,9.45],[23.6,12.05],[24.4,12.05]],
  teams:[
   {spawn:[[1.2,1.6],[2.4,1.6]],plan:['OCe',{posts:[{p:[4.8,2.2],look:[24,2.2]},{p:[23.3,2.2],look:[4,2.2]}]}],blk:0,names:['1α','1β']},
   {spawn:[[1.2,3.2],[2.4,3.2]],plan:[{door:'O1d',after:'OC'}],blk:0,names:['2α','2β']},
