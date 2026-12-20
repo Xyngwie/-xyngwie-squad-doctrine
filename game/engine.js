@@ -71,7 +71,7 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
   const st={L,cfg,ev:{},evj:[{},{}],coach:[],t:0,open:{},logs:[],fx:[],bubbles:[],seen:new Uint8Array(L.cells.length),res:null,goT:null,bangs:[],flags:{sync:true,corners:0,cornersN:0,rooms:0,rear:false},tmax:L.tmax||45};
   for(const id in L.doors)st.open[id]=L.doors[id].leaf===false;st.ws=walls(st);
   st.ops=[];st.teams=L.teams.map((T,ti)=>{const tm={i:ti,plan:T.plan.map(x=>typeof x==='string'?{door:x}:Object.assign({},x)),k:0,phase:'move',ops:[],blk:T.blk||0,role:T.role||'clear',posts:T.posts};
-    T.spawn.forEach((p,j)=>{const sk=cfg.skill[(ti*2+j)%cfg.skill.length]||'vet';const G=(cfg.growth||{})[j]||{},S0=SKILL[sk],SS=Object.assign({},S0,{patience:Math.min(1,S0.patience+(G.pat||0)),stopShoot:Math.max(0,S0.stopShoot-(G.stop||0)),react:Math.max(.22,S0.react-(G.react||0)),doorSkip:Math.max(0,(sk==='rookie'?.35:0)-(G.door||0))});{const M=cfg.learn===false?null:(((cfg.exp||{}).m||{})[L.key]||{})[ti+':'+j];if(M&&typeof M==='object'){SS.patience=Math.max(0,Math.min(1,SS.patience+(M.pat||0)));SS.stopShoot=Math.max(0,Math.min(1,SS.stopShoot-(M.stop||0)));SS.latD=Math.max(-.25,Math.min(.25,M.lat||0));SS.resD=Math.max(-40,Math.min(40,M.res||0));SS.nadeD=Math.max(-3,Math.min(3,M.nr||0))}}
+    T.spawn.forEach((p,j)=>{const sk=L.chain?(cfg.skill[0]||'vet'):(cfg.skill[(ti*2+j)%cfg.skill.length]||'vet');const G=(cfg.growth||{})[L.chain?0:j]||{},S0=SKILL[sk],SS=Object.assign({},S0,{patience:Math.min(1,S0.patience+(G.pat||0)),stopShoot:Math.max(0,S0.stopShoot-(G.stop||0)),react:Math.max(.22,S0.react-(G.react||0)),doorSkip:Math.max(0,(sk==='rookie'?.35:0)-(G.door||0))});{const M=cfg.learn===false?null:(((cfg.exp||{}).m||{})[L.key]||{})[ti+':'+j];if(M&&typeof M==='object'){SS.patience=Math.max(0,Math.min(1,SS.patience+(M.pat||0)));SS.stopShoot=Math.max(0,Math.min(1,SS.stopShoot-(M.stop||0)));SS.latD=Math.max(-.25,Math.min(.25,M.lat||0));SS.resD=Math.max(-40,Math.min(40,M.res||0));SS.nadeD=Math.max(-3,Math.min(3,M.nr||0))}}
     const o={i:st.ops.length,j,team:tm,hTeam:ti,hj:j,home:p.slice(),name:(T.names||['α','β'])[j],sk,S:SS,pos:p.slice(),face:-Math.PI/2,hp:2,alive:true,state:'move',path:[],tgt:null,react:0,cool:0,speed:0,trail:[],side:j===0?-1:1};st.ops.push(o);tm.ops.push(o)});
     tm.ops.forEach(o=>o.mate=tm.ops.find(x=>x!==o));return tm});
   st.teams.forEach(tm=>{if(L.chain)return;if(tm.role==='security')toPosts(st,tm);else nextItem(st,tm)});
@@ -212,7 +212,7 @@ function cxOpen(st,D){if(st.open[D.id])return;st.open[D.id]=true;st.ws=walls(st)
 function cxSearch(st,units,room){const un=cxUnseen(st,room);if(!un.length)return true;for(const u of units){if(!u.alive)continue;if(u.state==='cx'&&u.path.length)continue;if(u.state!=='clearing'&&st.t>=(u.cxGl||0)){u.cxGl=st.t+.7;goLook(st,u,un.slice())}}return false}
 function cxStep(st){const X=st.cx;if(!X)return;for(const o of st.ops)o._st=st;for(const tm of st.teams)tm.door=st.L.doors[X.doors[Math.min(X.k,X.doors.length-1)]];
   // 倒れた・負傷した者：衛生兵の仕事を積む
-  for(const o of st.ops){if((!o.alive||o.hp<2)&&!o.cxCas){o.cxCas=1;if(o.alive)X.medicQ.push(o);log(st,o.name+(o.alive?'が負傷。チェーンから外れる':'が倒れた。チェーンから外れる'),'bad');X.relinkNeed=1}}
+  for(const o of st.ops){if((!o.alive||o.hp<2)&&!o.cxCas){o.cxCas=1;o.cxRole='wounded';if(o.alive)X.medicQ.push(o);log(st,o.name+(o.alive?'が負傷。チェーンから外れる':'が倒れた。チェーンから外れる'),'bad');X.relinkNeed=1}}
   if(X.phase==='done'||X.phase==='home')return cxHome(st);
   const D=st.L.doors[X.doors[X.k]];
   // 衛生兵の割り込み：ステージの設定で、すぐ（immediate）か部屋を取ってから（after_room）
