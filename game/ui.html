@@ -153,7 +153,7 @@ $('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onch
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
-const nRooms=()=>st.L.teams.reduce((a,t)=>a+t.plan.filter(isArea).length,0),nDoors=()=>st.L.teams.reduce((a,t)=>a+t.plan.filter(isDoor).length,0);
+const nRooms=()=>st.L.chain?st.L.chain.doors.length:st.L.teams.reduce((a,t)=>a+t.plan.filter(isArea).length,0),nDoors=()=>st.L.chain?0:st.L.teams.reduce((a,t)=>a+t.plan.filter(isDoor).length,0);
 const tmText=()=>{if(st.L.defense){const up=st.ops.filter(o=>o.alive).length,am=st.ops.filter(o=>o.alive).reduce((a,o)=>a+o.ammo,0);const rc=st.rescueOn?'乗り込み中':st.callT!=null?'応援まで'+Math.max(0,Math.ceil(st.rescueT-st.t))+'秒':'通信機はまだ';return '健在 '+up+'/'+st.ops.length+'　倒した '+st.en.filter(e=>!e.alive).length+'　弾 '+am+'発　'+rc}const n=nRooms();if(st.teams.length>1)return st.flags.rooms+'/'+n+'か所 '+(CQB.ready(st)?'全組並んだ：合図を待つ':'進行中');const tm=st.teams[0];return (n>1?(Math.min(tm.k+1,n)+'/'+n+'部屋 '):'')+(phaseText[tm.phase]||'')};
 
 function frame(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
