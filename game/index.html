@@ -280,7 +280,7 @@ function buddyCarry(st,tm){if(st.teams.length<2||tm.role==='security')return fal
   // 残りの受け持ちは、元気な予備に回す（予備がいなければ、ふつうの交代の流れに任せる）
   const rest=tm.plan.slice(tm.k);let rv=null,bc=1e9;if(rest.length){for(const t of st.teams){if(t===tm||t.phase!=='reserve'||alv(t).length!==t.ops.length||!alv(t).every(o=>o.hp===2))continue;const k=pathLen(st,t.ops[0].pos,a[0].pos);if(k<bc&&k<1e8){bc=k;rv=t}}
     // 予備がまだいなければ、残りの受け持ちは手の空いた組が引き継ぐ（入れ替えは飛ばす）
-    if(!rv){tm.handoff=rest.filter(it=>it.door);tm.plan=tm.plan.slice(0,tm.k)}}
+    if(!rv){if(!st.teams.some(t=>t!==tm&&t.role!=='security'&&t.blk===tm.blk&&alv(t).length===t.ops.length&&alv(t).every(o=>o.hp===2)))return false;tm.handoff=rest.filter(it=>it.door);tm.plan=tm.plan.slice(0,tm.k)}}
   if(rv){rv.blk=tm.blk;rv.role='clear';rv.plan=rest;rv.k=0;rv.relief=tm;tm.plan=tm.plan.slice(0,tm.k);say(st,alv(rv)[0],['先は引き継ぐ','残りは俺たちが行く']);log(st,alv(rv)[0].name.replace(/[αβ]/,'')+'組が残りの受け持ちを引き継ぐ','info');nextItem(st,rv)}
   tm.relieved=true;tm.k=tm.plan.length;say(st,a[0],['前は確保してある、'+c.name+'を担いで戻る','相棒を連れて下がる']);log(st,'前線と次のラインが確保できているので、'+a[0].name+'が入れ替えを待たずに'+c.name+'を担いで戻る','info');
   if(!st.flags.buddyCoach){st.flags.buddyCoach=1;coach(st,'相棒を担いで戻るのはまずバディの仕事だ。前が確保できているなら迷わず行け')}
@@ -608,10 +608,11 @@ function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm
   else if(o.state==='opening'){want=ang(sub(d.c,o.pos));o.wait-=DT;
     if(o.wait<=0&&o.openStart==null)o.openStart=st.t;
     if(o.openStart!=null&&(st.open[d.id]&&!tm.flash||st.t-o.openStart>=(tm.flash?.4:.6)||d.leaf===false&&st.t-o.openStart>=.2)){const was=st.open[d.id];o.openStart=null;
-      if(!was){st.open[d.id]=true;st.ws=walls(st);if(d.leaf!==false)for(const e of st.en)if(e.room===d.to){alertOne(st,e,d.c,tm.flash?.25:.45+rnd()*.5)}} // 扉のない角では、開ける音で気づかれない
-      if(tm.flash){const wide=d.ext['1']>d.ext['-1']?1:-1,b={p:F(d,Math.min(2.3,d.depth-.8),wide*Math.min(1.2,Math.max(0,d.ext[wide]-1.5))*(.6+rnd()*.4)),at:st.t+.9,det:false};st.bangs.push(b);o.bang=b;if(o.mate&&o.mate.alive)say(st,o.mate,'閃光弾！');o.state='waitbang';log(st,o.name+(d.leaf===false?'が'+d.id+'の角の先へ閃光弾を投げ込む':'が'+d.id+'ドアを開け、閃光弾を投げ込む'));for(const e of st.en)if(e.room===d.to)alertOne(st,e,d.c,.2)}
+      const crack=tm.flash&&!was&&d.leaf!==false&&!(typeof global!=='undefined'&&global.NOCRACK);
+      if(!was&&!crack){st.open[d.id]=true;st.ws=walls(st)}if(!was&&d.leaf!==false)for(const e of st.en)if(e.room===d.to){alertOne(st,e,d.c,tm.flash?.25:.45+rnd()*.5)}o.crack=crack; // 扉のない角では、開ける音で気づかれない
+      if(tm.flash){const wide=d.ext['1']>d.ext['-1']?1:-1,b={p:F(d,Math.min(2.3,d.depth-.8),wide*Math.min(1.2,Math.max(0,d.ext[wide]-1.5))*(.6+rnd()*.4)),at:st.t+.9,det:false};st.bangs.push(b);o.bang=b;if(o.mate&&o.mate.alive)say(st,o.mate,'閃光弾！');o.state='waitbang';log(st,o.name+(d.leaf===false?'が'+d.id+'の角の先へ閃光弾を投げ込む':o.crack?'が'+d.id+'ドアを少しだけ開けて閃光弾を投げ込み、炸裂まで戸口から離れる':'が'+d.id+'ドアを開け、閃光弾を投げ込む'));for(const e of st.en)if(e.room===d.to)alertOne(st,e,d.c,.2)}
       else{log(st,o.name+(d.leaf===false?'が'+d.id+'の角から一気に出る':'が'+d.id+'ドアを'+(was?'開いたまま':'静かに開けて')+'すぐ入る'));startEntry(st,o)}}}
-  else if(o.state==='waitbang'){want=ang(sub(d.c,o.pos));stepBack(st,o,d);if(o.bang.det)startEntry(st,o)}
+  else if(o.state==='waitbang'){want=ang(sub(d.c,o.pos));stepBack(st,o,d);if(o.bang.det){if(o.crack&&!st.open[d.id]){st.open[d.id]=true;st.ws=walls(st)}o.crack=false;startEntry(st,o)}}
   else if(o.state==='entry'){const lk=o.looks&&o.looks[0];want=lk?ang(lk):null;sp=o.sp*ms;if(o.tgt)sp*=S.stopShoot;
     if(moveAlong(st,o,sp,true)){o.state='pod';o.scan=0;say(st,o,o.fside<0?['左の隅よし','左よし']:['右の隅よし','右よし'])}}
   else if(o.state==='pod'){o.scan+=DT;const s=o.fside,near=F(d,.2,s*d.ext[s]),far=F(d,d.depth,s*d.ext[s]),deep=F(d,d.depth,-s*.5);
