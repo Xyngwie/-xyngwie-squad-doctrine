@@ -136,7 +136,7 @@ const FIELD={key:'sq32',name:'32人',sub:'野原と塹壕',W:60,H:38,tmax:300,bi
   T3:{name:'塹壕3',r:[21.4,10,36,11.4],kind:'trench'},T4:{name:'塹壕4',r:[36,10,37.4,19],kind:'trench'},T5:{name:'塹壕5',r:[37.4,17.6,52,19],kind:'trench'},
   RH1:{name:'廃屋1',r:[48,24,54,29]},RH2:{name:'廃屋2',r:[54,24,59,29]},
   F1:{name:'野原',r:[0,19,60,35],open:true,kind:'field'}},
- halls:[[0,35,60,38]],
+ halls:[[0,35,60,38],[11.8,17.2,14.2,19.2]],
  extra:[],
  doors:{E1:{c:[13,17.4],n:[0,-1],to:'T1',from:'F1',gap:.7,leaf:false},T16:{c:[6.7,16],n:[0,-1],to:'T6',from:'T1',gap:.7,leaf:false},CPd:{c:[6.7,6],n:[0,-1],to:'CP',from:'T6'},
   T12:{c:[20,16.7],n:[1,0],to:'T2',from:'T1',gap:.7,leaf:false},E3:{c:[36.7,19],n:[0,-1],to:'T4',from:'F1',gap:.7,leaf:false},T43:{c:[36,10.7],n:[-1,0],to:'T3',from:'T4',gap:.7,leaf:false},
