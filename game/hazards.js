@@ -302,14 +302,16 @@ function stepUnit(st,u){if(!u.alive)return;const A=u.act,M=u.M,DT=H.DT,hz=st.hz;
   else if(A.kind==='call'){if(u.req&&st.t>=u.req.t){const tg=u.req.tgt,tp=tg.alive?tg.pos.slice():null;u.req=null;if(!tp)return;
       // 危険近接：落とす帯に味方がいれば中止してやり直す
       const W=ref('weapon',U0(u)),a=ref('area',W.area),d=norm([R()-.5,R()-.5]),close=st.ops.some(o=>o.alive&&areaDist(a,tp,d,o.pos)<(a.harm.r2||0)+A.danger);
-      if(close){cnt(st,'casAbort');A.retry=st.t+A.cd;H.log(st,'航空支援：味方が近すぎるので投下を中止、やり直す','bad');H.coach(st,'支援を呼んだら目標から離れろ。危険近接で落とせない');return}
+      if(close){cnt(st,'casAbort');A.left++;/* 中止したら回数は戻す */A.retry=st.t+A.cd;H.log(st,'航空支援：味方が近すぎるので投下を中止、やり直す','bad');H.coach(st,'支援を呼んだら目標から離れろ。危険近接で落とせない');return}
       hz.pend.push({area:a,at:tp,dir:d,t:st.t+W.warn,warnT:st.t,side:'op',from:sub(tp,mul(d,30)),deliv:'pass',src:u,label:'航空支援'});u.run={from:sub(tp,mul(d,60)),to:add(tp,mul(d,60)),t0:st.t,t1:st.t+W.warn*2,dir:d};u.pos=u.run.from.slice();u.hdg=ang(d);H.log(st,'航空支援が進入','info')}
     if(u.run){const k=(st.t-u.run.t0)/(u.run.t1-u.run.t0);if(k>=1){u.run=null;u.pos=null}else u.pos=add(u.run.from,mul(sub(u.run.to,u.run.from),k))}return}
   // 撃つ（直接狙う武器）
   if(!u.pos)return;
-  for(const wk of u.U.weapons||[]){const W=ref('weapon',wk);if(W.deliv!=='direct'||u.ammo[wk]<=0)continue;u.cool[wk]-=DT;const t=pickTarget(st,u,W);if(!t){u.aimT[wk]=0;continue}
+  // 砲塔は狙う相手がいないとき、最後に見た相手の方へ向け、それも無ければ見張りながらゆっくり回す（向いていない方の相手を見つけられるように）
+  if(u.U.sight&&u.U.sight.turret&&!(u.aimTgt&&Object.values(u.aimTgt).some(t=>t&&t.alive&&st.t-(u._tgtT||0)<.2))){const tr=(u.U.sight.rate||60)*D2R*DT;if(u.seenP&&st.t-u.seenP.t<6)u.aim+=clamp(wrap(ang(sub(u.seenP.p,u.pos))-u.aim),-tr,tr);else u.aim=wrap(u.aim+tr*.5)}
+  for(const wk of u.U.weapons||[]){const W=ref('weapon',wk);if(W.deliv!=='direct'||u.ammo[wk]<=0)continue;u.cool[wk]-=DT;const t=pickTarget(st,u,W);if(!t){u.aimT[wk]=0;continue}u._tgtT=st.t;u.seenP={p:t.pos.slice(),t:st.t};
     if(u.U.sight.turret){const want=ang(sub(t.pos,u.pos)),tr=(u.U.sight.rate||60)*D2R*DT;u.aim+=clamp(wrap(want-u.aim),-tr,tr);if(Math.abs(wrap(want-u.aim))>8*D2R){u.aimT[wk]=0;continue}}
-    if(u._aimAt!==t){u._aimAt=t;u.aimT[wk]=0}u.aimT[wk]+=DT;if(u.aimT[wk]<W.aim||u.cool[wk]>0)continue;u.cool[wk]=W.cd;u.aimT[wk]=W.aim*.5;fire(st,u,W,wk,t,u.pos)}}
+    u.aimTgt=u.aimTgt||{};if(u.aimTgt[wk]!==t){u.aimTgt[wk]=t;u.aimT[wk]=0}/* 狙いは武器ごとに持つ（機銃と主砲が別の相手を狙っても打ち消し合わない） */u.aimT[wk]+=DT;if(u.aimT[wk]<W.aim||u.cool[wk]>0)continue;u.cool[wk]=W.cd;u.aimT[wk]=W.aim*.5;fire(st,u,W,wk,t,u.pos)}}
 const U0=u=>(u.U.weapons||[])[0];
 function clusterTarget(st,list){if(!list.length)return null;let b=null;for(const o of list){const n=list.filter(x=>len(sub(x.pos,o.pos))<8).length;if(!b||n>b.n)b={p:o.pos,n}}return b.p.slice()}
 // 敵に見られている隊員（屋根の下は砲撃の的にならない）
@@ -344,7 +346,8 @@ function opRules(st){const hz=st.hz,DT=H.DT;if(NORULE()){for(const o of st.ops)o
       const lethal=d<=(hm.r1||0)+err*.5+1+o.hzP.d*.5,need=(lethal?(hm.r1||0)+err*.5+2:(hm.r2||0)+err+2)+o.hzP.d-d,left=P.t-st.t;let to=null;
       // 致命の範囲にいるときだけ走って出る。外側は伏せる方が、走って体をさらすより被害が少ない（掃射の帯は横へ出る）
       if(!lethal&&a.shape!=='strip'){if(!o.path.length||cover(st,o.pos)==='trench'){startReflex(st,o,'prone',null,P.t+.4,null,'prone');o.hz.P=P}continue}// 動いている者は外側なら足を止めない
-      if(a.shape==='strip'){const n=perp(norm(P.dir)),s=Math.sign(dot(sub(o.pos,P.at),n))||1;const p=add(o.pos,mul(n,s*(need+.5)));if(H.walkable(st,p)&&H.los(st.ws,o.pos,p))to=p}
+      // 帯（掃射・爆撃）：帯の中心からの横のずれ（符号つき）と帯の半分の幅から、致命の範囲の外まで横へ出る距離を出す
+      if(a.shape==='strip'){const n=perp(norm(P.dir)),off=dot(sub(o.pos,P.at),n),s=Math.sign(off)||1,left0=P.t-st.t;/* まず負傷の範囲の外まで、間に合わなければ致命の範囲の外まで */for(const r of[(hm.r2||0)+1,(hm.r1||0)+1.5]){const goal=a.w/2+r+Math.max(-1,o.hzP.d),travel=Math.max(0,goal-Math.abs(off)),p=add(o.pos,mul(n,s*travel));if(travel>0&&travel/RUN<=left0&&H.walkable(st,p)&&H.los(st.ws,o.pos,p)){to=p;break}}}
       else to=escape(st,o,P.at,Math.max(2,need),null);
       if(to&&len(sub(to,o.pos))/RUN<=left){startReflex(st,o,'dodge',to,P.t+.6,P.at,'dodge');o.hz.P=P;if(tick(st,'dodgeSay',3))H.say(st,o,P.deliv==='lob'?['砲撃、散れ！','飛来音、離れろ！']:['上だ、横へ逃げろ！','掃射が来る！'])}
       else{startReflex(st,o,'prone',null,P.t+.4,null,'prone');o.hz.P=P;if(tick(st,'proneSay',3))H.say(st,o,['伏せろ！','伏せ！'])}}}
@@ -362,7 +365,7 @@ function opRules(st){const hz=st.hz,DT=H.DT;if(NORULE()){for(const o of st.ops)o
       if(at&&d<CAT.weapon.at.range&&!(o.hz&&o.hz.mode!=='ret')&&sees(st,o.pos,u.pos)){atEngage(st,o,u,d);continue}
       if(d>(u.U.sight?u.U.sight.r:60))continue;if(!unitSees(st,u,o.pos))continue;
       // 近い（40m以内）か、自分やすぐそばが狙われ撃たれているときだけ隠れる。遠くで見えているだけなら足を止めない
-      const aimed=u._aimAt===o||u._shotAt&&st.t-u._shotAt.t<3&&len(sub(u._shotAt.p,o.pos))<8;if(d>40&&!aimed)continue;
+      const aimed=Object.values(u.aimTgt||{}).includes(o)||u._shotAt&&st.t-u._shotAt.t<3&&len(sub(u._shotAt.p,o.pos))<8;if(d>40&&!aimed)continue;
       if(o.hz&&o.hz.mode!=='ret'||st.t<(o._hideCd||0))continue;if(cover(st,o.pos)==='roof'&&!H.los(st.ws,u.pos,o.pos))continue;
       const to=escape(st,o,u.pos,6,p=>!unitSees(st,u,p));
       // 隠れたまま動けなくならないよう、隠れたあとは8秒は次へ進む（次の遮蔽まで走る）
