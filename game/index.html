@@ -592,7 +592,10 @@ function prep(L){if(L._ok)return L;L._ok=1;
       cuts.sort((p,q)=>p[0]-q[0]);let s=0;for(const[t,g]of cuts){if(t-g>s+1e-6)W.push([add(a,mul(u,s)),add(a,mul(u,t-g))]);s=t+g}if(el>s+1e-6)W.push([add(a,mul(u,s)),b])}}
   for(const w of L.extra||[])W.push(w);
   for(const[x0,y0,x1,y1]of L.obst||[])W.push([[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]);
-  L.walls=W;L.wg=grid(W.slice());L.obst=L.obst||[];
+  if(!(typeof global!=='undefined'&&global.OLDWALL)){const key=q=>Math.round(q[0]*1000)+','+Math.round(q[1]*1000),cnt={};for(const[a,b]of W){cnt[key(a)]=(cnt[key(a)]||0)+1;cnt[key(b)]=(cnt[key(b)]||0)+1}for(let i=0;i<W.length;i++){const[a,b]=W[i],e=sub(b,a),el=len(e);if(el>1e-6){const u=mul(e,.03/el);W[i]=[cnt[key(a)]>1?sub(a,u):a,cnt[key(b)]>1?add(b,u):b]}}}// 壁の端をわずかに延ばし、角の継ぎ目を通り抜けないようにする
+  L.walls=W;L.wg=grid(W.slice());
+  // 広い地図では、部屋・通路・野原の外（塹壕の外側など）を歩かない
+  if(L.big&&!L.defense&&!(typeof global!=='undefined'&&global.OLDWALK)){const cs=.5,nx=Math.ceil(L.W/cs),ny=Math.ceil(L.H/cs),g=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=[(i+.5)*cs,(j+.5)*cs];g[j*nx+i]=((L.halls||[]).some(h=>inRect(h,p,-.3))||Object.values(L.rooms).some(R=>inRect(R.r,p,R.open?-.3:.1)))?1:0}L.wk={cs,nx,ny,g}}L.obst=L.obst||[];
   // 確認マス（0.5m）と、死角を見に行く立ち位置
   L.cells=[];L.spots=[];const closed=Object.keys(L.rooms).filter(k=>!L.rooms[k].open);
   for(const id in L.rooms){const R=L.rooms[id],[x0,y0,x1,y1]=R.r,cs=R.open?1.5:.5,ss=R.open?1:.5,other=p=>R.open&&closed.some(k=>inRect(L.rooms[k].r,p,-.3));
@@ -612,11 +615,15 @@ function los(ws,p,q){if(!ws.g){for(const[a,b]of ws){if(cr(a,b,p)*cr(a,b,q)<0&&cr
   const x0=Math.floor(Math.min(p[0],q[0])/GS),x1=Math.floor(Math.max(p[0],q[0])/GS),y0=Math.floor(Math.min(p[1],q[1])/GS),y1=Math.floor(Math.max(p[1],q[1])/GS),qq=++ws.q;
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const a=ws.g.get(x*1000+y);if(!a)continue;for(const i of a){if(ws.stamp[i]===qq)continue;ws.stamp[i]=qq;const w=ws[i],A=w[0],B=w[1];if(cr(A,B,p)*cr(A,B,q)<0&&cr(p,q,A)*cr(p,q,B)<0)return false}}return true}
 // 家具をよけて進む道（家具の角を経由）
-function route(st,p,q){const ws=st.L.wg;if(los(ws,p,q))return[q];const m=.45,C=[];for(const[x0,y0,x1,y1]of st.L.obst)C.push([x0-m,y0-m],[x1+m,y0-m],[x1+m,y1+m],[x0-m,y1+m]);
+function wkAt(L,p){const W=L.wk;if(!W)return true;const i=Math.floor(p[0]/W.cs),j=Math.floor(p[1]/W.cs);if(i<0||j<0||i>=W.nx||j>=W.ny)return false;return W.g[j*W.nx+i]===1}
+function wkOK(L,p,q){if(!L.wk)return true;const v=sub(q,p),d=len(v);if(d<.6)return true;const n=Math.ceil(d/.35);for(let k=1;k<n;k++){const t=k/n;if(t*d<.6)continue;if(!wkAt(L,add(p,mul(v,t))))return false}return true}
+function route(st,p,q){const ws=st.L.wg,L0=st.L;if(los(ws,p,q)&&wkOK(L0,p,q))return[q];const m=.45,C=[];for(const[x0,y0,x1,y1]of st.L.obst)C.push([x0-m,y0-m],[x1+m,y0-m],[x1+m,y1+m],[x0-m,y1+m]);
   for(const d of Object.values(st.L.doors))C.push(F(d,-.7,0),d.c.slice(),F(d,.7,0));for(const nd of st.L.nodes||[])C.push(nd);
-  const N=[p,...C,q],n=N.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),U=Array(n).fill(false);D[0]=0;
-  for(let it=0;it<n;it++){let u=-1;for(let i=0;i<n;i++)if(!U[i]&&(u<0||D[i]<D[u]))u=i;if(u<0||D[u]>=1e9)break;U[u]=true;for(let v=0;v<n;v++){if(U[v])continue;const w=len(sub(N[v],N[u]));if(D[u]+w<D[v]&&los(ws,N[u],N[v])){D[v]=D[u]+w;P[v]=u}}}
-  if(P[n-1]<0)return[q];const out=[];for(let v=n-1;v>0;v=P[v])out.unshift(N[v]);return out}
+  if(!(typeof global!=='undefined'&&global.OLDROUTE)){if(!st.L._rc){const rc=[],k=.5;for(const R of Object.values(st.L.rooms)){if(R.open)continue;const[x0,y0,x1,y1]=R.r;rc.push([x0-k,y0-k],[x1+k,y0-k],[x1+k,y1+k],[x0-k,y1+k],[x0+k,y0+k],[x1-k,y0+k],[x1-k,y1-k],[x0+k,y1-k])}for(const d of Object.values(st.L.doors))rc.push(F(d,-1.2,0),F(d,1.2,0));st.L._rc=rc.filter(q=>q[0]>0&&q[1]>0&&q[0]<st.L.W&&q[1]<st.L.H&&!inObst(st.L,q,.3))}for(const q of st.L._rc)C.push(q)}
+  const C2=L0.wk?C.filter(c=>wkAt(L0,c)):C;C.length=0;C.push(...C2);const N=[p,...C,q],n=N.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),U=Array(n).fill(false);D[0]=0;
+  for(let it=0;it<n;it++){let u=-1;for(let i=0;i<n;i++)if(!U[i]&&(u<0||D[i]<D[u]))u=i;if(u<0||D[u]>=1e9)break;U[u]=true;for(let v=0;v<n;v++){if(U[v])continue;const w=len(sub(N[v],N[u]));if(D[u]+w<D[v]&&los(ws,N[u],N[v])&&wkOK(L0,N[u],N[v])){D[v]=D[u]+w;P[v]=u}}}
+  if(P[n-1]<0){if(L0.wk&&!st._rtry&&!(typeof global!=='undefined'&&global.OLDROUTE)){st._rtry=1;try{for(const r of[.25,.5,.8,1.2])for(let k=0;k<12;k++){const a=k/12*6.283,s0=[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];if(!wkAt(L0,s0)||inObst(L0,s0,.35))continue;if(wkAt(L0,p)&&!inObst(L0,p,.3)&&!los(ws,p,s0))continue;const rr=route(st,s0,q);if(rr.length>1||los(ws,s0,q)&&wkOK(L0,s0,q))return[s0,...rr]}}finally{st._rtry=0}}return[q]}
+  const out=[];for(let v=n-1;v>0;v=P[v])out.unshift(N[v]);return out}
 // 通路では、どちらかの壁沿いを歩いて中央（味方の射線）を空ける
 function corridors(L){if(L._cor)return L._cor;const C=[];for(const r of L.halls||[])if(Math.min(r[2]-r[0],r[3]-r[1])<=3.2)C.push(r);for(const id in L.rooms){const r=L.rooms[id].r;if(Math.min(r[2]-r[0],r[3]-r[1])<=3.2&&Math.max(r[2]-r[0],r[3]-r[1])>4)C.push(r)}return L._cor=C}
 function hug(st,p,path){const C=corridors(st.L);if(!C.length)return path;const out=[];let a=p;
@@ -751,9 +758,12 @@ function cxWant(L,cfg){return !!L.chain||!!(cfg&&cfg.cxSquad&&!L.defense&&L.key!
 function cxAvail(X){return X.units.filter(o=>o.alive&&!o.cxCas)}
 function cxTag(st,X){return st.cxs.length>1?X.name+'：':''}
 function cxSetMode(st,m,why){if(st.cxMode===m)return;st.cxMode=m;st.cxModes.push(m);log(st,'リンク：'+({PARALLEL_MULTI:'並列（チェーン'+st.cxs.filter(x=>x.status==='ACTIVE').length+'本）',SERIAL_SINGLE:'直列1本',ROOT_DRIFT:'根元から剥離',RE_LINK_ADVANCE:'リープフロッグで前進'}[m])+(why?'（'+why+'）':''),'info')}
-function cxGo(o,p,look,sp,door){o.state='cx';o.cxDoor=door?door.slice():null;o.cxDest=p.slice();o.path=routeH(o._st,o.pos,p);o.cxLook=look?look.slice():null;o.cxSp=sp||1.6}
+function cxFree(st,p){const L=st.L;if(!p||(typeof global!=='undefined'&&global.OLDFREE))return p;const bad=q=>inObst(L,q,.35)||!wkAt(L,q)||!!L.wk&&!((L.halls||[]).some(h=>inRect(h,q,-.3))||Object.values(L.rooms).some(R=>inRect(R.r,q,R.open?-.3:.08)));if(!bad(p))return p;const r0=roomOf(L,p),ob=inObst(L,p,.35);for(const r of[.4,.7,1,1.4,2,3,4])for(let k=0;k<16;k++){const a=k/16*6.283,q=[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];if(!inObst(L,q,.45)&&wkAt(L,q)&&(!ob||roomOf(L,q)===r0))return q}return p}
+function cxGo(o,p,look,sp,door){p=cxFree(o._st,p);o.state='cx';o.cxDoor=door?door.slice():null;o.cxDest=p.slice();o.path=routeH(o._st,o.pos,p);o.cxLook=look?look.slice():null;o.cxSp=sp||1.6}
 function cxSafe(st,d,side,extra){if(!extra)return safeSpot(st,d,side);const L=st.L,idx=L.byRoom[d.to]||[],lat=stackLat(st,d)+extra,fr=L.rooms[d.from];let best=null,bc=1e9;
-  for(let a=-.32;a>=-1.4;a-=.155)for(const b of[lat,lat+.2,lat+.4]){const p=F(d,a,side*b);if(roomOf(L,p)===d.to)continue;if(fr&&!inRect(fr.r,p,.25))continue;let c=0;for(const i of idx){const q=L.cells[i].p;if(los(L.wg,q,p))c++}const sc=c*10+len(sub(p,F(d,-.32,side*lat)));if(sc<bc){bc=sc;best=p}}return best||F(d,-.5,side*lat)}
+  for(let a=-.32;a>=-1.4;a-=.155)for(const b of[lat,lat+.2,lat+.4]){const p=F(d,a,side*b);if(roomOf(L,p)===d.to)continue;if(fr&&!inRect(fr.r,p,.25))continue;let c=0;for(const i of idx){const q=L.cells[i].p;if(los(L.wg,q,p))c++}const sc=c*10+len(sub(p,F(d,-.32,side*lat)));if(sc<bc){bc=sc;best=p}}
+  if(!best&&fr&&!(typeof global!=='undefined'&&global.OLDSAFE)){const t=F(d,-.5,side*lat);for(let a=-.4;a>=-3;a-=.3)for(const b of[lat,lat*.7,lat*.4,0,-lat*.4]){const p=F(d,a,side*b);if(!inRect(fr.r,p,.3)||inObst(L,p,.4))continue;let c=0;for(const i of idx){const q=L.cells[i].p;if(los(L.wg,q,p))c++}const sc=c*10+len(sub(p,t));if(sc<bc){bc=sc;best=p}}}
+  return best||F(d,-.5,side*lat)}
 function cxRoomIdx(X){let n=0;for(let i=0;i<X.ti;i++)if(X.tasks[i].type==='room')n++;return n}
 function cxPost(st,X,role,D){if(!X.contactPt&&!st.L.chain&&!(typeof global!=='undefined'&&global.NOFWD)&&(role==='retreat_guard'||role==='corridor_hold'))return{p:cxSafe(st,D,role==='retreat_guard'?-1:1,role==='retreat_guard'?1.6:1.3),look:F(D,-.6,role==='retreat_guard'?-6:6)};const P=st.L.chain&&st.L.chain.posts?(st.L.chain.posts[cxRoomIdx(X)]||{}):{};
   if(!P.corridor&&X.secPosts&&X.secPosts.length&&!(typeof global!=='undefined'&&global.NOSECP)){const c=X.secPosts.map(q=>({q,d:pathLen(st,q.p,D.c)})).filter(z=>z.d<((typeof global!=='undefined'&&global.OLDRG)?35:18)).sort((a,b)=>a.d-b.d);const rg=X.chain&&X.chain.nodes.some(n=>n.role==='retreat_guard'&&n.state!=='VACATED_DRIFTED');if(typeof global!=='undefined'&&global.OLDSEC){const c2=c.filter(z=>z.d<18);if(c2[0]){if(role==='corridor_hold')return{p:c2[0].q.p,look:c2[0].q.look};if(role==='retreat_guard'&&c2[1])return{p:c2[1].q.p,look:c2[1].q.look}}}else if(role==='retreat_guard'&&c[0])return{p:c[0].q.p,look:c[0].q.look};if(role==='corridor_hold'&&!(typeof global!=='undefined'&&global.OLDSEC)){const z=rg?c[1]:c[0];if(z&&z.d<18)return{p:z.q.p,look:z.q.look}}}
@@ -809,7 +819,7 @@ function cxAxis(st,p){if((typeof global!=='undefined'&&global.NOAXIS)||!st.L.rei
 // 警戒方向へ撃てて、脇か斜め前にバリケードや戸口の枠がある場所（4m以内）を探す
 function cxCover(st,p,look){if((typeof global!=='undefined'&&global.NOCOVER))return p;const L=st.L,dir=norm(sub(look,p));const near=q=>L.obst.some(([x0,y0,x1,y1])=>{const cx=Math.max(x0,Math.min(q[0],x1)),cy=Math.max(y0,Math.min(q[1],y1));return Math.hypot(q[0]-cx,q[1]-cy)<.9});
   let best=null;for(const r of[0,.6,1.2,2,3,4])for(let k=0;k<(r?12:1);k++){const a=k/12*6.283,q=[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];if(inObst(L,q,.45))continue;const lp=add(q,mul(dir,8));if(!los(st.ws,q,lp))continue;if(r&&!los(st.ws,p,q))continue;if(near(q)){best=q;break}}
-  return best||p}
+  return best||cxFree(st,p)}
 function norm(v){const L=len(v)||1;return[v[0]/L,v[1]/L]}
 // 8人のバディ組で負傷者が出たら、本隊の予備（いなければ根元の通路役）と入れ替える。負傷者は本隊へ下がって手当てを受け、後方に回る
 function cxBuddySwap(st,X){const A=X.buddyOf;if(!A||!['ACTIVE','DONE'].includes(A.status))return;
@@ -1678,7 +1688,7 @@ const FIELD={key:'sq32',name:'32人',sub:'野原と塹壕',W:60,H:38,tmax:300,bi
   T3:{name:'塹壕3',r:[21.4,10,36,11.4],kind:'trench'},T4:{name:'塹壕4',r:[36,10,37.4,19],kind:'trench'},T5:{name:'塹壕5',r:[37.4,17.6,52,19],kind:'trench'},
   RH1:{name:'廃屋1',r:[48,24,54,29]},RH2:{name:'廃屋2',r:[54,24,59,29]},
   F1:{name:'野原',r:[0,19,60,35],open:true,kind:'field'}},
- halls:[[0,35,60,38]],
+ halls:[[0,35,60,38],[11.8,17.2,14.2,19.2]],
  extra:[],
  doors:{E1:{c:[13,17.4],n:[0,-1],to:'T1',from:'F1',gap:.7,leaf:false},T16:{c:[6.7,16],n:[0,-1],to:'T6',from:'T1',gap:.7,leaf:false},CPd:{c:[6.7,6],n:[0,-1],to:'CP',from:'T6'},
   T12:{c:[20,16.7],n:[1,0],to:'T2',from:'T1',gap:.7,leaf:false},E3:{c:[36.7,19],n:[0,-1],to:'T4',from:'F1',gap:.7,leaf:false},T43:{c:[36,10.7],n:[-1,0],to:'T3',from:'T4',gap:.7,leaf:false},
