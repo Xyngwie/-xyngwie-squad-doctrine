@@ -1,16 +1,59 @@
 {
-  "comment": "毎日の微調整で回すステージ。train は学ぶ回数、eval は今の値と候補を比べる場面の数（SCALE 倍）。",
-  "skill": ["vet", "vet"],
+  "comment": "毎日の微調整で回すステージ。2026-12-21 から直列チェーンの隊員で回す。eval は今の値と候補を比べる場面の数（SCALE 倍）。直列チェーンにはドアごとの選び方の学習がないので train は使わない（ペアの形の記録用に残す）。",
+  "skill": [
+    "vet",
+    "vet"
+  ],
   "stages": [
-    { "key": "house", "train": 300, "eval": 200 },
-    { "key": "row3",  "train": 300, "eval": 200 },
-    { "key": "tee",   "train": 300, "eval": 200 },
-    { "key": "side",  "train": 300, "eval": 200 },
-    { "key": "hall",  "train": 300, "eval": 200 },
-    { "key": "sq4",   "train": 200, "eval": 120 },
-    { "key": "sq8",   "train": 150, "eval": 80 },
-    { "key": "sq16",  "train": 100, "eval": 50 },
-    { "key": "sq32",  "train": 60,  "eval": 30 },
-    { "key": "sqbhd", "train": 10,  "eval": 6 }
+    {
+      "key": "house",
+      "train": 300,
+      "eval": 300
+    },
+    {
+      "key": "row3",
+      "train": 300,
+      "eval": 300
+    },
+    {
+      "key": "tee",
+      "train": 300,
+      "eval": 300
+    },
+    {
+      "key": "side",
+      "train": 300,
+      "eval": 300
+    },
+    {
+      "key": "hall",
+      "train": 300,
+      "eval": 300
+    },
+    {
+      "key": "sq4",
+      "train": 200,
+      "eval": 200
+    },
+    {
+      "key": "sq8",
+      "train": 150,
+      "eval": 120
+    },
+    {
+      "key": "sq16",
+      "train": 100,
+      "eval": 40
+    },
+    {
+      "key": "sq32",
+      "train": 60,
+      "eval": 20
+    },
+    {
+      "key": "sqbhd",
+      "train": 10,
+      "eval": 6
+    }
   ]
 }
