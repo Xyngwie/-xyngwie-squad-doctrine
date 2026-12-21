@@ -216,7 +216,7 @@ function renderHist(){$('hist').innerHTML=hist.map(h=>`<tr><td>${h.n}</td><td>${
 const X=p=>p[0]*S,Y=p=>p[1]*S;
 const OPC=['#5aa9ff','#ffd34d'];
 // 直列チェーンではαβの区別をなくし、チェーンの役で色と名札を分ける
-const ROLE={retreat_guard:['退路','#8fa3ad'],corridor_hold:['通路','#4fc3c7'],doorway_watch:['戸口','#c78cff'],room_clear:['先端','#ffd34d'],forward_threat_watch:['見張り','#7ee787'],entry_member:['突入','#ff9e4d'],medic:['衛生','#f48fb1'],wounded:['負傷','#78909c']};
+const ROLE={retreat_guard:['退路','#8fa3ad'],corridor_hold:['通路','#4fc3c7'],door_watch:['戸口','#c78cff'],doorway_watch:['先端','#ffb74d'],room_clear:['突入','#ffd34d'],reserve:['予備','#b0bec5'],forward_threat_watch:['見張り','#7ee787'],entry_member:['突入','#ff9e4d'],medic:['衛生','#f48fb1'],wounded:['負傷','#78909c']};
 const opCol=o=>st&&st.cxOn&&!o.escort?((ROLE[o.cxRole]||['','#b0bec5'])[1]):OPC[o.i%2];
 function renderLegend(){const ch=st&&st.cxOn;$('legOps').innerHTML=ch?Object.values(ROLE).map(r=>'<span><i style="background:'+r[1]+'"></i>'+r[0]+'</span>').join(' '):'<span><i style="background:#5aa9ff"></i>α</span> <span><i style="background:#ffd34d"></i>β</span>';$('whoA').textContent=ch?'全員':'α';$('whoB').hidden=!!ch}
 function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
