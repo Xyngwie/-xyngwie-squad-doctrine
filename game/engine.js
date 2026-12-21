@@ -214,7 +214,7 @@ function cxLink(st,X,tpl,why){const T=CX_T[tpl],U=cxAvail(X);if(!U.length)return
   X.chain={template:tpl,status:'ACTIVE',nodes};X.task5=null;X.relinkNeed=0;
   {const rp=X.contactPt||X.lastSafe||X.start;pool.forEach((u,i)=>{u.cxRole='reserve';u.cxOrder=9;const q=add(rp,[((i%2)?1:-1)*1.1,(i>>1)*1.1-.5]);cxGo(u,inObst(st.L,q,.4)?rp:q,cxOut(st,q,D?D.c:q,X.model),1.6)})}
   for(const n of nodes){if(!n.unit)continue;const u=n.unit;u.cxDelay=0;u.cxEnt=null;u.cxPeri=false;if(n.role==='medic'){cxGo(u,X.medicFor.pos,X.medicFor.pos,1.8);continue}if(!D){cxGo(u,u.pos,X.medicFor?X.medicFor.pos:u.pos,1.5);continue}const P=cxPost(st,X,n.role,D),dr=n.role==='room_clear'||n.role==='doorway_watch';if(n.role==='retreat_guard'&&X.contactPt&&!st.L.chain)P.look=cxAxis(st,P.p)||cxOut(st,P.p,P.look,X.model);cxGo(u,P.p,P.look,dr?1.6:1.5,dr?D.c:null);if(dr&&!(typeof global!=='undefined'&&global.NOSTAG)&&nodes.some(m=>m.role==='corridor_hold'&&m.unit)&&pathLen(st,u.pos,P.p)>5)u.cxPause=st.t+99}
-  X.phase=tpl==='clear_room_4'?'stack':'medic';X.pt=st.t;
+  X.phase=tpl==='clear_room_4'?'stack':'medic';X.pt=st.t;if(X.phase==='medic')X.mStart=st.t;
   log(st,cxTag(st,X)+'チェーン：'+nodes.filter(n=>n.unit).map(n=>n.order+'.'+n.label+'='+n.unit.name).join(' → ')+(why?'（'+why+'）':''),'info')}
 function cxNode(X,role){const c=X.chain;return c&&c.nodes.find(n=>n.role===role&&n.unit&&n.unit.alive)}
 function cxArrived(o){return o.alive&&(!o.path||!o.path.length)}
@@ -262,7 +262,7 @@ function cxStepChain(st,X){for(const u of X.units)if(u.cxIn&&(!u.path.length||!u
   if(X.phase==='bound'){const ok=U.every((u,i)=>!u.path.length||len(sub(u.pos,u.cxDest))<1.5);if(!ok&&st.t-X.btT<45)return;X.bounded=X.bounded||{};X.bounded[tk.region]=1;st.cleared=st.cleared||{};st.cleared[tk.region]=true;X.lastSafe=tk.pts[tk.pts.length-1];X.ti++;cxNext(st,X);return}
   if(X.phase==='hold'||X.phase==='held')return;
   if(X.relinkNeed&&X.phase==='stack'){X.relinkNeed=0;cxNext(st,X,'人が減ったので組み直す');return}
-  if(X.phase==='medic'){const mn=cxNode(X,'medic'),m=mn&&mn.unit,c=X.medicFor;if(!m||!c){X.medicQ.shift();X.medicFor=null;cxNext(st,X,'手当てを打ち切る');return}
+  if(X.phase==='medic'){const mn=cxNode(X,'medic'),m=mn&&mn.unit,c=X.medicFor;if(c&&(c.treated||st.t-(X.mStart||st.t)>20&&!(typeof global!=='undefined'&&global.NOMTO))){X.medicQ=X.medicQ.filter(o=>o!==c);X.medicFor=null;X.mt=null;cxNext(st,X,c.treated?'手当てが済んでいた':'手当てに届かないので先へ進む（近くの隊員に任せる）');return}if(!m||!c){X.medicQ.shift();X.medicFor=null;cxNext(st,X,'手当てを打ち切る');return}
     if(len(sub(m.pos,c.pos))<1.2){m.path=[];m.cxLook=c.pos;X.mt=X.mt||st.t;if(st.t-X.mt>6){c.treated=true;X.medicQ.shift();X.medicFor=null;X.mt=null;cxRearSwap(st,X,c);log(st,cxTag(st,X)+m.name+'が'+c.name+'の手当てを終えた（その場で待機）','good');cxNext(st,X,'手当てが済んだので次の作業へ')}}
     else if(!m.path.length)cxGo(m,c.pos,c.pos,1.8);return}
   if(X.phase==='stack'){const cl=cxNode(X,'room_clear');if(!cl){cxNext(st,X);return}
@@ -348,7 +348,7 @@ function cxCare(st){if((typeof global!=='undefined'&&global.NOCARE)||st.cxs.leng
       for(const Y of st.cxs){if(Y.status==='ACTIVE'&&Y!==X)continue;for(const v of cxAvail(Y)){if(v.cxBusy||v.cxWatch&&cxAvail(Y).length<2||v.hp<2||v.path.length&&Y.status==='DONE')continue;const d=pathLen(st,v.pos,c.pos);if(d<45&&(!best||d<best.d))best={v,d}}}
       if(!best)continue;const v=best.v;v.cxBusy=true;v.cxPeri=false;st.cxCare.push({m:v,c,post:v.pos.slice(),look:v.cxLook||c.pos});cxGo(v,c.pos,c.pos,1.9);log(st,v.name+'が'+c.name+'の手当てに向かう（'+Math.round(best.d)+'m）','info')}}}
 function cxSteal(st){if(typeof global!=='undefined'&&global.NOIDLE)return;if(st.t<(st.cxStealT||0))return;st.cxStealT=st.t+1;const cl=st.cleared||{};
-  for(const Y of st.cxs){if(Y.status!=='DONE'||cxAvail(Y).length<3||!Y.tasks.some(t=>t.type==='room'))continue;let best=null;
+  for(const Y of st.cxs){if(Y.status!=='DONE'||cxAvail(Y).length<(Y.buddyOf?2:3)||!Y.tasks.some(t=>t.type==='room'))continue;let best=null;
     for(const X of st.cxs){if(X===Y||X.status!=='ACTIVE')continue;for(let i=X.ti+1;i<X.tasks.length;i++){const t=X.tasks[i];if(t.type!=='room'||t.after&&!cl[t.after])continue;const D=st.L.doors[t.door];if(cl[D.to]||!cl[D.from])continue;const d=pathLen(st,cxAvail(Y)[0].pos,D.c);if(!best||d<best.d)best={X,i,t,d}}}
     if(!best)continue;best.X.tasks.splice(best.i,1);const hold=Y.tasks.filter(t=>t.type==='hold').slice(-1);Y.tasks=Y.tasks.slice(0,Y.ti).concat([best.t],hold.map(h=>Object.assign({},h)));Y.status='ACTIVE';Y.phase='stack';st.flags.reassign=(st.flags.reassign||0)+1;
     log(st,Y.name+'は持ち場から出て、'+best.X.name+'の残りの'+st.L.rooms[st.L.doors[best.t.door].to].name+'を引き受ける','info');cxNext(st,Y,'手が空いたので引き受けた')}}
@@ -368,8 +368,12 @@ function cxInit(st){const L=st.L;st.cxOn=true;st.cxs=[];st.cxModes=[];st.cxMode=
       const hs=tasks.filter(t=>t.type==='hold');const body=tasks.filter(t=>t.type!=='hold');if(hs.length)body.push(hs[hs.length-1]);
       const units=small?[].concat(...grp.map(t=>t.ops)):[...A.ops,...(B?B.ops:[])],c0=units[0].pos,R=(L.rally||[]).reduce((b,r)=>!b||len(sub(r.p,c0))<len(sub(b.p,c0))?r:b,null);
       st.cxs.push({secPosts:[].concat(...hs.map(h=>h.posts)),name:'チェーン'+(st.cxs.length+1),units,tasks:body,ti:0,status:'ACTIVE',phase:'stack',medicQ:[],lastSafe:R?R.p:c0,start:R?R.p:c0})}
+    if(st.cxs.length===1&&st.cxs[0].units.length>=7&&!(typeof global!=='undefined'&&global.NOBUDDY)){const A=st.cxs[0],rooms=A.tasks.filter(t=>t.type==='room');if(rooms.length>=2){
+      const k=Math.ceil(rooms.length/2),bt=rooms.slice(k),U=A.units,two=U.slice(-2);A.units=U.slice(0,-2);A.tasks=A.tasks.filter(t=>!bt.includes(t));
+      st.cxs.push({name:'チェーン2',units:two,tasks:bt,ti:0,status:'ACTIVE',phase:'stack',medicQ:[],lastSafe:A.lastSafe.slice(),start:A.start.slice(),buddyOf:A});A.name='チェーン1';st.cxSmall=true;
+      log(st,'予備の'+two.map(u=>u.name).join('と')+'が、もう一組の突入・先端として'+bt.length+'部屋を並行して受け持つ（根元はチェーン1と共有）','info')}}
     st.goT=0}
-  if(!L.chain&&!(typeof global!=='undefined'&&global.NOMODEL))cxModels(st);
+  if(!L.chain&&!st.cxSmall&&!(typeof global!=='undefined'&&global.NOMODEL))cxModels(st);
   st.cxRooms=st.cxs.reduce((a,X)=>a+X.tasks.filter(t=>t.type==='room').length,0);
   for(const X of st.cxs)cxNext(st,X,'人数分そろった');cxSetMode(st,st.cxs.length>1?'PARALLEL_MULTI':'SERIAL_SINGLE','人数分そろった')}
 function cxTree(st){const out=[];if(!st.cxs)return out;
