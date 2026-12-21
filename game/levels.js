@@ -190,4 +190,32 @@ const DEFENSE=(()=>{const W=140,H=40,C=[28,20],teams=[],obst=[[24.6,19.3,31.4,20
     enemies:[{kind:'guard',door:'HUTd'},{kind:'cover',room:'HUT',area:[123,17,127,23]}]}})();
 const SQUADS=[makeBlock(4,31),makeBlock(8,59),FACTORY,FIELD,DEFENSE];
 LEVELS=LEVELS.concat(SQUADS);
+// 妨害・車両・火砲・航空機・船舶の入るステージ（hazards.js）。地形は4人・32人と同じ
+// 1回ごとに「状況カード」を1枚引く。カードは歩兵どうしの戦いに、敵・味方それぞれ0〜1つの支援を付けたもの。そこへ天候・地形の重ね（泥濘・有刺鉄線・通信障害・敵の煙幕）を0〜2枚足す
+// slots はステージが用意する道（戦車の回る道、装甲車の進む道、水路）
+const LAYERS={pool:['mud','wire','jam','smokeScreen'],k:[0,2]};
+const HZ4=Object.assign(makeBlock(4,31),{key:'hz4',name:'4人・状況カード',sub:'歩兵どうし／敵の迫撃砲／敵の攻撃機＋天候・地形の重ね',
+ hz:{roofed:[1],issue:{at:null},layers:LAYERS,cards:[
+  {id:'inf',name:'歩兵どうし',kits:[]},{id:'mortar',name:'敵の迫撃砲',kits:['mortar']},{id:'air',name:'敵の攻撃機',kits:['gunship']}]}});
+// 32人（野原60m）：近い距離で起きること
+const HZ32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hz32',name:'32人・状況カード',sub:'歩兵どうし／迫撃砲／装甲車／渡河など＋天候・地形の重ね',
+ hz:{layers:LAYERS,cards:[
+  {id:'inf',name:'歩兵どうし',kits:[]},
+  {id:'mortar',name:'敵の迫撃砲',kits:['mortar']},
+  {id:'apc',name:'味方の装甲車に随伴',kits:['apc']},
+  {id:'mortarApc',name:'敵の迫撃砲 対 味方の装甲車',kits:['mortar','apc']},
+  {id:'river',name:'水路を渡る（敵の哨戒艇）',kits:['boat']}],
+  slots:{road:[[27.5,36.6],[27.5,30],[27.5,25.5],[27.5,21.5]],water:[0,29.2,60,31.2],waterPath:[[3,29.8],[57,29.8]]}}});
+// 32人（東へ広げた野原）：戦車や攻撃機は遠くから見えて撃ってくる。戦車は150m以上東の開けた土地を回り、隊員は視線を切り、味方の航空支援で止める
+const HZ32W=(()=>{const L=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hz32w',name:'32人・広い野原',sub:'遠くの敵の戦車（味方は航空支援）／遠くから進入する攻撃機＋天候・地形の重ね',W:240});
+ L.rooms.F2={name:'東の開けた土地',r:[60,19,240,35],open:true,kind:'field'};
+ [[78,24,80,25],[96,30,98.5,31],[118,22,120,23.2],[140,28,142.5,29],[160,24,162,25.2],[212,30,214.5,31]].forEach(o=>L.obst.push(o));
+ L.hz={layers:LAYERS,cards:[
+  {id:'armor',name:'敵の戦車（遠く）対 味方の航空支援',kits:['tankFar','cas']},
+  {id:'air',name:'敵の攻撃機（遠くから進入）',kits:['gunshipFar']}],
+  slots:{farLoop:[[180,23],[205,23],[205,32],[180,32]]}};return L})();
+// 未来の兵器の例（高機動の装甲人型機）。毎晩の調整には入れず、ページと動作確認だけで使う
+const HZX32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hzx32',name:'32人・高機動の装甲人型機',sub:'未来の兵器の例：跳んで避け、間合いを取って撃つ機体',
+ hz:{fixed:['mech'],layers:LAYERS,cards:[{id:'mech',name:'高機動の装甲人型機',kits:[]},{id:'mechCas',name:'高機動の装甲人型機 対 味方の航空支援',kits:['cas']}],slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]]}}});
+LEVELS=LEVELS.concat([HZ4,HZ32,HZ32W,HZX32]);
 if(typeof module!=='undefined')module.exports=LEVELS;

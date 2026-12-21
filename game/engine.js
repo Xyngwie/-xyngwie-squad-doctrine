@@ -9,6 +9,8 @@ const turn=(c,g,m)=>{const d=wrap(g-c);return Math.abs(d)<=m?g:c+Math.sign(d)*m}
 const inCone=(f,v,h)=>Math.abs(wrap(ang(v)-f))<=h;
 const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 let rnd=Math.random;
+// 妨害・車両・火砲などの追加要素（hazards.js）。ステージに hz があるときだけ動く
+const HZ=typeof HZM!=='undefined'?HZM:(typeof require!=='undefined'?require('./hazards.js'):null);let HZST=null;
 const pick=a=>a[rnd()*a.length|0];
 const span=v=>Array.isArray(v)?v[0]+rnd()*(v[1]-v[0]):v;
 
@@ -77,6 +79,7 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
   st.teams.forEach(tm=>{if(cxWant(L,cfg))return;if(tm.role==='security')toPosts(st,tm);else nextItem(st,tm)});
   st.en=[];for(const E of L.enemies){if(E.p!=null&&rnd()>E.p)continue;st.en.push(mkEnemy(st,E))}
   st.en.forEach((e,i)=>Object.assign(e,{i,alive:true,alert:false,alertAt:1e9,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0}));
+  if(L.hz&&HZ)HZ.init(st,{los,grid,walkable,rnd:()=>rnd(),log,say,coach,conceal,DT});
   if(L.defense){for(const o of st.ops){o.ammo=L.ammo||280;o.nades=L.nades||2;o.ammo0=o.ammo}st.goT=0;st.box=L.box;st.nades=[];log(st,'墜落機の周りに展開。敵は途切れずに来る','info');return st}
   if(cxWant(L,cfg)){cxInit(st);log(st,st.cxs.length>1?st.ops.length+'人が4人1組のチェーン'+st.cxs.length+'本を組んで動き出す':'4人が1人1役のチェーンを組み、最初のドアへ向かう');return st}
   log(st,'隊員が廊下を進み、最初のドアへ向かう');return st}
@@ -733,7 +736,7 @@ function startEntry(st,o){const d=o.cxEntD||o.team.door,t=o.side,hook=o.cxEntry?
   o.cornerDone=0;o.sb=0;o.sp=2.7;say(st,o,o.lead?['入る！','行くぞ！','突入！']:(hook?['続く、フック','フックで入る']:['続く、クロス','反対へ抜ける']))}
 
 // ---------- 1コマ ----------
-function step(st){if(st.res)return;st.t+=DT;
+function step(st){if(st.res)return;st.t+=DT;HZST=st.hz?st:null;
   // 敵の援軍：決まった時刻に地図の端から現れ、近くの隊員へ詰めてくる
   st.rdone=st.rdone||{};(st.L.reinf||[]).forEach((R,ri)=>{if(st.rdone[ri]||st.t<R.at)return;st.rdone[ri]=1;for(let k=0;k<R.n;k++){const p=add(R.pos,[(k%2)*.9,Math.floor(k/2)*.9]);const e={kind:'patrol',label:'援軍',room:roomOf(st.L,p),pos:p,face:ang(sub(R.toward||[st.L.W/2,st.L.H/2],p)),loop:[p],flank:{door:null},flanking:true,huntAt:st.t+.5,reinf:true,path:[],i:st.en.length,alive:true,alert:true,alertAt:st.t,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0};st.en.push(e)}
     log(st,'敵の援軍が'+(R.from||'地図の端')+'から現れた','bad');coach(st,'敵の援軍だ。予備と見張りは後方と側面を見ろ')});
@@ -742,6 +745,7 @@ function step(st){if(st.res)return;st.t+=DT;
   st.oprev=st.oprev||{};st.dOpen=st.dOpen||[];for(const id in st.open)if(st.open[id]&&!st.oprev[id]){st.oprev[id]=1;const d=st.L.doors[id];if(d)st.dOpen.push({p:d.c,t:st.t})}if(st.dOpen.length&&st.t-st.dOpen[0].t>3)st.dOpen.shift();
   for(const o of st.ops)stepOp(st,o);
   for(const e of st.en)stepEn(st,e);
+  if(st.hz)HZ.step(st);
   markSeen(st);if(st.cxOn){cxStep(st);if(!st.res)cxEnd(st);return}for(const tm of st.teams){team(st,tm);casTeam(st,tm)}for(const t of st.teams)if((t.phase==='reserve'||t.phase==='torally')&&t.fatigue>0)t.fatigue=Math.max(0,t.fatigue-DT/20);chainFill(st);reorg(st);pairUp(st);fallBack(st);treeRepair(st);dispatchCas(st);if(!st.L.defense&&st.teams.length>1&&st.t>=(st.mtNext||0)){st.mtNext=st.t+1;const tips=st.teams.filter(t=>t.role!=='security'&&alv(t).length&&['move','stacked','go','inside','wait','waitClear','bound','waitRoot'].includes(t.phase));if(tips.length){st.mt=st.mt||{fs:0,n:0};st.mt.fs+=tips.reduce((a,t)=>a+fresh(t),0)/tips.length;st.mt.n++}}if(st.L.defense){waves(st);ammoAI(st);nadeAI(st);contract(st);sallyAI(st);radioAI(st);rescue(st);if(st.res)return;if(ready(st))signal(st)}
   st.fx=st.fx.filter(f=>st.t-f.t<.6);st.bubbles=st.bubbles.filter(b=>st.t-b.t<1.6);
   const enLeft=st.en.filter(e=>e.alive).length,opLeft=st.ops.filter(o=>o.alive).length;
@@ -763,14 +767,14 @@ function markSeen(st){st.ms=(st.ms||0)+1;if(st.ms%2)return;const C=st.L.cells,BR
   const rs=new Set([roomOf(st.L,o.pos),o.team.door&&o.team.door.to]);for(const r of rs){const idx=BR[r];if(!idx)continue;
   for(const i of idx){if(st.seen[i])continue;const c=C[i].p,v=sub(c,o.pos),L=len(v);if(L<13&&inCone(o.face,v,46*D2R)&&los(st.ws,o.pos,c))st.seen[i]=1}}}}
 
-function moveAlong(st,o,sp,coll){const q=o.path[0];if(!q)return true;const v=sub(q,o.pos),L=len(v),s=sp*DT;
+function moveAlong(st,o,sp,coll){if(st.hz){sp=HZ.mv(st,o,sp);if(!sp){o.speed=0;return false}}const q=o.path[0];if(!q)return true;const v=sub(q,o.pos),L=len(v),s=sp*DT;
   let np=L<=s?q.slice():add(o.pos,mul(v,s/L));
   // 体のぶつかり（戸口と室内）：味方に近づきすぎるなら止まる
   if(coll)for(const m of st.ops){if(m===o||!m.alive)continue;const dn=len(sub(np,m.pos));if(dn<.55&&dn<len(sub(o.pos,m.pos))){o.blk=(o.blk||0)+DT;st.bump=(st.bump||0)+DT;if(o.blk>.5&&o.state==='entry')advise(st,o,'jam');if(o.blk>.9){o.path.shift();if(o.looks)o.looks.shift();o.blk=0}o.speed=0;return false}}
   o.blk=0;o.speed=len(sub(np,o.pos))/DT;o.pos=np;if(L<=s){o.path.shift();if(o.looks)o.looks.shift();return!o.path.length}return false}
 
 // 体の幅（中心と左右0.22m）のどこかが見えれば見える
-function seeBody(ws,p,q){if(los(ws,p,q))return true;const v=sub(q,p),L=len(v)||1,n=[-v[1]/L*.22,v[0]/L*.22];return los(ws,p,add(q,n))||los(ws,p,sub(q,n))||los(ws,add(p,n),q)||los(ws,sub(p,n),q)}
+function seeBody(ws,p,q){if(HZST&&HZ.blocks(HZST,p,q))return false;if(los(ws,p,q))return true;const v=sub(q,p),L=len(v)||1,n=[-v[1]/L*.22,v[0]/L*.22];return los(ws,p,add(q,n))||los(ws,p,sub(q,n))||los(ws,add(p,n),q)||los(ws,sub(p,n),q)}
 const rangeF=d=>d<6?1:Math.max(.35,1-(d-6)/14);
 // 遮蔽物のそばで止まっている隊員は、遠くからは見つけにくく、当たりにくい
 // ピーク撃ち：撃ち合い中に遮蔽の脇にいる者は、体を隠す0.9秒と顔を出す0.6秒をくり返す。顔を出すたびに左右をずらすので相手は狙い直しが要る
@@ -806,7 +810,7 @@ function cornerPeek(st,o){if(typeof global!=='undefined'&&global.NOPEEK)return n
   o.peekKey=key;if(ahead||rnd()>(o.S.peekQ==null?.8:o.S.peekQ)){o.peekEnd=0;return null}
   const u=mul(sub(nx,c),1/len(sub(nx,c)));o.peekLook=add(c,mul(u,4));o.peekEnd=st.t+(o.S.peekT||.5)+.35;st.flags.peek=(st.flags.peek||0)+1;
   if(!st.flags.peekSay||st.t-st.flags.peekSay>8){st.flags.peekSay=st.t;say(st,o,['角、確認','角の先、見る','クリア、曲がる'])}return o.peekLook}
-function stepOp(st,o){if(!o.alive)return;const S=o.S,stunned=st.t<(o.stun||0),tm=o.team,d=tm.door;let want=null,sp=0;
+function stepOp(st,o){if(!o.alive)return;if(st.hz&&HZ.reflex(st,o))return;const S=o.S,stunned=st.t<(o.stun||0),tm=o.team,d=tm.door;let want=null,sp=0;
   if(stunned)o.tgt=null;
   if(!stunned&&o.tgt&&(!o.tgt.alive||!seeBody(st.ws,o.pos,o.tgt.pos)))o.tgt=null;
   // 撃たれたら：撃ってきた方を向き、伏せて、銃口の光を頼りに遠くの敵も探し、相方に知らせる
@@ -955,7 +959,7 @@ function stepEn(st,e){if(!e.alive)return;if(!e.alert&&st.t>=e.alertAt){e.alert=t
       const p=(o.speed>.4?.35:.5)*rangeF(len(sub(o.pos,e.pos)))*(conceal(st,o)?.6:1)*(o.proneT>st.t?.5:1)*(st.L.defense?(st.rescueOn?1:Math.min(1.8,1+st.t/(st.L.waves.accT||500))):1);if(rnd()<p){o.hp--;o.hitBy=e;o.hitT=st.t;if(o.hp<=0){o.alive=false;o.tgt=null;log(st,e.label+'の射撃で'+o.name+'が倒れた','bad');{const back=Math.abs(wrap(ang(sub(e.pos,o.pos))-o.face))>Math.PI/2,k=e.flanking?'dieFlank':back?'dieBack':['ready','waitbang','stack'].includes(o.state)?'dieDoor':o.speed>.4?'dieMove':'dieDuel';ev(st,o,k);
       if(!st.firstDeath){st.firstDeath=1;coach(st,{dieFlank:o.name+'は回り込んだ敵に後ろから撃たれた。来た方向を誰が見ていたか考えろ',dieBack:o.name+'は背中側の隅から撃たれた。入ってすぐの隅を相方と分担しろ',dieDoor:o.name+'は戸口の前で待つ間に撃たれた。開いたドアの線に立つな',dieMove:o.name+'は動きながらの撃ち合いで負けた。止まって撃て',dieDuel:o.name+'は撃ち合いで先を取られた。閃光弾で先手を取れ'}[k])}}for(const m of o.team.ops)if(m!==o&&m.alive)say(st,m,[o.name+'がやられた！',o.name+'ダウン！'])}else{log(st,o.name+'が被弾（負傷、動きが鈍る）','bad');say(st,o,['被弾！まだやれる','当たった！','くそ、撃たれた']);if(o.speed>.4||o.tgt)advise(st,o,'hitmove')}}}
     return}
-  if(e.path.length){const q=e.path[0],v=sub(q,e.pos),L=len(v),sp=e.kind==='cover'?1.6:e.flanking?.95:e.alert?1.3:.7,s=sp*DT;
+  if(e.path.length){const q=e.path[0],v=sub(q,e.pos),L=len(v),sp=e.kind==='cover'?1.6:e.flanking?.95:e.alert?1.3:.7,s=sp*DT*(st.hz?HZ.spdEn(st,e):1);
     if(e.flanking&&e.path.length===e.openIdx&&!st.open[e.flank.door]){e.oT=(e.oT||0)+DT;e.face=turn(e.face,ang(sub(st.L.doors[e.flank.door].c,e.pos)),4*DT);e.moving=false;if(e.oT>.6){st.open[e.flank.door]=true;st.ws=walls(st);noise(st,e.pos,true);log(st,'巡回の敵が'+e.flank.door+'ドアから回り込んだ','bad')}return}
     if(L<=s){e.pos=q.slice();e.path.shift()}else{e.pos=add(e.pos,mul(v,s/L));e.face=turn(e.face,ang(v),5*DT)}e.moving=true}
   else{e.moving=false;if(e.flanking&&e.flank.look&&!e.lookSet){e.lookSet=1;e.apt=e.flank.look.slice();e.huntAt=st.t+3}
