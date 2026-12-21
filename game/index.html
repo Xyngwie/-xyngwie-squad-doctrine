@@ -88,9 +88,9 @@ th{font-size:12px;color:var(--mut)}
     <p class="hint" id="sizeHint" hidden>4人と8人は、廊下をはさんで部屋が並ぶ棟です（1組が通路を確保）。16人は工場地帯、32人は野原と塹壕です。開けた場所は交互前進で進み、確保できたら建物や塹壕に入ります。合図は受け持ちの区域ごとに出せます。担当を終えた組は集結地点で予備になり、負傷者や倒れた相棒が出た組は予備と交代します。16人と32人では、途中で敵の援軍が来ます。</p>
     <p class="hint">入り方（ボタンフック/クロス）と閃光弾は、ドアごとに先頭の隊員が状況を見て決めます。</p>
     <h2>状況（妨害・車両・火砲）</h2>
-    <div class="seg three" id="sHz"><button data-v="">なし</button><button data-v="mix">くじで混ぜる</button><button data-v="x">未来の兵器</button></div>
+    <div class="seg three" id="sHz"><button data-v="">なし</button><button data-v="mix">状況カード</button><button data-v="x">未来の兵器</button></div>
     <select id="hzOne" style="margin-top:6px;width:100%"></select>
-    <p class="hint" id="hzHint">4人と32人で使えます。煙幕・通信障害・泥濘・有刺鉄線・迫撃砲・攻撃機の掃射、32人ではさらに戦車・味方の装甲車・水路と哨戒艇・航空支援が、毎回2〜4種類くじで混ざります。下の欄で1種類だけに絞れます。「未来の兵器」は32人で、跳んで避ける高機動の装甲人型機が出ます。</p>
+    <p class="hint" id="hzHint">4人と32人で使えます。毎回「状況カード」を1枚引きます。カードは歩兵どうしの戦いに、敵・味方それぞれ0〜1つの支援（迫撃砲、装甲車、水路と哨戒艇、戦車と航空支援、攻撃機）を付けたものです。そこへ天候・地形（泥濘・有刺鉄線・通信障害・敵の煙幕）を0〜2枚重ねます。戦車と攻撃機のカードは東へ広げた野原（240m）で、遠くから撃ってきます。下の欄でカードを決められます。「未来の兵器」は32人で、跳んで避ける高機動の装甲人型機が出ます。</p>
     <h2>隊員</h2>
     <div class="who"><b style="color:#5aa9ff" id="whoA">α</b><div class="seg three" id="sA"><button data-v="rookie">新人</button><button data-v="vet">中堅</button><button data-v="ace">エース</button></div></div>
     <div class="who" id="whoB"><b style="color:#e0a800">β</b><div class="seg three" id="sB"><button data-v="rookie">新人</button><button data-v="vet">中堅</button><button data-v="ace">エース</button></div></div>
@@ -201,10 +201,16 @@ const CAT={
   spinal:{deliv:'direct',range:400,cd:12,aim:3,acc:.5,flight:1,arc:{c:0,half:8},area:'he',sel:'armor'},
   broadL:{deliv:'direct',range:250,cd:4,aim:1,acc:.35,flight:.8,arc:{c:-90,half:50},area:'he',sel:'near'},
   broadR:{deliv:'direct',range:250,cd:4,aim:1,acc:.35,flight:.8,arc:{c:90,half:50},area:'he',sel:'near'},
+  // 遠くから撃つ型（広い野原で使う）：射程と見える距離だけが違う
+  mgLong:{deliv:'direct',range:250,cd:.6,aim:.5,acc:.14,area:'mgBurst',sel:'near'},
+  cannonLong:{deliv:'direct',range:400,cd:8,aim:2,acc:.6,err:2,flight:.5,area:'he',sel:'armor'},
+  strafeFar:{deliv:'pass',warn:5,area:'strafe',sel:'cluster'},
   rockets:{deliv:'direct',range:55,cd:6,aim:.8,acc:.6,err:2.5,flight:.6,area:'rocketPod',sel:'cluster'}
  },
  unit:{
   tank:{name:'戦車',side:'en',move:'tracked',armor:3,hp:2,profile:{front:.55,side:1,rear:.6,top:.9},sight:{r:60,half:55,turret:1,rate:40},weapons:['mg','cannon'],act:{kind:'loop',pause:4}},
+  tankFar:{name:'戦車（遠くから）',side:'en',move:'tracked',armor:3,hp:2,profile:{front:.55,side:1,rear:.6,top:.9},sight:{r:400,half:55,turret:1,rate:40},weapons:['mgLong','cannonLong'],act:{kind:'loop',pause:8}},
+  gunshipFar:{name:'攻撃機（遠くから進入）',side:'en',move:'rotor',armor:1,hp:4,weapons:['strafeFar'],act:{kind:'pass',first:[20,40],every:[45,65],len:220}},
   apc:{name:'味方の装甲車',side:'op',move:'wheeled',armor:2,hp:2,profile:{front:.6,side:1,rear:.6,top:.8},sight:{r:45,half:180},weapons:['mg'],act:{kind:'escort',lead:7,near:10}},
   boat:{name:'哨戒艇',side:'en',move:'boat',armor:1,hp:6,profile:{front:.35,side:1,rear:.4,top:.7},sight:{r:50,half:180},weapons:['mg'],act:{kind:'loop',pause:2}},
   battery:{name:'迫撃砲（地図の外）',side:'en',move:'battery',armor:9,hp:1,weapons:['mortar'],act:{kind:'offmap',first:[12,30]}},
@@ -227,6 +233,8 @@ const CAT={
   apc:{name:'味方の装甲車',items:[{unit:'apc',slot:'road'}],needs:'road'},
   boat:{name:'水路と哨戒艇',items:[{zone:'water',slot:'water'},{unit:'boat',slot:'waterPath'}],needs:'water'},
   cas:{name:'味方の航空支援',items:[{unit:'cas'}]},
+  tankFar:{name:'敵の戦車（遠くから）',items:[{unit:'tankFar',slot:'farLoop'}],needs:'farLoop'},
+  gunshipFar:{name:'攻撃機（遠くから進入）',items:[{unit:'gunshipFar'}]},
   mech:{name:'高機動の装甲人型機',items:[{unit:'mech',slot:'armorLoop'}],needs:'armorLoop'}
  },
  // 隊員の持ち物（何人に1つ）
@@ -261,11 +269,15 @@ function init(st,helpers){H=helpers;const L=st.L,spec=L.hz;
   for(const w in iss){const I=iss[w];if(!I)continue;const W=ref('weapon',w);for(const o of st.ops){if(o.i%I.every===(I.every-1)){o.kit=o.kit||{};o.kit[w]=I.ammo!=null?I.ammo:W.ammo||1}}}
   // 混ぜる要素を選ぶ（固定のものと、毎回くじで選ぶもの）
   let kits=(spec.fixed||[]).slice();
+  // 状況カード：歩兵どうしの戦いに、各側0〜1つの支援を決めたカードを1枚引き、天候・地形の重ねを0〜2枚足す
+  if(spec.cards&&!st.cfg.hzKits){const cs=spec.cards,c=st.cfg.hzCard?cs.find(x=>x.id===st.cfg.hzCard)||cs[0]:cs[Math.floor(R()*cs.length)];hz.card=c.id;hz.cardName=c.name;hz.cardKits=c.kits.slice();kits=kits.concat(c.kits);
+    if(spec.layers&&st.cfg.hzLayers!==false){const bag=spec.layers.pool.slice(),n=ispan(spec.layers.k||[0,2]);for(let i=0;i<n&&bag.length;i++){const j=Math.floor(R()*bag.length);kits.push(bag[j]);bag.splice(j,1)}}}
   if(spec.mix){const pool=spec.mix.pool.filter(k=>{const K=CAT.kit[k.id||k];return K&&(!K.needs||(spec.slots||{})[K.needs])}),n=ispan(spec.mix.k||[2,3]);const bag=pool.slice();
     for(let i=0;i<n&&bag.length;i++){let tw=bag.reduce((s,k)=>s+(k.w||1),0),x=R()*tw,j=0;for(;j<bag.length-1;j++){x-=bag[j].w||1;if(x<=0)break}kits.push(bag[j].id||bag[j]);bag.splice(j,1)}}
   if(st.cfg.hzKits)kits=st.cfg.hzKits.slice();// 画面や試験で中身を指定するとき
   for(const id of kits){const K=CAT.kit[id];if(!K)continue;hz.kinds.push(id);for(const it of K.items)place(st,it)}
-  if(hz.kinds.length)H.log(st,'この回の状況：'+hz.kinds.map(k=>CAT.kit[k].name).join('・'),'info')}
+  const extra=hz.kinds.filter(k=>!(hz.cardKits||[]).includes(k)&&!(spec.fixed||[]).includes(k)).map(k=>CAT.kit[k].name);
+  if(hz.card||hz.kinds.length)H.log(st,'この回の状況：'+(hz.cardName?hz.cardName+(extra.length?'＋'+extra.join('・'):''):hz.kinds.map(k=>CAT.kit[k].name).join('・')),'info')}
 
 // 地形から置き場所を選ぶ
 function outdoorRects(st){const L=st.L,out=[];for(const id in L.rooms){const Rm=L.rooms[id];if(Rm.open)out.push(Rm.r)}(L.halls||[]).forEach((h,i)=>{if(!(L.hz.roofed||[]).includes(i))out.push(h)});return out}
@@ -355,7 +367,7 @@ function unitDmg(st,u,pen,from,who){let p=pen;if(from&&u.pos&&aspect(u,from,0).f
 // ---------- 撃つ（どの武器も同じ手順） ----------
 function fire(st,src,W,wk,tgt,from){const a=ref('area',W.area),hz=st.hz,tp=tgt.pos||tgt,d=len(sub(tp,from));
   const P={area:a,at:null,side:src.U?src.side:src.team?'op':'en',from:from.slice(),deliv:W.deliv,src,label:(src.name||'')+(src.U?'の'+({mg:'機銃',cannon:'主砲',at:'対戦車',rockets:'ロケット',rifle:'射撃'}[wk]||'攻撃'):'')};
-  if(src.ammo&&src.ammo[wk]!=null)src.ammo[wk]--;
+  if(src.ammo&&src.ammo[wk]!=null)src.ammo[wk]--;if(src.U)src._shotAt={p:tp.slice(),t:st.t};
   if(W.deliv==='direct'){let p=W.acc*(d>W.range*.6?1-(d-W.range*.6)/(W.range*.8):1);
     if(tgt.team){p*=(tgt.speed>.4?.7:1)*(tgt.proneT>st.t?.5:1)*(H.conceal(st,tgt)?.6:1)}
     else if(tgt.U){if(len(tgt.vel)>1)p*=.8;if(tgt._jumpT>st.t)p*=.25;p*=aspect(tgt,from,src.alt||0).expo}
@@ -460,8 +472,9 @@ function opRules(st){const hz=st.hz,DT=H.DT;if(NORULE()){for(const o of st.ops)o
       else{startReflex(st,o,'prone',null,P.t+.4,null,'prone');o.hz.P=P;if(tick(st,'proneSay',3))H.say(st,o,['伏せろ！','伏せ！'])}}}
   // 2. 曲射が続く場所：外にいる者は離れて散り、砲撃がやむまで戻らない
   hz.danger=hz.danger.filter(z=>st.t<z.until);
-  // 動いている者は止まらずに抜ける（速さは mv で上がる）。止まって見張っている者だけ、見られにくい所へ移って散る
-  for(const z of hz.danger){for(const o of st.ops){if(!o.alive||o.hz||!outdoor(st,o.pos)||o.path.length)continue;const d=len(sub(o.pos,z.c));if(d>z.r)continue;
+  // 動いている者は止まらずに抜ける（速さは mv で上がる）
+  // （止まって見張っている者を散らす対応は、隊の動きが遅れて砲撃を受ける回数が増え、かえって悪かったので切ってある。DISP で戻せる）
+  if(typeof global!=='undefined'&&global.DISP)for(const z of hz.danger){for(const o of st.ops){if(!o.alive||o.hz||!outdoor(st,o.pos)||o.path.length)continue;const d=len(sub(o.pos,z.c));if(d>z.r)continue;
     const to=escape(st,o,z.c,Math.min(10,z.r-d+2+o.hzP.d),null,true);if(to){startReflex(st,o,'disperse',to,z.until,z.c,'disperse');if(tick(st,'dispSay',5))H.say(st,o,['間隔を開けろ、一か所に固まるな','散開！'])}}}
   // 3. 抜けない装甲に見られたら視線を切る（抜ける武器を持つ者は、横か後ろから狙う）
   for(const u of hz.units){if(!u.alive||u.side!=='en'||!u.pos||u.U.armor<2)continue;
@@ -470,22 +483,27 @@ function opRules(st){const hz=st.hz,DT=H.DT;if(NORULE()){for(const o of st.ops)o
       // 抜ける武器を持つ者は、自分から見えていれば（相手に見られていなくても）狙う
       if(at&&d<CAT.weapon.at.range&&!(o.hz&&o.hz.mode!=='ret')&&sees(st,o.pos,u.pos)){atEngage(st,o,u,d);continue}
       if(d>(u.U.sight?u.U.sight.r:60))continue;if(!unitSees(st,u,o.pos))continue;
+      // 近い（40m以内）か、自分やすぐそばが狙われ撃たれているときだけ隠れる。遠くで見えているだけなら足を止めない
+      const aimed=u._aimAt===o||u._shotAt&&st.t-u._shotAt.t<3&&len(sub(u._shotAt.p,o.pos))<8;if(d>40&&!aimed)continue;
       if(o.hz&&o.hz.mode!=='ret'||st.t<(o._hideCd||0))continue;if(cover(st,o.pos)==='roof'&&!H.los(st.ws,u.pos,o.pos))continue;
       const to=escape(st,o,u.pos,6,p=>!unitSees(st,u,p));
       // 隠れたまま動けなくならないよう、隠れたあとは8秒は次へ進む（次の遮蔽まで走る）
       if(to){startReflex(st,o,'hide',to,st.t+10,u.pos,'hide');o._hideCd=st.t+18;if(tick(st,'hideSay'+u.i,6))H.say(st,o,[u.name+'だ、視線を切れ！','装甲、隠れろ！'])}
-      else if(throwSmoke(st,o,u.pos)){}else{startReflex(st,o,'prone',null,st.t+2,null,'prone')}}}
+      else if(throwSmoke(st,o,u.pos)){o._hideCd=st.t+8}else{startReflex(st,o,'prone',null,st.t+2,null,'prone');o._hideCd=st.t+10}}}
   // 対戦車の狙いを外れたら解く
   for(const o of st.ops)if(o._atAim&&(!o._atAim.alive||!o.alive||st.t-(o._atSeen||0)>.3)){o._atAim=null;o._atAimT=0}
   // 4. 直接撃たれて外にいるとき：持っていれば煙幕で視線を切る
   for(const o of st.ops){if(!o.alive||!o.shotAt||st.t-o.shotAt.t>.8||!outdoor(st,o.pos))continue;const d=len(sub(o.shotAt.p,o.pos));if(d<9)continue;throwSmoke(st,o,o.shotAt.p)}
+  // 4b. 観測されて曲射を受けている：観測している敵との間に煙幕を張って、砲撃の目を潰す
+  if(hz.danger.length&&Math.floor(st.t/.5)!==Math.floor((st.t-DT)/.5))for(const o of observed(st)){if(!hz.danger.some(z=>len(sub(o.pos,z.c))<z.r+12))continue;
+    let ob=null,bd=1e9;for(const e of st.en){if(!e.alive)continue;const d=len(sub(e.pos,o.pos));if(d<45&&d<bd&&d>8&&sees(st,e.pos,o.pos)){ob=e;bd=d}}if(ob&&throwSmoke(st,o,ob.pos))cnt(st,'smokeObs')}
   // 5. 柔らかい機体（小銃で抜ける）は撃つ
   if(Math.floor(st.t/.3)!==Math.floor((st.t-DT)/.3))for(const u of hz.units){if(!u.alive||u.side!=='en'||!u.pos||u.U.armor>1||u.alt>=60)continue;const high=u.alt>=10;
     for(const o of st.ops){if(!o.alive||o.tgt||o.hz&&o.hz.mode!=='ret')continue;const d=Math.hypot(len(sub(u.pos,o.pos)),u.alt);if(d>(high?60:40)||(high?!outdoor(st,o.pos):!sees(st,o.pos,u.pos)))continue;if(R()<o.S.hit*.12*(d>20?.6:1)*(high?.4:1)){unitDmg(st,u,1,o.pos,o.name+'の射撃')}if(!u.alive)break}}
   // 6. 呼べる支援を呼ぶ：重い装甲が見えたら、無線が通じる者が呼ぶ
   for(const c of hz.units){if(c.act.kind!=='call'||c.side!=='op'||c.req||c.run||c.act.left<=0||st.t<(c.act.retry||0))continue;
-    for(const u of hz.units){if(!u.alive||u.side!=='en'||!u.pos||u.U.armor<2)continue;const caller=st.ops.find(o=>o.alive&&!zonesAt(st,o.pos,a=>a.comms).length&&len(sub(o.pos,u.pos))<70&&sees(st,o.pos,u.pos));
-      if(!caller){if(st.ops.some(o=>o.alive&&len(sub(o.pos,u.pos))<70&&sees(st,o.pos,u.pos))&&tick(st,'casJam',15)){cnt(st,'casJammed');H.log(st,'通信障害で航空支援を呼べない','bad')}continue}
+    for(const u of hz.units){if(!u.alive||u.side!=='en'||!u.pos||u.U.armor<2)continue;const caller=st.ops.find(o=>o.alive&&!zonesAt(st,o.pos,a=>a.comms).length&&len(sub(o.pos,u.pos))<(c.act.spot||400)&&sees(st,o.pos,u.pos));/* 見えていれば遠くからでも呼べる（双眼鏡で見つけて座標を送る） */
+      if(!caller){if(st.ops.some(o=>o.alive&&len(sub(o.pos,u.pos))<(c.act.spot||400)&&sees(st,o.pos,u.pos))&&tick(st,'casJam',15)){cnt(st,'casJammed');H.log(st,'通信障害で航空支援を呼べない','bad')}continue}
       c.act.left--;c.req={tgt:u,t:st.t+c.act.delay};cnt(st,'casCall');H.say(st,caller,['航空支援を要請、'+u.name+'！','支援を呼んだ、離れておけ']);H.log(st,caller.name+'が'+u.name+'に航空支援を要請（'+c.act.delay+'秒後）','info');break}}}
 function throwSmoke(st,o,threat){const hz=st.hz,g=o.team.i+':'+Math.floor(o.i/2);if(!o.kit)return false;const has=st.ops.find(m=>m.alive&&m.kit&&m.kit.smokeNade>0&&len(sub(m.pos,o.pos))<4);if(!has)return false;if(st.t<(hz.grp[g]||0))return false;
   const v=sub(threat,o.pos),d=len(v);if(blocks(st,o.pos,threat))return false;
@@ -531,7 +549,7 @@ function draw(st,cx,S){const hz=st.hz,X=p=>p[0]*S,Y=p=>p[1]*S;cx.save();
   cx.restore()}
 
 // 結果のまとめ（調整と記録で使う）
-function summary(st){return{kinds:st.hz.kinds.slice(),c:Object.assign({},st.hz.c),units:st.hz.units.filter(u=>u.pos||u.act.kind==='offmap').map(u=>({name:u.name,side:u.side,alive:u.alive}))}}
+function summary(st){return{card:st.hz.card||null,kinds:st.hz.kinds.slice(),c:Object.assign({},st.hz.c),units:st.hz.units.filter(u=>u.pos||u.act.kind==='offmap').map(u=>({name:u.name,side:u.side,alive:u.alive}))}}
 return{CAT,init,step,mv,spdEn,blocks,reflex,draw,summary,kits:()=>Object.keys(CAT.kit)}
 })();
 if(typeof module!=='undefined')module.exports=HZM;
@@ -1710,17 +1728,34 @@ const DEFENSE=(()=>{const W=140,H=40,C=[28,20],teams=[],obst=[[24.6,19.3,31.4,20
     enemies:[{kind:'guard',door:'HUTd'},{kind:'cover',room:'HUT',area:[123,17,127,23]}]}})();
 const SQUADS=[makeBlock(4,31),makeBlock(8,59),FACTORY,FIELD,DEFENSE];
 LEVELS=LEVELS.concat(SQUADS);
-// 妨害・車両・火砲・航空機・船舶の入るステージ（hazards.js）。地形は4人・32人と同じで、毎回くじで2〜4種類の要素が混ざる
-// slots はステージが用意する道（戦車の回る道、装甲車の進む道、水路）。用意のない要素はくじから外れる
-const HZ4=Object.assign(makeBlock(4,31),{key:'hz4',name:'4人・妨害あり',sub:'煙幕・通信障害・泥濘・有刺鉄線・迫撃砲・掃射がくじで混ざる',
- hz:{roofed:[1],issue:{at:null},mix:{k:[2,3],pool:[{id:'mud'},{id:'wire'},{id:'jam'},{id:'smokeScreen'},{id:'mortar'},{id:'gunship'}]}}});
-const HZ32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hz32',name:'32人・妨害と車両あり',sub:'野原と塹壕に、車両・火砲・航空機・水路などがくじで混ざる',
- hz:{mix:{k:[2,4],pool:[{id:'mud'},{id:'wire'},{id:'jam'},{id:'smokeScreen'},{id:'mortar'},{id:'gunship'},{id:'tank',w:1.5},{id:'apc'},{id:'boat'},{id:'cas'}]},
-  slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]],road:[[27.5,36.6],[27.5,30],[27.5,25.5],[27.5,21.5]],water:[0,29.2,60,31.2],waterPath:[[3,29.8],[57,29.8]]}}});
+// 妨害・車両・火砲・航空機・船舶の入るステージ（hazards.js）。地形は4人・32人と同じ
+// 1回ごとに「状況カード」を1枚引く。カードは歩兵どうしの戦いに、敵・味方それぞれ0〜1つの支援を付けたもの。そこへ天候・地形の重ね（泥濘・有刺鉄線・通信障害・敵の煙幕）を0〜2枚足す
+// slots はステージが用意する道（戦車の回る道、装甲車の進む道、水路）
+const LAYERS={pool:['mud','wire','jam','smokeScreen'],k:[0,2]};
+const HZ4=Object.assign(makeBlock(4,31),{key:'hz4',name:'4人・状況カード',sub:'歩兵どうし／敵の迫撃砲／敵の攻撃機＋天候・地形の重ね',
+ hz:{roofed:[1],issue:{at:null},layers:LAYERS,cards:[
+  {id:'inf',name:'歩兵どうし',kits:[]},{id:'mortar',name:'敵の迫撃砲',kits:['mortar']},{id:'air',name:'敵の攻撃機',kits:['gunship']}]}});
+// 32人（野原60m）：近い距離で起きること
+const HZ32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hz32',name:'32人・状況カード',sub:'歩兵どうし／迫撃砲／装甲車／渡河など＋天候・地形の重ね',
+ hz:{layers:LAYERS,cards:[
+  {id:'inf',name:'歩兵どうし',kits:[]},
+  {id:'mortar',name:'敵の迫撃砲',kits:['mortar']},
+  {id:'apc',name:'味方の装甲車に随伴',kits:['apc']},
+  {id:'mortarApc',name:'敵の迫撃砲 対 味方の装甲車',kits:['mortar','apc']},
+  {id:'river',name:'水路を渡る（敵の哨戒艇）',kits:['boat']}],
+  slots:{road:[[27.5,36.6],[27.5,30],[27.5,25.5],[27.5,21.5]],water:[0,29.2,60,31.2],waterPath:[[3,29.8],[57,29.8]]}}});
+// 32人（東へ広げた野原）：戦車や攻撃機は遠くから見えて撃ってくる。戦車は150m以上東の開けた土地を回り、隊員は視線を切り、味方の航空支援で止める
+const HZ32W=(()=>{const L=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hz32w',name:'32人・広い野原',sub:'遠くの敵の戦車（味方は航空支援）／遠くから進入する攻撃機＋天候・地形の重ね',W:240});
+ L.rooms.F2={name:'東の開けた土地',r:[60,19,240,35],open:true,kind:'field'};
+ [[78,24,80,25],[96,30,98.5,31],[118,22,120,23.2],[140,28,142.5,29],[160,24,162,25.2],[212,30,214.5,31]].forEach(o=>L.obst.push(o));
+ L.hz={layers:LAYERS,cards:[
+  {id:'armor',name:'敵の戦車（遠く）対 味方の航空支援',kits:['tankFar','cas']},
+  {id:'air',name:'敵の攻撃機（遠くから進入）',kits:['gunshipFar']}],
+  slots:{farLoop:[[180,23],[205,23],[205,32],[180,32]]}};return L})();
 // 未来の兵器の例（高機動の装甲人型機）。毎晩の調整には入れず、ページと動作確認だけで使う
 const HZX32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hzx32',name:'32人・高機動の装甲人型機',sub:'未来の兵器の例：跳んで避け、間合いを取って撃つ機体',
- hz:{fixed:['mech'],mix:{k:[0,2],pool:[{id:'cas'},{id:'jam'},{id:'smokeScreen'}]},slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]]}}});
-LEVELS=LEVELS.concat([HZ4,HZ32,HZX32]);
+ hz:{fixed:['mech'],layers:LAYERS,cards:[{id:'mech',name:'高機動の装甲人型機',kits:[]},{id:'mechCas',name:'高機動の装甲人型機 対 味方の航空支援',kits:['cas']}],slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]]}}});
+LEVELS=LEVELS.concat([HZ4,HZ32,HZ32W,HZX32]);
 if(typeof module!=='undefined')module.exports=LEVELS;
 
 </script>
@@ -1732,7 +1767,7 @@ var SHARED_COACH=null;
 {
 const $=i=>document.getElementById(i);
 const cv=$('cv'),cx=cv.getContext('2d');
-let W=14,H=10,S=80;const lv=()=>LEVELS.find(l=>l.key===(cfg.size==='2'?cfg.stage:cfg.hz&&cfg.size==='32'?(cfg.hz==='x'?'hzx32':'hz32'):cfg.hz&&cfg.size==='4'?'hz4':'sq'+cfg.size))||LEVELS[0];
+let W=14,H=10,S=80;const lv=()=>LEVELS.find(l=>l.key===(cfg.size==='2'?cfg.stage:cfg.hz&&cfg.size==='32'?(cfg.hz==='x'?'hzx32':cfg.hzLv==='hz32w'?'hz32w':'hz32'):cfg.hz&&cfg.size==='4'?'hz4':'sq'+cfg.size))||LEVELS[0];
 const SK=CQB.SKILL;
 const sharedCopy=()=>JSON.parse(JSON.stringify(SHARED_EXP||{d:{},m:{},rounds:{}}));
 let cfg={exp:sharedCopy(),expBase:(SHARED_EXP||{}).updated||'',learn:true,growth:{0:{},1:{}},size:'2',stage:'house',entry:'hook',flash:true,skill:['vet','vet']},hist=[],speed=1,auto=true,round=0;
@@ -1823,8 +1858,15 @@ const ROLE={retreat_guard:['退路','#8fa3ad'],corridor_hold:['通路','#4fc3c7'
 const opCol=o=>st&&st.cxOn&&!o.escort?((ROLE[o.cxRole]||['','#b0bec5'])[1]):OPC[o.i%2];
 function renderLegend(){const ch=st&&st.cxOn;$('legOps').innerHTML=ch?Object.values(ROLE).map(r=>'<span><i style="background:'+r[1]+'"></i>'+r[0]+'</span>').join(' '):'<span><i style="background:#5aa9ff"></i>α</span> <span><i style="background:#ffd34d"></i>β</span>';$('whoA').textContent=ch?'全員':'α';$('whoB').hidden=!!ch}
 // 状況（妨害・車両）：hazards.js の型から選べる要素を並べる。最初に描くときに一度だけつなぐ
-let hzUIon=false;function hzUI(){if(hzUIon||!$('sHz'))return;hzUIon=true;{const fillHz=()=>{const L=lv(),pool=L.hz?((L.hz.mix?L.hz.mix.pool.map(k=>k.id||k):[]).concat(L.hz.fixed||[])):[];$('hzOne').innerHTML='<option value="">要素はくじで</option>'+pool.map(k=>'<option value="'+k+'"'+((cfg.hzKits||[])[0]===k?' selected':'')+'>'+HZM.CAT.kit[k].name+'だけ</option>').join('');$('hzOne').hidden=!L.hz};
-   bindSeg('sHz',()=>cfg.hz||'',v=>{cfg.hz=v;cfg.hzKits=null;setTimeout(fillHz,0)});$('hzOne').addEventListener('change',()=>{cfg.hzKits=$('hzOne').value?[$('hzOne').value]:null;newRound()});$('sSize').addEventListener('click',()=>setTimeout(fillHz,0));fillHz()}}
+let hzUIon=false;function hzUI(){if(hzUIon||!$('sHz'))return;hzUIon=true;
+  // 32人は「野原60m」と「広い野原」の2つのステージにカードが分かれる。カードを決めないときは回ごとにどちらかを引く
+  const lvs=()=>cfg.size==='32'?(cfg.hz==='x'?['hzx32']:['hz32','hz32w']):cfg.size==='4'?['hz4']:[];
+  const fillHz=()=>{const ks=cfg.hz?lvs():[],opts=[];for(const k of ks){const L=LEVELS.find(l=>l.key===k);for(const c of(L.hz.cards||[]))opts.push([k+':'+c.id,c.name])}
+    $('hzOne').innerHTML='<option value="">状況カードはくじで</option>'+opts.map(([v,n])=>'<option value="'+v+'"'+(cfg.hzCard&&(cfg.hzLv+':'+cfg.hzCard)===v?' selected':'')+'>'+n+'</option>').join('');$('hzOne').hidden=!opts.length};
+  const nr0=newRound;newRound=function(){if(cfg.hz&&!cfg.hzCard){const ks=lvs();if(ks.length){const w=ks.map(k=>(LEVELS.find(l=>l.key===k).hz.cards||[1]).length),t=w.reduce((a,b)=>a+b,0);let x=Math.random()*t,i=0;for(;i<ks.length-1;i++){x-=w[i];if(x<0)break}cfg.hzLv=ks[i]}}return nr0.apply(this,arguments)};
+  bindSeg('sHz',()=>cfg.hz||'',v=>{cfg.hz=v;cfg.hzCard=null;cfg.hzLv=lvs()[0]||null;setTimeout(fillHz,0)});
+  $('hzOne').addEventListener('change',()=>{const v=$('hzOne').value;if(v){const[k,c]=v.split(':');cfg.hzLv=k;cfg.hzCard=c}else cfg.hzCard=null;newRound()});
+  $('sSize').addEventListener('click',()=>{cfg.hzCard=null;cfg.hzLv=lvs()[0]||null;setTimeout(fillHz,0)});fillHz()}
 function draw(){hzUI();const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
   if(!st)return;const L=st.L;
   // 廊下と室内の床
