@@ -620,7 +620,7 @@ function wkOK(L,p,q){if(!L.wk)return true;const v=sub(q,p),d=len(v);if(d<.6)retu
 function route(st,p,q){const ws=st.L.wg,L0=st.L;if(los(ws,p,q)&&wkOK(L0,p,q))return[q];const m=.45,C=[];for(const[x0,y0,x1,y1]of st.L.obst)C.push([x0-m,y0-m],[x1+m,y0-m],[x1+m,y1+m],[x0-m,y1+m]);
   for(const d of Object.values(st.L.doors))C.push(F(d,-.7,0),d.c.slice(),F(d,.7,0));for(const nd of st.L.nodes||[])C.push(nd);
   if(!(typeof global!=='undefined'&&global.OLDROUTE)){if(!st.L._rc){const rc=[],k=.5;for(const R of Object.values(st.L.rooms)){if(R.open)continue;const[x0,y0,x1,y1]=R.r;rc.push([x0-k,y0-k],[x1+k,y0-k],[x1+k,y1+k],[x0-k,y1+k],[x0+k,y0+k],[x1-k,y0+k],[x1-k,y1-k],[x0+k,y1-k])}for(const d of Object.values(st.L.doors))rc.push(F(d,-1.2,0),F(d,1.2,0));st.L._rc=rc.filter(q=>q[0]>0&&q[1]>0&&q[0]<st.L.W&&q[1]<st.L.H&&!inObst(st.L,q,.3))}for(const q of st.L._rc)C.push(q)}
-  const C2=L0.wk?C.filter(c=>wkAt(L0,c)):C;C.length=0;C.push(...C2);const N=[p,...C,q],n=N.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),U=Array(n).fill(false);D[0]=0;
+  if(L0.wk){const C2=C.filter(c=>wkAt(L0,c));C.length=0;C.push(...C2)}const N=[p,...C,q],n=N.length,D=Array(n).fill(1e9),P=Array(n).fill(-1),U=Array(n).fill(false);D[0]=0;
   for(let it=0;it<n;it++){let u=-1;for(let i=0;i<n;i++)if(!U[i]&&(u<0||D[i]<D[u]))u=i;if(u<0||D[u]>=1e9)break;U[u]=true;for(let v=0;v<n;v++){if(U[v])continue;const w=len(sub(N[v],N[u]));if(D[u]+w<D[v]&&los(ws,N[u],N[v])&&wkOK(L0,N[u],N[v])){D[v]=D[u]+w;P[v]=u}}}
   if(P[n-1]<0){if(L0.wk&&!st._rtry&&!(typeof global!=='undefined'&&global.OLDROUTE)){st._rtry=1;try{for(const r of[.25,.5,.8,1.2])for(let k=0;k<12;k++){const a=k/12*6.283,s0=[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];if(!wkAt(L0,s0)||inObst(L0,s0,.35))continue;if(wkAt(L0,p)&&!inObst(L0,p,.3)&&!los(ws,p,s0))continue;const rr=route(st,s0,q);if(rr.length>1||los(ws,s0,q)&&wkOK(L0,s0,q))return[s0,...rr]}}finally{st._rtry=0}}return[q]}
   const out=[];for(let v=n-1;v>0;v=P[v])out.unshift(N[v]);return out}
@@ -964,7 +964,7 @@ function cxNN(A,U){if(typeof global!=='undefined'&&global.OLDNN)return U;const r
 function cxAnchor(X){return (typeof global!=='undefined'&&global.OLDANCHOR)?X.start:(X.contactPt||X.start)}
 function cxTree(st){const out=[];if(!st.cxs)return out;
   for(const X of st.cxs){const st0=cxAnchor(X);if(X.status==='COLLAPSED')continue;
-    if(X.phase==='task5'&&X.task5){const A=X.task5.anchor;for(const u of X.task5.units)if(u.alive)out.push({from:u.pos,to:A.alive?A.pos:st0,ok:A.alive,start:!A.alive});if(A.alive)out.push({from:A.pos,to:st0,ok:false,start:true,trunk:true});continue}
+    if(X.phase==='task5'&&X.task5){const A=X.task5.anchor;for(const u of X.task5.units)if(u.alive){const r=cxUp(st,u,A.alive?A:null,A.alive?A.pos:st0);out.push({from:u.pos,to:r.p,ok:r.re||A.alive,start:!A.alive&&!r.re,re:r.re})}if(A.alive){const r=cxUp(st,A,null,st0);out.push({from:A.pos,to:r.p,ok:!!r.re,start:!r.re,trunk:!r.re,re:r.re})}continue}
     const c=X.chain;if(!c||['bound','hold','held','waitAfter'].includes(X.phase)){const U=cxNN(st0,cxAvail(X));U.forEach((u,i)=>{const r=cxUp(st,u,i?U[i-1]:null,i?U[i-1].pos:st0);out.push({from:u.pos,to:r.p,ok:true,start:!i&&!r.re,trunk:!i&&!r.re,re:r.re})});continue}
     const ns=c.nodes.filter(n=>n.unit&&n.unit.alive).sort((a,b)=>a.order-b.order);ns.forEach((n,i)=>{const r=cxUp(st,n.unit,i?ns[i-1].unit:null,i?ns[i-1].unit.pos:st0);out.push({from:n.unit.pos,to:r.p,ok:r.re?true:i===0?true:cxArrived(ns[i-1].unit),start:i===0&&!r.re,trunk:n.order<=2&&!r.re,re:r.re})})}
   return out.concat(st.cxs.length>1?coEdges(st):[])}
@@ -1144,17 +1144,18 @@ function startPt(st,tm){if(geoOn(st)){const c=ctrOf(tm),r=c&&nearStart(st,c);if(
 function coPt(st){const R=(st.L.rally||[]);if(R.length<2)return null;const cx=R.reduce((a,r)=>a+r.p[0],0)/R.length,cy=R.reduce((a,r)=>a+r.p[1],0)/R.length;const W=st.L.W,H=st.L.H;const dy=cy>H/2?1:-1;return[cx,Math.max(.5,Math.min(H-.5,cy+dy*2.5))]}
 // タクティカルリンクの線：チェーンの根元（つなぎ先）から順番に、上の隊員と下の隊員
 function cxSegs(st){const out=[];for(const X of st.cxs||[]){if(X.status==='COLLAPSED')continue;const A=cxAnchor(X);
-  if(X.phase==='task5'&&X.task5){const T=X.task5.anchor;for(const u of X.task5.units)if(u.alive)out.push({X,up:T.alive?T:null,p:T.alive?T.pos:A,lo:u});if(T.alive)out.push({X,up:null,p:A,lo:T});continue}
+  if(X.phase==='task5'&&X.task5){const T=X.task5.anchor;for(const u of X.task5.units)if(u.alive){const r=cxUp(st,u,T.alive?T:null,T.alive?T.pos:A);out.push({X,up:r.up,p:r.p,lo:u,re:r.re})}if(T.alive){const r=cxUp(st,T,null,A);out.push({X,up:r.up,p:r.p,lo:T,re:r.re})}continue}
   const c=X.chain;if(!c||['bound','hold','held','waitAfter'].includes(X.phase)){const U=cxNN(A,cxAvail(X));U.forEach((u,i)=>{const r=cxUp(st,u,i?U[i-1]:null,i?U[i-1].pos:A);out.push({X,up:r.up,p:r.p,lo:u,re:r.re})});continue}
   const ns=c.nodes.filter(n=>n.unit&&n.unit.alive).sort((a,b)=>a.order-b.order);ns.forEach((n,i)=>{const r=cxUp(st,n.unit,i?ns[i-1].unit:null,i?ns[i-1].unit.pos:A);out.push({X,up:r.up,p:r.p,lo:n.unit,re:r.re})})}return out}
 // 離れていて、ほかのリンクと交差したリンクは切れる。切れたら、その下の隊員はすぐ近くの別のリンクの隊員につながり直す（神宮さんの決まり 12/21）。
 // 役と担当はそのまま（組み直しても近い者同士なので、たいてい同じ構成になる）。
 function cxUp(st,o,up,p){const v=o.linkUp;if(v&&v.alive&&!v.cxCas&&len(sub(v.pos,o.pos))<((typeof global!=='undefined'&&global.LMAX)||10)*1.3)return{up:v,p:v.pos,re:true};if(v)o.linkUp=null;return{up,p}}
 function cxLinkCut(st){if((typeof global!=='undefined'&&global.NOCUT)||st.cxs.length<2||st.goT==null||st.t<(st.cutT||0))return;st.cutT=st.t+.5;const LMAX=(typeof global!=='undefined'&&global.LMAX)||10;
-  const S=cxSegs(st),X2=(a,b,c,d)=>cr(c,d,a)*cr(c,d,b)<0&&cr(a,b,c)*cr(a,b,d)<0;
+  const S=cxSegs(st),X2=(a,b,c,d)=>cr(c,d,a)*cr(c,d,b)<0&&cr(a,b,c)*cr(a,b,d)<0;const par=new Map();for(const z of S)par.set(z.lo,z.up);
+  const cyc=(m,v)=>{let q=v,k=0;while(q&&k++<64){if(q===m)return true;q=par.get(q)}return false};
   for(const a of S){const la=len(sub(a.lo.pos,a.p));if(la<LMAX||a.re)continue;const hit=S.find(b=>b.X!==a.X&&X2(a.p,a.lo.pos,b.p,b.lo.pos));if(!hit)continue;
-    const m=a.lo;let best=null;for(const Y of st.cxs){if(Y===a.X||Y.status==='COLLAPSED')continue;for(const v of cxAvail(Y)){if(v===m)continue;const d=len(sub(v.pos,m.pos));if(d<LMAX&&d<la&&(!best||d<best.d))best={v,Y,d}}}
-    if(!best)continue;m.linkUp=best.v;st.flags.tcut=(st.flags.tcut||0)+1;if(st.t>=(m.cutLogT||0)){m.cutLogT=st.t+10;log(st,m.name+'のリンクが切れた（'+Math.round(la)+'m離れて、'+hit.X.name+'の線と交差）。'+m.name+'は近くの'+best.Y.name+'の'+best.v.name+'につながり直す','info')}}}
+    const m=a.lo;let best=null;for(const Y of st.cxs){if(Y===a.X||Y.status==='COLLAPSED')continue;for(const v of cxAvail(Y)){if(v===m||cyc(m,v))continue;const d=len(sub(v.pos,m.pos));if(d<LMAX&&d<la&&(!best||d<best.d))best={v,Y,d}}}
+    if(!best)continue;m.linkUp=best.v;par.set(m,best.v);st.flags.tcut=(st.flags.tcut||0)+1;if(st.t>=(m.cutLogT||0)){m.cutLogT=st.t+10;log(st,m.name+'のリンクが切れた（'+Math.round(la)+'m離れて、'+hit.X.name+'の線と交差）。'+m.name+'は近くの'+best.Y.name+'の'+best.v.name+'につながり直す','info')}}}
 function coEdges(st){const c=coPt(st);return c?(st.L.rally||[]).map(r=>({from:r.p,to:c,ok:true,start:true,trunk:true,co:true})):[]}
 // 所属リンク：スタート時の分隊（所属）で、その分隊のスタート地点へ引いた線。タクティカルリンクと見比べる用
 function affOf(st){const out=[];for(const t of st.teams){if(t.escort)continue;const c=ctrOf(t);if(!c)continue;const R=(st.L.rally||[]).find(r=>r.blk===t.blk)||(st.L.rally||[])[0];if(!R)continue;out.push({from:c,to:R.p})}return out.concat(coEdges(st))}
