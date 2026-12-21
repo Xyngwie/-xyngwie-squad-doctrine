@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>止まれない縦列の編隊戦（試作）</title>
+<meta name="claude:search" content="航空機どうし・船舶どうしが、誘導なしの直線兵器だけで戦う上から見た模擬戦の試作ページ。青と赤の編隊の動き方（縦一列のドクトリン、1機ずつの先読み、ばらばらに追う）を選んで、機首の円錐や舷側の扇形のキルゾーンが擦れ合う様子を早回しで見る。暗い地図の上に軌跡と弾道が描かれる。">
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#11161d;color:#dde3ea;font:14px/1.5 system-ui,sans-serif}
+.wrap{display:flex;flex-wrap:wrap;gap:12px;padding:12px}
+canvas{background:#18222e;border-radius:8px;max-width:100%;touch-action:none}
+.side{flex:1 1 280px;max-width:420px}
+h1{font-size:18px;margin:0 0 6px}
+h2{font-size:14px;margin:14px 0 6px;color:#9fb0c2}
+select,button{background:#223042;color:#dde3ea;border:1px solid #33465e;border-radius:6px;padding:5px 8px;font:inherit}
+button.on{background:#3b6ea5}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.hint{color:#93a1b1;font-size:12.5px}
+.log{font-size:12.5px;max-height:180px;overflow:auto;background:#151d27;border-radius:6px;padding:6px}
+.b{color:#6fb0ee}.r{color:#e47667}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div><canvas id="cv" width="760" height="760"></canvas></div>
+ <div class="side">
+  <h1>止まれない縦列の編隊戦（試作）</h1>
+  <p class="hint">誘導兵器なし、まっすぐ飛ぶ弾だけ。航空機は機首の細い円錐、船は左右の舷側の扇形がキルゾーンです（薄い色の扇）。白い輪が編隊の先頭、細い線は先頭の通った跡です。後ろの機はその跡をなぞります。</p>
+  <h2>場面</h2>
+  <div class="row"><select id="stage"></select><button id="go">始める</button><button id="pause">止める</button></div>
+  <div class="row">速さ <button data-sp="1">×1</button><button data-sp="4">×4</button><button data-sp="16" class="on">×16</button><button data-sp="64">×64</button></div>
+  <h2><span class="b">青（西）</span></h2>
+  <div class="row"><select id="mA"></select> 編隊の数 <select id="gA"></select></div>
+  <h2><span class="r">赤（東）</span></h2>
+  <div class="row"><select id="mB"></select> 編隊の数 <select id="gB"></select></div>
+  <p class="hint">「縦一列」はドクトリンで動く隊です。先頭が数手先まで「相手を自分のキルゾーンに入れる量」と「自分が相手のキルゾーンに入る量」を見積もって曲がり方を選びます。航空機は、一方的に狙われた機が列を離れて避け、2秒で列へ戻ります。「1機ずつ先読み」は全員が先頭と同じ見積もりで勝手に動く比べ役、「ばらばらに追う」は一番近い相手に機首（または舷側）を向けて追うだけの比べ役です。</p>
+  <h2>いまの戦い</h2>
+  <div id="stat" class="hint"></div>
+  <div id="log" class="log"></div>
+ </div>
+</div>
+<script>
+/*FLEET*/
+</script>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+const MODES=[['col','縦一列（ドクトリン）'],['solo','1機ずつ先読み'],['chase','ばらばらに追う']];
+for(const k in FLEET.STAGES)$('stage').insertAdjacentHTML('beforeend','<option value="'+k+'">'+FLEET.STAGES[k].name+'　'+FLEET.STAGES[k].sub+'</option>');
+for(const s of['A','B'])for(const[v,n]of MODES)$('m'+s).insertAdjacentHTML('beforeend','<option value="'+v+'">'+n+'</option>');
+function fillG(){const n=FLEET.STAGES[$('stage').value].n;for(const s of['A','B']){const el=$('g'+s),old=el.value;el.innerHTML='';for(let g=1;g<=n;g*=2)if(n%g===0)el.insertAdjacentHTML('beforeend','<option value="'+g+'">'+g+'</option>');if([...el.options].some(o=>o.value===old))el.value=old}}
+$('stage').onchange=()=>{fillG();start()};fillG();
+let st=null,sp=16,run=true,lk=0;
+function start(){const o={A:{mode:$('mA').value,groups:+$('gA').value},B:{mode:$('mB').value,groups:+$('gB').value}};st=FLEET.newBattle($('stage').value,o,FLEET.rng((Math.random()*1e9)|0));lk=0;$('log').innerHTML='';run=true;$('pause').textContent='止める'}
+$('go').onclick=start;for(const s of['mA','mB','gA','gB'])$(s).onchange=start;
+$('pause').onclick=()=>{run=!run;$('pause').textContent=run?'止める':'続ける'};
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sp=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
+function fit(){const w=Math.min(760,window.innerWidth-24);cv.width=w;cv.height=w}window.onresize=fit;fit();
+const ASP={front:'正面',side:'横',rear:'後ろ'};
+function frame(){if(st&&run&&!st.res){const per=st.S.dt<.2?sp*0.6:sp*0.12;let n=Math.max(1,Math.round(per));for(let i=0;i<n&&!st.res;i++)FLEET.step(st)}
+  if(st){FLEET.draw(st,cx,cv.width,cv.height);
+    while(lk<st.log.length){const e=st.log[lk++],w=st.units[e.who],b=st.units[e.by];$('log').insertAdjacentHTML('afterbegin','<div>'+e.t.toFixed(0)+'秒 <span class="'+(b.side==='A'?'b':'r')+'">'+(b.side==='A'?'青':'赤')+(b.id%st.S.n+1)+(e.lead?'（先頭）':'')+'</span> が <span class="'+(w.side==='A'?'b':'r')+'">'+(w.side==='A'?'青':'赤')+(w.id%st.S.n+1)+'</span> を'+ASP[e.asp]+'から撃墜</div>')}
+    const c=st.c,h=(c.front+c.side+c.rear)||1;
+    $('stat').innerHTML=(st.res?'<b>終わり：'+(st.res.win==='A'?'青の勝ち':st.res.win==='B'?'赤の勝ち':'引き分け')+'</b>（'+st.res.t.toFixed(0)+'秒）<br>':'')+'命中の向き：正面 '+(c.front/h*100|0)+'%・横 '+(c.side/h*100|0)+'%・後ろ '+(c.rear/h*100|0)+'%<br>射線に味方がいて撃たなかった回数 '+c.held+(c.brkT?'<br>列を離れて避けていた時間（全機の合計） '+c.brkT.toFixed(0)+'秒':'')}
+  requestAnimationFrame(frame)}
+start();frame();
+</script>
+</body>
+</html>
