@@ -184,7 +184,7 @@ const CX_T={clear_room_4:[{order:1,role:'retreat_guard',label:'退路'},{order:2
   medic_3:[{order:1,role:'retreat_guard',label:'退路'},{order:2,role:'corridor_hold',label:'通路'},{order:3,role:'medic',label:'衛生兵'}],
   medic_2:[{order:1,role:'retreat_guard',label:'退路'},{order:2,role:'medic',label:'衛生兵'}]};
 const CX_POL={leapfrog_detach_mode:'all_below_tip',task5_internal_mode:'flat_entry_group',allow_root_drift_on_shortage:true};
-function cxWant(L,cfg){return !!L.chain||!!(cfg&&cfg.cxSquad&&!L.defense&&L.teams.length>=8)}
+function cxWant(L,cfg){return !!L.chain||!!(cfg&&cfg.cxSquad&&!L.defense&&L.key!=='chain4old'&&(L.teams.length>=8||!(typeof global!=='undefined'&&global.CXBIG)))}
 function cxAvail(X){return X.units.filter(o=>o.alive&&!o.cxCas)}
 function cxTag(st,X){return st.cxs.length>1?X.name+'：':''}
 function cxSetMode(st,m,why){if(st.cxMode===m)return;st.cxMode=m;st.cxModes.push(m);log(st,'リンク：'+({PARALLEL_MULTI:'並列（チェーン'+st.cxs.filter(x=>x.status==='ACTIVE').length+'本）',SERIAL_SINGLE:'直列1本',ROOT_DRIFT:'根元から剥離',RE_LINK_ADVANCE:'リープフロッグで前進'}[m])+(why?'（'+why+'）':''),'info')}

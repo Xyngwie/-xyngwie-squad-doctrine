@@ -95,7 +95,7 @@ th{font-size:12px;color:var(--mut)}
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
     <label class="chk"><input type="checkbox" id="chain" checked>1人ずつの補充（試し）：穴の空いた組には手前の組から1人を送り、負傷者は後ろへ下げる。外すと前の、組ごとの交代に戻る</label>
-    <label class="chk"><input type="checkbox" id="cxsq" checked>16人・32人を直列チェーンで回す（試し）：4人1組のチェーンを並べて動かし、αβではなく役で色分けする。外すとペアとタクティカルリンクの形に戻る</label>
+    <label class="chk"><input type="checkbox" id="cxsq" checked>直列チェーンで回す：全ステージで4人1組のチェーン（人が足りなければ根元から役を外す）を並べて動かし、αβではなく役で色分けする（防衛訓練と比べる用の4人ペアは除く）。外すとペアとタクティカルリンクの形に戻る</label>
     <label class="chk"><input type="checkbox" id="geo" checked>タクティカルリンクを今いる位置で組む（試し）：スタート時の分隊（所属）にこだわらず、近くで手前を押さえている組を根元にする。外すと所属ごとの根元に戻る</label>
     <label class="chk"><input type="checkbox" id="reorg" checked>作戦の区切りで所属へ戻す（試し）：全部クリアして引き上げに入ったら点呼をとり、スタート時の分隊に組み直して所属リンクで下がる</label>
     <label class="chk"><input type="checkbox" id="aff">所属リンクも表示（スタート時の分隊ごとに、そのスタート地点への灰色の点線）</label>
@@ -302,7 +302,7 @@ const CX_T={clear_room_4:[{order:1,role:'retreat_guard',label:'退路'},{order:2
   medic_3:[{order:1,role:'retreat_guard',label:'退路'},{order:2,role:'corridor_hold',label:'通路'},{order:3,role:'medic',label:'衛生兵'}],
   medic_2:[{order:1,role:'retreat_guard',label:'退路'},{order:2,role:'medic',label:'衛生兵'}]};
 const CX_POL={leapfrog_detach_mode:'all_below_tip',task5_internal_mode:'flat_entry_group',allow_root_drift_on_shortage:true};
-function cxWant(L,cfg){return !!L.chain||!!(cfg&&cfg.cxSquad&&!L.defense&&L.teams.length>=8)}
+function cxWant(L,cfg){return !!L.chain||!!(cfg&&cfg.cxSquad&&!L.defense&&L.key!=='chain4old'&&(L.teams.length>=8||!(typeof global!=='undefined'&&global.CXBIG)))}
 function cxAvail(X){return X.units.filter(o=>o.alive&&!o.cxCas)}
 function cxTag(st,X){return st.cxs.length>1?X.name+'：':''}
 function cxSetMode(st,m,why){if(st.cxMode===m)return;st.cxMode=m;st.cxModes.push(m);log(st,'リンク：'+({PARALLEL_MULTI:'並列（チェーン'+st.cxs.filter(x=>x.status==='ACTIVE').length+'本）',SERIAL_SINGLE:'直列1本',ROOT_DRIFT:'根元から剥離',RE_LINK_ADVANCE:'リープフロッグで前進'}[m])+(why?'（'+why+'）':''),'info')}
