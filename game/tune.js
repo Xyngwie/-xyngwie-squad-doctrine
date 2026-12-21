@@ -27,7 +27,7 @@ function score(L,e,seeds){if(L.defense){let T=0,K=0,Wn=0,Sv=0;for(const s of see
 const pct=x=>(x*100).toFixed(1)+'%';
 const rows=[];const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const L=LEVELS.find(l=>l.key===P.key);if(!L){console.log('ステージが見つからない',P.key);continue}
-  const chain=C.cxWant?C.cxWant(L,{cxSquad:true}):!L.defense;const t0=Date.now(),train=chain||L.defense?0:Math.max(1,Math.round(P.train*SCALE)),evalN=Math.max(4,Math.round(P.eval*SCALE));
+  const chain=C.cxWant?C.cxWant(L,{cxSquad:true}):!L.defense;const t0=Date.now(),train=chain?0:Math.max(1,Math.round(P.train*SCALE)),evalN=Math.max(4,Math.round(P.eval*SCALE));
   // 候補：今の経験の写しから始める
   const cand=clone(exp);cand.m[L.key]=cand.m[L.key]||{};const base0={pat:0,stop:0,lat:0,res:0,nr:0,dly:0,spd:0,hzr:0,hzd:0,hzs:0};if(exp.obs[L.key])cand.d[L.key]=clone(exp.obs[L.key]);
   // 隊員ごとの調整値を少し動かす（1回に半分ほどの隊員だけ、小さく）
