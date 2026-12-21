@@ -190,4 +190,15 @@ const DEFENSE=(()=>{const W=140,H=40,C=[28,20],teams=[],obst=[[24.6,19.3,31.4,20
     enemies:[{kind:'guard',door:'HUTd'},{kind:'cover',room:'HUT',area:[123,17,127,23]}]}})();
 const SQUADS=[makeBlock(4,31),makeBlock(8,59),FACTORY,FIELD,DEFENSE];
 LEVELS=LEVELS.concat(SQUADS);
+// 妨害・車両・火砲・航空機・船舶の入るステージ（hazards.js）。地形は4人・32人と同じで、毎回くじで2〜4種類の要素が混ざる
+// slots はステージが用意する道（戦車の回る道、装甲車の進む道、水路）。用意のない要素はくじから外れる
+const HZ4=Object.assign(makeBlock(4,31),{key:'hz4',name:'4人・妨害あり',sub:'煙幕・通信障害・泥濘・有刺鉄線・迫撃砲・掃射がくじで混ざる',
+ hz:{roofed:[1],issue:{at:null},mix:{k:[2,3],pool:[{id:'mud'},{id:'wire'},{id:'jam'},{id:'smokeScreen'},{id:'mortar'},{id:'gunship'}]}}});
+const HZ32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hz32',name:'32人・妨害と車両あり',sub:'野原と塹壕に、車両・火砲・航空機・水路などがくじで混ざる',
+ hz:{mix:{k:[2,4],pool:[{id:'mud'},{id:'wire'},{id:'jam'},{id:'smokeScreen'},{id:'mortar'},{id:'gunship'},{id:'tank',w:1.5},{id:'apc'},{id:'boat'},{id:'cas'}]},
+  slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]],road:[[27.5,36.6],[27.5,30],[27.5,25.5],[27.5,21.5]],water:[0,29.2,60,31.2],waterPath:[[3,29.8],[57,29.8]]}}});
+// 未来の兵器の例（高機動の装甲人型機）。毎晩の調整には入れず、ページと動作確認だけで使う
+const HZX32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hzx32',name:'32人・高機動の装甲人型機',sub:'未来の兵器の例：跳んで避け、間合いを取って撃つ機体',
+ hz:{fixed:['mech'],mix:{k:[0,2],pool:[{id:'cas'},{id:'jam'},{id:'smokeScreen'}]},slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]]}}});
+LEVELS=LEVELS.concat([HZ4,HZ32,HZX32]);
 if(typeof module!=='undefined')module.exports=LEVELS;
