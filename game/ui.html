@@ -87,6 +87,10 @@ th{font-size:12px;color:var(--mut)}
     <div class="seg" id="sStage"></div></div>
     <p class="hint" id="sizeHint" hidden>4人と8人は、廊下をはさんで部屋が並ぶ棟です（1組が通路を確保）。16人は工場地帯、32人は野原と塹壕です。開けた場所は交互前進で進み、確保できたら建物や塹壕に入ります。合図は受け持ちの区域ごとに出せます。担当を終えた組は集結地点で予備になり、負傷者や倒れた相棒が出た組は予備と交代します。16人と32人では、途中で敵の援軍が来ます。</p>
     <p class="hint">入り方（ボタンフック/クロス）と閃光弾は、ドアごとに先頭の隊員が状況を見て決めます。</p>
+    <h2>状況（妨害・車両・火砲）</h2>
+    <div class="seg three" id="sHz"><button data-v="">なし</button><button data-v="mix">状況カード</button><button data-v="x">未来の兵器</button></div>
+    <select id="hzOne" style="margin-top:6px;width:100%"></select>
+    <p class="hint" id="hzHint">4人と32人で使えます。毎回「状況カード」を1枚引きます。カードは歩兵どうしの戦いに、敵・味方それぞれ0〜1つの支援（迫撃砲、装甲車、水路と哨戒艇、戦車と航空支援、攻撃機）を付けたものです。そこへ天候・地形（泥濘・有刺鉄線・通信障害・敵の煙幕）を0〜2枚重ねます。戦車と攻撃機のカードは東へ広げた野原（240m）で、遠くから撃ってきます。下の欄でカードを決められます。「未来の兵器」は32人で、跳んで避ける高機動の装甲人型機が出ます。</p>
     <h2>隊員</h2>
     <div class="who"><b style="color:#5aa9ff" id="whoA">α</b><div class="seg three" id="sA"><button data-v="rookie">新人</button><button data-v="vet">中堅</button><button data-v="ace">エース</button></div></div>
     <div class="who" id="whoB"><b style="color:#e0a800">β</b><div class="seg three" id="sB"><button data-v="rookie">新人</button><button data-v="vet">中堅</button><button data-v="ace">エース</button></div></div>
@@ -129,7 +133,7 @@ var SHARED_COACH=/*COACH*/null;
 {
 const $=i=>document.getElementById(i);
 const cv=$('cv'),cx=cv.getContext('2d');
-let W=14,H=10,S=80;const lv=()=>LEVELS.find(l=>l.key===(cfg.size==='2'?cfg.stage:'sq'+cfg.size))||LEVELS[0];
+let W=14,H=10,S=80;const lv=()=>LEVELS.find(l=>l.key===(cfg.size==='2'?cfg.stage:cfg.hz&&cfg.size==='32'?(cfg.hz==='x'?'hzx32':cfg.hzLv==='hz32w'?'hz32w':'hz32'):cfg.hz&&cfg.size==='4'?'hz4':'sq'+cfg.size))||LEVELS[0];
 const SK=CQB.SKILL;
 const sharedCopy=()=>JSON.parse(JSON.stringify(SHARED_EXP||{d:{},m:{},rounds:{}}));
 let cfg={exp:sharedCopy(),expBase:(SHARED_EXP||{}).updated||'',learn:true,growth:{0:{},1:{}},size:'2',stage:'house',entry:'hook',flash:true,skill:['vet','vet']},hist=[],speed=1,auto=true,round=0;
@@ -219,7 +223,17 @@ const OPC=['#5aa9ff','#ffd34d'];
 const ROLE={retreat_guard:['退路','#8fa3ad'],corridor_hold:['通路','#4fc3c7'],door_watch:['戸口','#c78cff'],doorway_watch:['先端','#ffb74d'],room_clear:['突入','#ffd34d'],reserve:['予備','#b0bec5'],forward_threat_watch:['見張り','#7ee787'],entry_member:['突入','#ff9e4d'],medic:['衛生','#f48fb1'],wounded:['負傷','#78909c']};
 const opCol=o=>st&&st.cxOn&&!o.escort?((ROLE[o.cxRole]||['','#b0bec5'])[1]):OPC[o.i%2];
 function renderLegend(){const ch=st&&st.cxOn;$('legOps').innerHTML=ch?Object.values(ROLE).map(r=>'<span><i style="background:'+r[1]+'"></i>'+r[0]+'</span>').join(' '):'<span><i style="background:#5aa9ff"></i>α</span> <span><i style="background:#ffd34d"></i>β</span>';$('whoA').textContent=ch?'全員':'α';$('whoB').hidden=!!ch}
-function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
+// 状況（妨害・車両）：hazards.js の型から選べる要素を並べる。最初に描くときに一度だけつなぐ
+let hzUIon=false;function hzUI(){if(hzUIon||!$('sHz'))return;hzUIon=true;
+  // 32人は「野原60m」と「広い野原」の2つのステージにカードが分かれる。カードを決めないときは回ごとにどちらかを引く
+  const lvs=()=>cfg.size==='32'?(cfg.hz==='x'?['hzx32']:['hz32','hz32w']):cfg.size==='4'?['hz4']:[];
+  const fillHz=()=>{const ks=cfg.hz?lvs():[],opts=[];for(const k of ks){const L=LEVELS.find(l=>l.key===k);for(const c of(L.hz.cards||[]))opts.push([k+':'+c.id,c.name])}
+    $('hzOne').innerHTML='<option value="">状況カードはくじで</option>'+opts.map(([v,n])=>'<option value="'+v+'"'+(cfg.hzCard&&(cfg.hzLv+':'+cfg.hzCard)===v?' selected':'')+'>'+n+'</option>').join('');$('hzOne').hidden=!opts.length};
+  const nr0=newRound;newRound=function(){if(cfg.hz&&!cfg.hzCard){const ks=lvs();if(ks.length){const w=ks.map(k=>(LEVELS.find(l=>l.key===k).hz.cards||[1]).length),t=w.reduce((a,b)=>a+b,0);let x=Math.random()*t,i=0;for(;i<ks.length-1;i++){x-=w[i];if(x<0)break}cfg.hzLv=ks[i]}}return nr0.apply(this,arguments)};
+  bindSeg('sHz',()=>cfg.hz||'',v=>{cfg.hz=v;cfg.hzCard=null;cfg.hzLv=lvs()[0]||null;setTimeout(fillHz,0)});
+  $('hzOne').addEventListener('change',()=>{const v=$('hzOne').value;if(v){const[k,c]=v.split(':');cfg.hzLv=k;cfg.hzCard=c}else cfg.hzCard=null;newRound()});
+  $('sSize').addEventListener('click',()=>{cfg.hzCard=null;cfg.hzLv=lvs()[0]||null;setTimeout(fillHz,0)});fillHz()}
+function draw(){hzUI();const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
   if(!st)return;const L=st.L;
   // 廊下と室内の床
   cx.fillStyle='#262f33';for(const r of L.halls)cx.fillRect(r[0]*S,r[1]*S,(r[2]-r[0])*S,(r[3]-r[1])*S);
@@ -251,6 +265,8 @@ function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fill
   if(cfg.tree!==false&&st.teams.length>1){for(const e of CQB.treeOf(st)){cx.strokeStyle=e.ok?'rgba(127,224,160,.55)':'rgba(255,170,60,.85)';cx.lineWidth=e.trunk?3:1.6;cx.setLineDash(e.start?[6,5]:[]);cx.beginPath();cx.moveTo(X(e.from),Y(e.from));cx.lineTo(X(e.to),Y(e.to));cx.stroke()}cx.setLineDash([]);cx.lineWidth=1}
   (st.nades||[]).forEach(g=>{cx.fillStyle='#2a2a2a';cx.beginPath();cx.arc(X(g.p),Y(g.p),Math.max(3,S*.15),0,7);cx.fill()});
   st.fx.forEach(f=>{const a=1-(st.t-f.t)/.6;if(f.bang){cx.fillStyle=f.nade?`rgba(255,150,60,${.75*a})`:`rgba(255,255,230,${.7*a})`;cx.beginPath();cx.arc(X(f.bang),Y(f.bang),S*(1+4*(1-a)),0,7);cx.fill()}else{cx.strokeStyle=f.col==='en'?`rgba(255,90,79,${a})`:`rgba(255,240,180,${a})`;cx.lineWidth=S*.04;cx.beginPath();cx.moveTo(X(f.a),Y(f.a));cx.lineTo(X(f.b),Y(f.b));cx.stroke()}});
+  // 妨害・車両・火砲（hazards.js が描く）
+  if(st.hz&&typeof HZM!=='undefined')HZM.draw(st,cx,S);
   // 敵
   st.en.forEach(e=>{const vis=e.seenBy||!e.alive;body(e.pos,e.face,e.alive?(vis?'#ff5a4f':'#6b2f2c'):'#3a2422',e.alive?'':'×',st.t<e.stun);
     if(e.alive&&S>40){cx.fillStyle=vis?'#ffb3ad':'#9b6a66';cx.font=`${Math.round(S*.2)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText(e.label,X(e.pos),Y(e.pos)+S*.5)}});

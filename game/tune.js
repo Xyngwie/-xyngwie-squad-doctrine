@@ -19,28 +19,32 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 const clone=o=>JSON.parse(JSON.stringify(o));
 function play(L,e,learn,seed){const st=C.newGame(L,{skill:PLAN.skill||['vet','vet'],growth:{},exp:e,learn,cxSquad:true},seed==null?null:rng(seed));let n=0;while(!st.res&&n<60*600){C.step(st);n++;if(C.ready(st))C.signal(st)}if(!st.res)st.res={kind:'timeout',d:0,w:0};return st}
 function score(L,e,seeds){if(L.defense){let T=0,K=0,Wn=0,Sv=0;for(const s of seeds){const st=play(L,e,'eval',s);T+=st.res.t;K+=st.res.k;if(st.res.win){Wn++;Sv+=st.res.saved}}const N=seeds.length;return{t:T/N,k:K/N,win:Wn/N,saved:Sv/N,dead:1,hurt:0,clear:0,missed:0,fail:1,loss:-(T/N)/300-(K/N)/600-Wn/N*2-Sv/N/8}}
-  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,t=0,tf=0,tfn=0,rr=0,rh=0;for(const s of seeds){const st=play(L,e,'eval',s);for(const o of st.ops){ops++;if(!o.alive)dead++;else if(o.hp<2)hurt++}const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else fail++;t+=st.res.t||0;if(st.res.tipFresh!=null){tf+=st.res.tipFresh;tfn++}rr+=st.res.rootRes||0;rh+=st.res.rootHurt||0}
-  const N=seeds.length;return{dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,tipFresh:tfn?+(tf/tfn).toFixed(3):null,rootRes:+(rr/N).toFixed(2),rootHurt:+(rh/N).toFixed(2),loss:dead/ops+.4*hurt/ops+.6*missed/N+1*fail/N}}
+  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,t=0,tf=0,tfn=0,rr=0,rh=0;const kd={};for(const s of seeds){const st=play(L,e,'eval',s);let dd=0;for(const o of st.ops){ops++;if(!o.alive){dead++;dd++}else if(o.hp<2)hurt++}
+    // 妨害などの入るステージ：状況カード（または混ざった要素）ごとに倒れる割合を積む（いちばん悪いものを「床」として見る）
+    if(st.hz)for(const k of(st.hz.card?['card:'+st.hz.card]:st.hz.kinds)){const x=kd[k]=kd[k]||{d:0,n:0};x.d+=dd;x.n+=st.ops.length}/* 状況カードのステージはカードごと */const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else fail++;t+=st.res.t||0;if(st.res.tipFresh!=null){tf+=st.res.tipFresh;tfn++}rr+=st.res.rootRes||0;rh+=st.res.rootHurt||0}
+  const N=seeds.length,kinds={};let worst=null;for(const k in kd){kinds[k]=+(kd[k].d/kd[k].n).toFixed(3);if(worst==null||kinds[k]>worst)worst=kinds[k]}
+  return{kinds,worst,dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,tipFresh:tfn?+(tf/tfn).toFixed(3):null,rootRes:+(rr/N).toFixed(2),rootHurt:+(rh/N).toFixed(2),loss:dead/ops+.4*hurt/ops+.6*missed/N+1*fail/N}}
 const pct=x=>(x*100).toFixed(1)+'%';
 const rows=[];const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const L=LEVELS.find(l=>l.key===P.key);if(!L){console.log('ステージが見つからない',P.key);continue}
   const chain=C.cxWant?C.cxWant(L,{cxSquad:true}):!L.defense;const t0=Date.now(),train=chain||L.defense?0:Math.max(1,Math.round(P.train*SCALE)),evalN=Math.max(4,Math.round(P.eval*SCALE));
   // 候補：今の経験の写しから始める
-  const cand=clone(exp);cand.m[L.key]=cand.m[L.key]||{};const base0={pat:0,stop:0,lat:0,res:0,nr:0,dly:0,spd:0};if(exp.obs[L.key])cand.d[L.key]=clone(exp.obs[L.key]);
+  const cand=clone(exp);cand.m[L.key]=cand.m[L.key]||{};const base0={pat:0,stop:0,lat:0,res:0,nr:0,dly:0,spd:0,hzr:0,hzd:0,hzs:0};if(exp.obs[L.key])cand.d[L.key]=clone(exp.obs[L.key]);
   // 隊員ごとの調整値を少し動かす（1回に半分ほどの隊員だけ、小さく）
   const r0=rng((Date.now()&0xffffff)^0x5bd1e995);
   L.teams.forEach((T,ti)=>T.spawn.forEach((_,j)=>{if(r0()<.5)return;const k=ti+':'+j,m=cand.m[L.key][k]=Object.assign({},base0,cand.m[L.key][k]||{});
-    const keys=L.defense?['stop','res','nr']:chain?['stop','dly','spd']:['pat','stop','lat'],which=keys[r0()*keys.length|0],step={pat:.05,stop:.05,lat:.06,res:10,nr:1,dly:.05,spd:.15}[which],lim={pat:.3,stop:.3,lat:.25,res:40,nr:3,dly:.15,spd:.45}[which];m[which]=Math.max(-lim,Math.min(lim,+(m[which]+(r0()<.5?-step:step)).toFixed(3)))}));
+    // 妨害などの入るステージでは、警報への反応（hzr）・避ける距離の余裕（hzd）・煙幕を置く位置（hzs）も動かす
+    const keys=L.defense?['stop','res','nr']:L.hz?['stop','dly','spd','hzr','hzd','hzs']:chain?['stop','dly','spd']:['pat','stop','lat'],which=keys[r0()*keys.length|0],step={pat:.05,stop:.05,lat:.06,res:10,nr:1,dly:.05,spd:.15,hzr:.05,hzd:.5,hzs:.05}[which],lim={pat:.3,stop:.3,lat:.25,res:40,nr:3,dly:.15,spd:.45,hzr:.3,hzd:4,hzs:.2}[which];m[which]=Math.max(-lim,Math.min(lim,+(m[which]+(r0()<.5?-step:step)).toFixed(3)))}));
   // 回数を重ねて、ドアごとの選び方を候補の上で学ぶ
   for(let r=0;r<train;r++){const st=play(L,cand,true,null);C.learn(cand,st)}
   // 同じ場面で比べる
   const seeds=Array.from({length:evalN},(_,i)=>(Date.now()%100000)*131+i*7919);
-  const cur=score(L,exp,seeds),nw=score(L,cand,seeds),eps=1e-9,adopt=L.defense?(nw.win>cur.win+eps||nw.win>=cur.win-eps&&nw.t>=cur.t-eps&&nw.k>=cur.k-eps):nw.loss<=cur.loss+eps&&nw.dead<=cur.dead+eps&&nw.missed<=cur.missed+eps&&nw.fail<=cur.fail+eps;
+  const cur=score(L,exp,seeds),nw=score(L,cand,seeds),eps=1e-9,adopt=L.defense?(nw.win>cur.win+eps||nw.win>=cur.win-eps&&nw.t>=cur.t-eps&&nw.k>=cur.k-eps):nw.loss<=cur.loss+eps&&nw.dead<=cur.dead+eps&&nw.missed<=cur.missed+eps&&nw.fail<=cur.fail+eps&&(nw.worst==null||cur.worst==null||nw.worst<=cur.worst+.02);// 妨害ありは、いちばん悪い要素の倒れる割合も2ポイント以上は悪くしない
   exp.obs[L.key]=cand.d[L.key];exp.rounds[L.key]=cand.rounds[L.key];
   if(adopt){exp.d[L.key]=cand.d[L.key];exp.m[L.key]=cand.m[L.key]}
   const row={day,run:RUN,mode:'chain',stage:L.key,name:L.name||L.key,train,evalN,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
   if(L.defense)console.log(L.key,'回した回数',train,'比べた場面',evalN,'耐えた秒数',cur.t.toFixed(0),'→',nw.t.toFixed(0),'倒した人数',cur.k.toFixed(0),'→',nw.k.toFixed(0),'帰還',pct(cur.win),'→',pct(nw.win),adopt?'採用':'不採用（今のまま）',row.sec+'秒');
-  else console.log(L.key,'回した回数',train,'比べた場面',evalN,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
+  else console.log(L.key,L.hz&&nw.worst!=null?'いちばん悪いカード '+pct(cur.worst)+' → '+pct(nw.worst):'','回した回数',train,'比べた場面',evalN,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
 exp.updated=day;fs.writeFileSync(expPath,JSON.stringify(exp));
 fs.appendFileSync(path.join(DIR,'history.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n')+(rows.length?'\n':''));
 // HISTORY.md：ステージごとの最新と推移
