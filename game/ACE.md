@@ -22,7 +22,7 @@
 - `game/ace-examples/two-rooms.json`：自分の地図の見本（部屋2つ）
 - `.claude/skills/ace-squad/SKILL.md`：Claude にこの窓口を使わせるときの手順
 
-`ace.js` は同じフォルダの `engine.js` と `levels.js` を使います。3つは一緒に置いてください。
+`ace.js` は同じフォルダの `engine.js`・`levels.js`・`hazards.js`（妨害・車両・火砲などの追加要素）を使います。4つは一緒に置いてください。
 
 ## 呼び出し方
 
@@ -37,6 +37,7 @@ console.log(run.result);   // { kind:'clear', seconds:19.2, members:4, down:0, .
 ### ブラウザ
 
 ```html
+<script src="hazards.js"></script>
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script src="ace.js"></script>
