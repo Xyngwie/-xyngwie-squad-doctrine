@@ -223,7 +223,10 @@ const OPC=['#5aa9ff','#ffd34d'];
 const ROLE={retreat_guard:['退路','#8fa3ad'],corridor_hold:['通路','#4fc3c7'],door_watch:['戸口','#c78cff'],doorway_watch:['先端','#ffb74d'],room_clear:['突入','#ffd34d'],reserve:['予備','#b0bec5'],forward_threat_watch:['見張り','#7ee787'],entry_member:['突入','#ff9e4d'],medic:['衛生','#f48fb1'],wounded:['負傷','#78909c']};
 const opCol=o=>st&&st.cxOn&&!o.escort?((ROLE[o.cxRole]||['','#b0bec5'])[1]):OPC[o.i%2];
 function renderLegend(){const ch=st&&st.cxOn;$('legOps').innerHTML=ch?Object.values(ROLE).map(r=>'<span><i style="background:'+r[1]+'"></i>'+r[0]+'</span>').join(' '):'<span><i style="background:#5aa9ff"></i>α</span> <span><i style="background:#ffd34d"></i>β</span>';$('whoA').textContent=ch?'全員':'α';$('whoB').hidden=!!ch}
-function draw(){const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
+// 状況（妨害・車両）：hazards.js の型から選べる要素を並べる。最初に描くときに一度だけつなぐ
+let hzUIon=false;function hzUI(){if(hzUIon||!$('sHz'))return;hzUIon=true;{const fillHz=()=>{const L=lv(),pool=L.hz?((L.hz.mix?L.hz.mix.pool.map(k=>k.id||k):[]).concat(L.hz.fixed||[])):[];$('hzOne').innerHTML='<option value="">要素はくじで</option>'+pool.map(k=>'<option value="'+k+'"'+((cfg.hzKits||[])[0]===k?' selected':'')+'>'+HZM.CAT.kit[k].name+'だけ</option>').join('');$('hzOne').hidden=!L.hz};
+   bindSeg('sHz',()=>cfg.hz||'',v=>{cfg.hz=v;cfg.hzKits=null;setTimeout(fillHz,0)});$('hzOne').addEventListener('change',()=>{cfg.hzKits=$('hzOne').value?[$('hzOne').value]:null;newRound()});$('sSize').addEventListener('click',()=>setTimeout(fillHz,0));fillHz()}}
+function draw(){hzUI();const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);cx.fillStyle='#0b0f11';cx.fillRect(0,0,w,h);
   if(!st)return;const L=st.L;
   // 廊下と室内の床
   cx.fillStyle='#262f33';for(const r of L.halls)cx.fillRect(r[0]*S,r[1]*S,(r[2]-r[0])*S,(r[3]-r[1])*S);
@@ -284,9 +287,6 @@ function start(d){restore(d||{});$('auto').checked=auto;$('speed').textContent='
   renderExp();$('learn').checked=cfg.learn!==false;$('learn').onchange=e=>{cfg.learn=e.target.checked;renderExp()};$('resetE').onclick=()=>{cfg.exp=sharedCopy();renderExp()};
   renderGrowth();$('resetG').onclick=()=>{cfg.growth={0:{},1:{}};renderGrowth()};
   bindSeg('sA',()=>cfg.skill[0],v=>cfg.skill[0]=v);bindSeg('sB',()=>cfg.skill[1],v=>cfg.skill[1]=v);
-  // 状況（妨害・車両）：hazards.js の型から選べる要素を並べる
-  {const fillHz=()=>{const L=lv(),pool=L.hz?((L.hz.mix?L.hz.mix.pool.map(k=>k.id||k):[]).concat(L.hz.fixed||[])):[];$('hzOne').innerHTML='<option value="">要素はくじで</option>'+pool.map(k=>'<option value="'+k+'"'+((cfg.hzKits||[])[0]===k?' selected':'')+'>'+HZM.CAT.kit[k].name+'だけ</option>').join('');$('hzOne').hidden=!L.hz};
-   bindSeg('sHz',()=>cfg.hz||'',v=>{cfg.hz=v;cfg.hzKits=null;setTimeout(fillHz,0)});$('hzOne').addEventListener('change',()=>{cfg.hzKits=$('hzOne').value?[$('hzOne').value]:null;newRound()});$('sSize').addEventListener('click',()=>setTimeout(fillHz,0));fillHz()}
   renderHist();newRound();requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
