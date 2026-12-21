@@ -313,8 +313,8 @@ function spdMul(st,p,M){let m=1;for(const z of st.hz.zones){const a=z.a;if(a.slo
 function mv(st,o,sp){const hz=st.hz,P=o.hzP||{r:0,d:0,s:0};
   if(o._hold>st.t)return 0;
   // 通信障害：新しい指示（道）が来たとき、無線が使えないので手信号か声で伝わるまで待つ
-  if(o.path!==o._pref){const first=o._pref===undefined;o._pref=o.path;if(!first&&o.path.length&&zonesAt(st,o.pos,a=>a.comms).length){const mates=st.ops.filter(m=>m!==o&&m.alive&&len(sub(m.pos,o.pos))<25);const voice=mates.some(m=>len(sub(m.pos,o.pos))<6),sign=mates.some(m=>sees(st,m.pos,o.pos));
-    const d=(voice?.35:sign?.9:3)+P.r;o._hold=st.t+d;cnt(st,'comms');if(!voice&&!sign&&tick(st,'commsSay',6))H.say(st,o,['無線が通じない、手信号で','指示が届かない、近くに寄れ']);return 0}}
+  if(o.path!==o._pref){const first=o._pref===undefined;o._pref=o.path;if(!first&&o.path.length&&st.t>=(o._commsCd||0)&&zonesAt(st,o.pos,a=>a.comms).length){const mates=st.ops.filter(m=>m!==o&&m.alive&&len(sub(m.pos,o.pos))<25);const voice=mates.some(m=>len(sub(m.pos,o.pos))<6),sign=mates.some(m=>sees(st,m.pos,o.pos));
+    const d=(voice?.35:sign?.9:3)+P.r;o._hold=st.t+d;o._commsCd=st.t+d+4;/* 伝わったあとの細かい言い直しは待たない */cnt(st,'comms');if(!voice&&!sign&&tick(st,'commsSay',6))H.say(st,o,['無線が通じない、手信号で','指示が届かない、近くに寄れ']);return 0}}
   sp*=spdMul(st,o.pos,null);if(hz.danger.some(z=>len(sub(o.pos,z.c))<z.r)&&outdoor(st,o.pos))sp*=1.35;// 砲撃される場所は足を速めて抜ける
   // 有刺鉄線：切れ目があれば使い、無ければ切る
   const q=o.path[0];if(!q)return sp;const v=sub(q,o.pos),L=len(v);if(L<1e-6)return sp;const np=add(o.pos,mul(v,Math.min(L,Math.max(sp*H.DT,.3))/L));
@@ -470,9 +470,10 @@ function opRules(st){const hz=st.hz,DT=H.DT;if(NORULE()){for(const o of st.ops)o
       // 抜ける武器を持つ者は、自分から見えていれば（相手に見られていなくても）狙う
       if(at&&d<CAT.weapon.at.range&&!(o.hz&&o.hz.mode!=='ret')&&sees(st,o.pos,u.pos)){atEngage(st,o,u,d);continue}
       if(d>(u.U.sight?u.U.sight.r:60))continue;if(!unitSees(st,u,o.pos))continue;
-      if(o.hz&&o.hz.mode!=='ret')continue;if(cover(st,o.pos)==='roof'&&!H.los(st.ws,u.pos,o.pos))continue;
+      if(o.hz&&o.hz.mode!=='ret'||st.t<(o._hideCd||0))continue;if(cover(st,o.pos)==='roof'&&!H.los(st.ws,u.pos,o.pos))continue;
       const to=escape(st,o,u.pos,6,p=>!unitSees(st,u,p));
-      if(to){startReflex(st,o,'hide',to,st.t+10,u.pos,'hide');if(tick(st,'hideSay'+u.i,6))H.say(st,o,[u.name+'だ、視線を切れ！','装甲、隠れろ！'])}
+      // 隠れたまま動けなくならないよう、隠れたあとは8秒は次へ進む（次の遮蔽まで走る）
+      if(to){startReflex(st,o,'hide',to,st.t+10,u.pos,'hide');o._hideCd=st.t+18;if(tick(st,'hideSay'+u.i,6))H.say(st,o,[u.name+'だ、視線を切れ！','装甲、隠れろ！'])}
       else if(throwSmoke(st,o,u.pos)){}else{startReflex(st,o,'prone',null,st.t+2,null,'prone')}}}
   // 対戦車の狙いを外れたら解く
   for(const o of st.ops)if(o._atAim&&(!o._atAim.alive||!o.alive||st.t-(o._atSeen||0)>.3)){o._atAim=null;o._atAimT=0}
