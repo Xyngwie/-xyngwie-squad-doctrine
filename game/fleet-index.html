@@ -523,11 +523,11 @@ const STAGES={
  air4:{key:'air4',name:'航空機 4対4',sub:'機首の円錐（機関砲）だけ',unit:'fighter',n:4,gap:6000,arena:9000,tmax:240,dt:.05},
  sea4:{key:'sea4',name:'船舶 4対4',sub:'舷側の扇形（艦砲）だけ',unit:'warship',n:4,gap:15000,arena:25000,tmax:1800,dt:.5},
  air32:{key:'air32',name:'航空機 32対32',sub:'機首の円錐（機関砲）だけ',unit:'fighter',n:32,gap:7000,arena:14000,tmax:360,dt:.05},
- sea32:{key:'sea32',name:'船舶 32対32',sub:'舷側の扇形（艦砲）だけ',unit:'warship',n:32,gap:16000,arena:35000,tmax:2400,dt:.5}
+ sea32:{key:'sea32',name:'船舶 32対32',sub:'舷側の扇形（艦砲）だけ',unit:'warship',n:32,gap:16000,arena:35000,tmax:3600,dt:.5}
 };
 // 編隊の既定値（間隔 sp は巡航の旋回半径に対する割合、先読み hz は巡航で90度曲がる時間の何倍か、nudge は度）
-const KNOB0={air:{sp:.35,stag:.1,hz:2,aggr:1,react:.25,tail:.3,nudge:6,brk:1,warn:15},water:{sp:.8,stag:0,hz:1.5,aggr:1,react:.5,tail:.3,nudge:10,brk:0,warn:15},ground:{sp:.5,stag:0,hz:1.5,aggr:1,react:.5,tail:.3,nudge:8,brk:1,warn:15}};
-const KLIM={sp:[.15,1.5],stag:[0,.4],hz:[.8,4],aggr:[.5,2.5],react:[0,3],tail:[0,1.5],nudge:[0,20],brk:[0,1],warn:[1,45]};
+const KNOB0={air:{sp:.35,stag:.1,hz:2,aggr:1,react:.25,tail:.3,nudge:6,brk:1,warn:15,free:1.5,freeL:1},water:{sp:.8,stag:0,hz:1.5,aggr:1,react:.5,tail:.3,nudge:10,brk:0,warn:15,free:0,freeL:0},ground:{sp:.5,stag:0,hz:1.5,aggr:1,react:.5,tail:.3,nudge:8,brk:1,warn:15,free:0,freeL:0}};
+const KLIM={sp:[.15,1.5],stag:[0,.4],hz:[.8,4],aggr:[.5,2.5],react:[0,3],tail:[0,1.5],nudge:[0,20],brk:[0,1],warn:[1,45],free:[0,10],freeL:[0,1]};
 
 // ---------- 当たる確率（抽象化した条件だけ） ----------
 function expo(t,from){const pr=t.U.profile||{front:1,side:1,rear:1},rel=Math.abs(wrap(ang(sub(from,t.pos))-t.hdg)),c=Math.cos(rel);return c>=0?c*pr.front+(1-c)*pr.side:-c*pr.rear+(1+c)*pr.side}
@@ -622,6 +622,8 @@ function plan(st,g,L){const M=L.M,K=g.K,H=K.hz*(Math.PI/2)/(M.glat/M.v),NS=8,dt=
     const sc=K.aggr*give-take-.03*Math.max(0,dn-dpref)/rg-4*ob*ob*mem.length;
     if(!best||sc>best.sc)best={a:C.a||0,tu:C.tu||null,vt,sc,give,take}}
   return best}
+// 交戦の距離に入ったら列を解いて各機が追う（free：射程の何倍で解くか。0なら解かない）。相手が離れれば跡へ戻る
+function engaged(st,u,f){const rg=u.W.reduce((a,W)=>Math.max(a,W.range),0)*f;for(const e of st.units)if(e.alive&&e.side!==u.side&&len(sub(e.pos,u.pos))<rg)return true;return false}
 // 列を離れる：撃たれる側に一方的に入った機（相手のキルゾーンの中にいて、自分の射界にはだれもいない）は、列を離れて自分で先読みして避ける。
 // 外れてから2秒たったら列（先頭の跡）へ戻る。止まれない機体で後ろを取られたときの「ブレーク」。
 function breakOff(st,g,u){const en=st.units.filter(e=>e.alive&&e.side!==u.side);let tk=0,gv=0;for(const e of en){tk+=rate(e,u,g.K.warn,.3);gv+=rate(u,e,0)}
@@ -653,9 +655,9 @@ function step(st){if(st.res)return;const S=st.S;
   for(const g of order){const L=leaderOf(st,g);if(!L)continue;
     if(g.mode==='chase'){for(const u of alive(g))chase(st,u);continue}
     if(st.t>=g.plan.next){const P=plan(st,g,L);g.plan={a:P.a,tu:P.tu,vt:P.vt,next:st.t+(Math.PI/2)/(L.M.glat/L.M.v)/10,sc:P.sc}}
-    const m=alive(g);physics(st,L,g.plan.tu&&g.plan.tu.alive?pursueA(L,g.plan.tu):g.plan.a+steerTo(L,nudgeOf(st,L)),g.plan.vt);g.s+=L.v*st.dt;g.trail.push({p:L.pos.slice(),s:g.s});
+    const m=alive(g);if(g.mode==="col"&&g.K.free>0&&g.K.freeL&&engaged(st,L,g.K.free))chase(st,L);else physics(st,L,g.plan.tu&&g.plan.tu.alive?pursueA(L,g.plan.tu):g.plan.a+steerTo(L,nudgeOf(st,L)),g.plan.vt);g.s+=L.v*st.dt;g.trail.push({p:L.pos.slice(),s:g.s});
     const keep=g.s-(m.length+3)*g.sp;let cut=0;while(cut<g.trail.length-2&&g.trail[cut+1].s<keep)cut++;if(cut>0)g.trail.splice(0,cut);
-    for(let k=1;k<m.length;k++){const u=m[k];if(g.K.brk&&breakOff(st,g,u))continue;follower(st,g,u,k,L)}}
+    for(let k=1;k<m.length;k++){const u=m[k];if(g.K.free>0&&engaged(st,u,g.K.free)){chase(st,u);continue}if(g.K.brk&&breakOff(st,g,u))continue;follower(st,g,u,k,L)}}
   for(const u of st.units)if(u.alive)fire(st,u);applyHits(st);
   st.t+=st.dt;
   if(Math.floor(st.t/ (S.tmax/240))!==Math.floor((st.t-st.dt)/(S.tmax/240)))for(const u of st.units){if(u.alive){u.hist.push(u.pos.slice());if(u.hist.length>40)u.hist.shift()}}
@@ -664,6 +666,11 @@ function step(st){if(st.res)return;const S=st.S;
   if(!nA||!nB||st.t>=S.tmax){const hpS=s=>st.units.filter(u=>u.side===s&&u.alive).reduce((a,u)=>a+u.hp/u.U.hp,0);
     st.res={t:st.t,A:nA,B:nB,win:nA>nB?'A':nB>nA?'B':hpS('A')>hpS('B')+.01?'A':hpS('B')>hpS('A')+.01?'B':'draw',end:!nA||!nB?'wipe':'time',firstKill:st.log.length?st.log[0].t:null}}}
 function run(key,opts,seed){const st=newBattle(key,opts,rng(seed));while(!st.res)step(st);return st}
+// X と Y を同じ乱数の場面で、東西を入れ替えて2回ずつ戦わせる（西と東の有利不利を消す）
+function duel(key,X,Y,n,seed0){let w=0,l=0,d=0,sx=0,sy=0,T=0;const c={front:0,side:0,rear:0,hits:0,shots:0,held:0};
+  for(let i=0;i<n;i++)for(const sw of[0,1]){const st=run(key,sw?{A:Y,B:X}:{A:X,B:Y},(seed0||1000)+i*7919);const mx=sw?'B':'A',my=sw?'A':'B';
+    if(st.res.win===mx)w++;else if(st.res.win===my)l++;else d++;sx+=st.res[mx];sy+=st.res[my];T+=st.res.t;for(const k in c)c[k]+=st.c[k]}
+  const m=2*n;return{w,l,d,sx:sx/m,sy:sy/m,t:T/m,c}}
 
 // ---------- 描く（ページ用） ----------
 function draw(st,cx,Wd,Ht,view){const S=st.S,sc=Math.min(Wd,Ht)/(2*S.arena*1.05)*(view&&view.zoom||1),c0=view&&view.c||[0,0],X=p=>Wd/2+(p[0]-c0[0])*sc,Y=p=>Ht/2+(p[1]-c0[1])*sc;
@@ -681,20 +688,20 @@ function draw(st,cx,Wd,Ht,view){const S=st.S,sc=Math.min(Wd,Ht)/(2*S.arena*1.05)
   cx.fillStyle='#ddd';cx.font='13px sans-serif';cx.textAlign='left';const nA=st.units.filter(u=>u.alive&&u.side==='A').length,nB=st.units.filter(u=>u.alive&&u.side==='B').length;
   cx.fillText(S.name+'　'+st.t.toFixed(0)+'秒　青 '+nA+'　赤 '+nB,10,18)}
 
-return{STAGES,KNOB0,KLIM,newBattle,step,run,draw,rng,pHit,cruiseR}
+return{STAGES,KNOB0,KLIM,newBattle,step,run,duel,draw,rng,pHit,cruiseR}
 })();
 if(typeof module!=='undefined')module.exports=FLEET;
 
 </script>
 <script>
-const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),FK={}||{};// 毎晩の調整で採用した値（ステージごと）
 const MODES=[['col','縦一列（ドクトリン）'],['solo','1機ずつ先読み'],['chase','ばらばらに追う']];
 for(const k in FLEET.STAGES)$('stage').insertAdjacentHTML('beforeend','<option value="'+k+'">'+FLEET.STAGES[k].name+'　'+FLEET.STAGES[k].sub+'</option>');
 for(const s of['A','B'])for(const[v,n]of MODES)$('m'+s).insertAdjacentHTML('beforeend','<option value="'+v+'">'+n+'</option>');
 function fillG(){const n=FLEET.STAGES[$('stage').value].n;for(const s of['A','B']){const el=$('g'+s),old=el.value;el.innerHTML='';for(let g=1;g<=n;g*=2)if(n%g===0)el.insertAdjacentHTML('beforeend','<option value="'+g+'">'+g+'</option>');if([...el.options].some(o=>o.value===old))el.value=old}}
 $('stage').onchange=()=>{fillG();start()};fillG();
 let st=null,sp=16,run=true,lk=0;
-function start(){const o={A:{mode:$('mA').value,groups:+$('gA').value},B:{mode:$('mB').value,groups:+$('gB').value}};st=FLEET.newBattle($('stage').value,o,FLEET.rng((Math.random()*1e9)|0));lk=0;$('log').innerHTML='';run=true;$('pause').textContent='止める'}
+function start(){const key=$('stage').value,k=FK[key]||FK[key.replace('32','4')]||{},o={A:{mode:$('mA').value,groups:+$('gA').value,k},B:{mode:$('mB').value,groups:+$('gB').value,k}};st=FLEET.newBattle($('stage').value,o,FLEET.rng((Math.random()*1e9)|0));lk=0;$('log').innerHTML='';run=true;$('pause').textContent='止める'}
 $('go').onclick=start;for(const s of['mA','mB','gA','gB'])$(s).onchange=start;
 $('pause').onclick=()=>{run=!run;$('pause').textContent=run?'止める':'続ける'};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sp=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});

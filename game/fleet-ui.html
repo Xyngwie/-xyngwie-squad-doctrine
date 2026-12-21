@@ -44,14 +44,14 @@ button.on{background:#3b6ea5}
 /*FLEET*/
 </script>
 <script>
-const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
+const $=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d'),FK=/*FLEETK*/null||{};// 毎晩の調整で採用した値（ステージごと）
 const MODES=[['col','縦一列（ドクトリン）'],['solo','1機ずつ先読み'],['chase','ばらばらに追う']];
 for(const k in FLEET.STAGES)$('stage').insertAdjacentHTML('beforeend','<option value="'+k+'">'+FLEET.STAGES[k].name+'　'+FLEET.STAGES[k].sub+'</option>');
 for(const s of['A','B'])for(const[v,n]of MODES)$('m'+s).insertAdjacentHTML('beforeend','<option value="'+v+'">'+n+'</option>');
 function fillG(){const n=FLEET.STAGES[$('stage').value].n;for(const s of['A','B']){const el=$('g'+s),old=el.value;el.innerHTML='';for(let g=1;g<=n;g*=2)if(n%g===0)el.insertAdjacentHTML('beforeend','<option value="'+g+'">'+g+'</option>');if([...el.options].some(o=>o.value===old))el.value=old}}
 $('stage').onchange=()=>{fillG();start()};fillG();
 let st=null,sp=16,run=true,lk=0;
-function start(){const o={A:{mode:$('mA').value,groups:+$('gA').value},B:{mode:$('mB').value,groups:+$('gB').value}};st=FLEET.newBattle($('stage').value,o,FLEET.rng((Math.random()*1e9)|0));lk=0;$('log').innerHTML='';run=true;$('pause').textContent='止める'}
+function start(){const key=$('stage').value,k=FK[key]||FK[key.replace('32','4')]||{},o={A:{mode:$('mA').value,groups:+$('gA').value,k},B:{mode:$('mB').value,groups:+$('gB').value,k}};st=FLEET.newBattle($('stage').value,o,FLEET.rng((Math.random()*1e9)|0));lk=0;$('log').innerHTML='';run=true;$('pause').textContent='止める'}
 $('go').onclick=start;for(const s of['mA','mB','gA','gB'])$(s).onchange=start;
 $('pause').onclick=()=>{run=!run;$('pause').textContent=run?'止める':'続ける'};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sp=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
