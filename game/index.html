@@ -80,6 +80,7 @@ th{font-size:12px;color:var(--mut)}
   </div>
   <aside class="panel">
     <h2>人数</h2>
+    <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="allStages">ほかのステージも出す（展示は4人と32人）</label>
     <div class="seg five" id="sSize"><button data-v="2">2</button><button data-v="4">4</button><button data-v="8">8</button><button data-v="16">16</button><button data-v="32">32</button></div>
     <div class="seg" id="sSize2" style="margin-top:6px;grid-template-columns:1fr"><button data-v="bhd">墜落機の防衛（32人・負け前提）</button></div>
     <p class="hint" id="bhdHint" hidden>墜落したヘリを32人で守ります。勝つには、100m先の小屋の通信機まで予備の2組を走らせて応援を呼び、300秒後に来るヘリ2機から友軍64人（中堅）が降りて周りを押さえ、倒れた隊員を運びます。最後は96人全員でヘリに乗って帰ります。敵は地図の端から途切れずに来て、だんだん増えて腕も上がります。何秒耐えて何人倒せたかを記録します。1人280発と手榴弾2個。弾は相方や予備から受け取るか、ヘリの弾薬箱で補充します。前の敵が少ないときは、両隣の援護で打って出て押し返します。</p><p class="hint" id="bhdBest" hidden></p>
@@ -1413,7 +1414,7 @@ function stepOp(st,o){if(!o.alive)return;if(st.hz&&HZ.reflex(st,o))return;const 
   else if(o.state==='cover'){want=o.coverDir!=null?o.coverDir:ang(sub(F(d,d.depth,0),o.pos));
     // 相方が死角を見に行く間は、入ってきたドア（後方）を見張る
     if(o.mate&&o.mate.alive&&o.mate.state==='clearing'&&tm.k>0){want=ang(sub(d.c,o.pos));if(!o.rearSaid){o.rearSaid=1;say(st,o,['後ろは見てる','ドアは任せろ'])}}else o.rearSaid=0}
-  else if(o.state==='cx'){if(o.path.length&&!(o.cxPause>st.t)){sp=(o.cxSp||1.6)*ms;if(o.tgt)sp*=S.stopShoot;if(moveAlong(st,o,sp,false))o.path=[]}want=o.path.length&&!(o.cxPause>st.t)&&o.cxLook&&!o.cxDoor&&['retreat_guard','corridor_hold','watch'].includes(o.cxRole)&&!(typeof global!=='undefined'&&global.NOGLANCE)&&Math.floor(st.t/.8)%2&&Math.abs(wrap(ang(sub(o.cxLook,o.pos))-ang(sub(o.path[0],o.pos))))<1.75?ang(sub(o.cxLook,o.pos)):o.path.length&&!(o.cxPause>st.t)?(o.cxDoor&&len(sub(o.cxDoor,o.pos))<6?ang(sub(o.cxDoor,o.pos)):ang(sub(o.path[0],o.pos))):o.cxLook?ang(sub(o.cxLook,o.pos)):null}
+  else if(o.state==='cx'){if(o.path.length&&!(o.cxPause>st.t)){sp=(o.cxSp||1.6)*ms;if(o.tgt)sp*=Math.max(S.stopShoot,typeof global!=='undefined'&&global.CXMF!=null?global.CXMF:.25);if(moveAlong(st,o,sp,false))o.path=[]}want=o.path.length&&!(o.cxPause>st.t)&&o.cxLook&&!o.cxDoor&&['retreat_guard','corridor_hold','watch'].includes(o.cxRole)&&!(typeof global!=='undefined'&&global.NOGLANCE)&&Math.floor(st.t/.8)%2&&Math.abs(wrap(ang(sub(o.cxLook,o.pos))-ang(sub(o.path[0],o.pos))))<1.75?ang(sub(o.cxLook,o.pos)):o.path.length&&!(o.cxPause>st.t)?(o.cxDoor&&len(sub(o.cxDoor,o.pos))<6?ang(sub(o.cxDoor,o.pos)):ang(sub(o.path[0],o.pos))):o.cxLook?ang(sub(o.cxLook,o.pos)):null}
   else if(o.state==='clearing'){sp=1.5*ms;if(o.tgt)sp*=S.stopShoot;want=o.lookAt?ang(sub(o.lookAt,o.pos)):null;
     if(!o.path.length||moveAlong(st,o,sp,true)){o.state='cover';o.coverDir=o.lookAt?ang(sub(o.lookAt,o.pos)):o.face}}
   else if(o.state==='tohold'){const dw=doorWatch(st,o);sp=1.6*ms*(dw?.7:1);if(o.tgt)sp*=S.stopShoot;want=dw?ang(sub(F(dw,2.5,0),o.pos)):ang(sub(o.holdLook,o.pos));if(!o.path.length||moveAlong(st,o,sp,true))o.state='hold'}
@@ -1770,7 +1771,7 @@ const cv=$('cv'),cx=cv.getContext('2d');
 let W=14,H=10,S=80;const lv=()=>LEVELS.find(l=>l.key===(cfg.size==='2'?cfg.stage:cfg.hz&&cfg.size==='32'?(cfg.hz==='x'?'hzx32':cfg.hzLv==='hz32w'?'hz32w':'hz32'):cfg.hz&&cfg.size==='4'?'hz4':'sq'+cfg.size))||LEVELS[0];
 const SK=CQB.SKILL;
 const sharedCopy=()=>JSON.parse(JSON.stringify(SHARED_EXP||{d:{},m:{},rounds:{}}));
-let cfg={exp:sharedCopy(),expBase:(SHARED_EXP||{}).updated||'',learn:true,growth:{0:{},1:{}},size:'2',stage:'house',entry:'hook',flash:true,skill:['vet','vet']},hist=[],speed=1,auto=true,round=0;
+let cfg={exp:sharedCopy(),expBase:(SHARED_EXP||{}).updated||'',learn:true,growth:{0:{},1:{}},size:'4',allStages:false,stage:'house',entry:'hook',flash:true,skill:['vet','vet']},hist=[],speed=1,auto=true,round=0;
 let st=null,acc=0,last=0,doneAt=null,autoGo=null;
 
 function restore(d){if(d&&d.cfg)cfg=Object.assign(cfg,d.cfg);cfg.growth=cfg.growth||{0:{},1:{}};const base=(SHARED_EXP||{}).updated||'';if(!cfg.exp||cfg.expBase!==base){cfg.exp=sharedCopy();cfg.expBase=base}if(cfg.learn==null)cfg.learn=true;if(d&&d.hist)hist=d.hist;if(d&&d.speed)speed=d.speed;if(d&&d.auto!=null)auto=d.auto;round=hist.length}
@@ -1779,7 +1780,8 @@ window.claude?.hot?.snapshot?.(()=>({cfg,hist,speed,auto}));
 function bindSeg(id,get,set){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===get())));
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);paint();applyCfg()});paint()}
 // 並ぶまでの変更はこの回に反映、突入後の変更は次の回から
-function applyCfg(){$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if(st.L!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=cfg.skill[o.i%2];o.S=SK[o.sk]})}
+function applyDemo(){const all=!!cfg.allStages;if(!all&&!['4','32'].includes(cfg.size))cfg.size='4';$('allStages').checked=all;$('sSize').querySelectorAll('button').forEach(b=>{b.hidden=!all&&!['4','32'].includes(b.dataset.v);b.setAttribute('aria-pressed',b.dataset.v===cfg.size)});$('sSize').style.gridTemplateColumns=all?'':'1fr 1fr';$('sSize2').hidden=!all}
+function applyCfg(){applyDemo();$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if(st.L!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=cfg.skill[o.i%2];o.S=SK[o.sk]})}
 
 function newRound(){setTimeout(renderLegend,0);setTimeout(renderExp,0);const L=lv();W=L.W;H=L.H;cv.width=1400;cv.height=Math.round(1400*H/W);st=CQB.newGame(L,JSON.parse(JSON.stringify(cfg)));doneAt=null;autoGo=null;$('go').disabled=true;$('ban').classList.remove('on');renderLog();renderChecks()}
 
@@ -1922,13 +1924,13 @@ function body(p,f,col,txt,stun,hurt){const r=S*.24;cx.fillStyle=col;cx.beginPath
 function bubble(p,t,a,i){cx.globalAlpha=Math.max(0,a);cx.font=`700 ${Math.round(S*.22)}px "Noto Sans JP"`;const w=cx.measureText(t).width+S*.24,hh=S*.36,x=X(p)-w/2,y=Y(p)-S*.75-(i?0:S*.0);
   cx.fillStyle='#f4f6f7';cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,hh,S*.08):cx.rect(x,y,w,hh);cx.fill();cx.fillStyle='#111719';cx.textAlign='center';cx.fillText(t,X(p),y+hh*.7);cx.globalAlpha=1}
 
-function start(d){restore(d||{});$('auto').checked=auto;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍';
+function start(d){restore(d||{});if(cfg.allStages==null)cfg.allStages=false;$('allStages').onchange=e=>{cfg.allStages=e.target.checked;applyCfg()};applyDemo();$('auto').checked=auto;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍';
   $('sStage').innerHTML=LEVELS.map(l=>`<button data-v="${l.key}">${l.name}<small>${l.sub}</small></button>`).join('');
   bindSeg('sStage',()=>cfg.stage,v=>cfg.stage=v);bindSeg('sSize',()=>cfg.size||'2',v=>cfg.size=v);bindSeg('sSize2',()=>cfg.size||'2',v=>cfg.size=v);$('sSize').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$('sSize2').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}));$('sSize2').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{$('sSize').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))}));$('stageBox').hidden=(cfg.size||'2')!=='2';$('sizeHint').hidden=(cfg.size||'2')==='2';
   renderExp();$('learn').checked=cfg.learn!==false;$('learn').onchange=e=>{cfg.learn=e.target.checked;renderExp()};$('resetE').onclick=()=>{cfg.exp=sharedCopy();renderExp()};
   renderGrowth();$('resetG').onclick=()=>{cfg.growth={0:{},1:{}};renderGrowth()};
   bindSeg('sA',()=>cfg.skill[0],v=>cfg.skill[0]=v);bindSeg('sB',()=>cfg.skill[1],v=>cfg.skill[1]=v);
-  renderHist();newRound();requestAnimationFrame(frame)}
+  renderHist();applyCfg();newRound();requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
