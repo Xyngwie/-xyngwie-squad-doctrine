@@ -248,8 +248,19 @@ function cxCover(st,p,look){if((typeof global!=='undefined'&&global.NOCOVER))ret
   let best=null;for(const r of[0,.6,1.2,2,3,4])for(let k=0;k<(r?12:1);k++){const a=k/12*6.283,q=[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r];if(inObst(L,q,.45))continue;const lp=add(q,mul(dir,8));if(!los(st.ws,q,lp))continue;if(r&&!los(st.ws,p,q))continue;if(near(q)){best=q;break}}
   return best||p}
 function norm(v){const L=len(v)||1;return[v[0]/L,v[1]/L]}
+// 8人のバディ組で負傷者が出たら、本隊の予備（いなければ根元の通路役）と入れ替える。負傷者は本隊へ下がって手当てを受け、後方に回る
+function cxBuddySwap(st,X){const A=X.buddyOf;if(!A||!['ACTIVE','DONE'].includes(A.status))return;
+  for(const o of X.units){if(!(o.alive&&o.hp<2&&!o.cxCas&&!o.treated&&!o.bsw))continue;
+    const AU=cxAvail(A).filter(u=>u.hp===2&&!u.cxBusy&&!u.cxIn);let r=AU.find(u=>u.cxRole==='reserve');if(!r&&AU.length>=4)r=AU.find(u=>u.cxRole==='corridor_hold');if(!r)r=A.status==='DONE'?AU[0]:null;if(!r)continue;
+    if(len(sub(r.pos,o.pos))>45)continue;
+    A.units=A.units.filter(u=>u!==r);X.units.push(r);r.cxRole=null;r.cxKeep=0;r.cxPeri=false;
+    X.units=X.units.filter(u=>u!==o);A.units.push(o);o.bsw=1;o.cxKeep=0;o.cxCas=1;o.cxRole='wounded';A.medicQ=A.medicQ||[];A.medicQ.push(o);
+    const back=A.contactPt||A.lastSafe||A.start;if(back&&len(sub(back,o.pos))>2)cxGo(o,back,o.pos,.9);
+    const tip=cxAvail(X).find(u=>u!==r)||r;cxGo(r,X.lastSafe&&len(sub(X.lastSafe,tip.pos))<20?X.lastSafe:tip.pos,tip.pos,1.6);
+    X.relinkNeed=1;st.flags.bswap=(st.flags.bswap||0)+1;log(st,cxTag(st,X)+o.name+'が負傷。'+A.name+'の'+r.name+'と入れ替わり、'+o.name+'は'+A.name+'へ下がって手当てを受ける','info');return}}
 function cxStepChain(st,X){for(const u of X.units)if(u.cxIn&&(!u.path.length||!u.alive))u.cxIn=false;const U=cxAvail(X);if(X.status!=='ACTIVE')return;if(!U.length){if(st.cxs.length<2)X.status='COLLAPSED';return}
   if(!X.contactPt&&!(typeof global!=='undefined'&&global.NOFWD)&&(U.some(u=>u.tgt)||X.units.some(u=>u.hp<2))){const tip=cxNode(X,'room_clear');const D0=cxTask(X)&&cxTask(X).door?st.L.doors[cxTask(X).door]:null;X.contactPt=D0?cxSafe(st,D0,1,1.3):(tip?tip.unit.pos.slice():U[0].pos.slice());X.lastSafe=X.contactPt.slice();log(st,cxTag(st,X)+'接敵。ここを中間の支え（補給・バックアップ）にする','info')}
+  if(X.buddyOf&&!(typeof global!=='undefined'&&global.NOBSWAP))cxBuddySwap(st,X);
   for(const o of X.units){if(o.alive&&o.hp<2&&!o.cxCas&&!o.cxKeep&&!(typeof global!=='undefined'&&global.NOKEEPW)&&(X.units.filter(u=>u.alive).length<=2&&X.units.some(u=>u!==o&&u.alive&&u.hp===2)||st.cxs.length<2&&!X.units.some(u=>u!==o&&u.alive&&!u.cxCas))){o.cxKeep=1;X.relinkNeed=1;const h=X.units.find(u=>u!==o&&u.alive&&u.hp===2);log(st,cxTag(st,X)+o.name+(h?'は負傷したので先端に回り、'+h.name+'が突入する':'は負傷したが、1人で続ける'),'info');continue}if(o.cxKeep&&o.alive)continue;
   if((!o.alive||o.hp<2)&&!o.cxCas){o.cxCas=1;o.cxRole='wounded';if(o.alive){X.medicQ.push(o);if(!(typeof global!=='undefined'&&global.NOWDRAW)){const back=X.contactPt||X.lastSafe||X.start;if(back&&len(sub(back,o.pos))>2)cxGo(o,back,o.pos,.9)}}log(st,cxTag(st,X)+o.name+(o.alive?'が負傷。チェーンから外れる':'が倒れた。チェーンから外れる'),'bad');X.relinkNeed=1}}
   X.medicQ=X.medicQ.filter(o=>o.alive&&!o.treated);if(X.medicFor&&!X.medicFor.alive){X.medicFor=null;if(X.phase==='medic'){cxNext(st,X,'手当ての相手が倒れた');return}}
