@@ -171,6 +171,31 @@ const alv=tm=>tm.ops.filter(o=>o.alive);
 function rallyOf(st,tm){const R=st.L.rally;if(!R||!R.length)return null;if(geoOn(st)){const c=ctrOf(tm);if(c){let b=null,bd=1e9;for(const r of R){const d=pathLen(st,c,r.p);if(d<bd){bd=d;b=r}}if(b)return b}}return R.find(r=>r.blk===tm.blk)||R[0]}
 // 担当を終えた組は集結地点へ合流して予備になる（1人は前、1人は後ろを見張る）
 // 集結地点の並び位置：通路や通りの向きに沿って1組ずつ並べ、壁の外や家具の中には置かない
+function rayLen(ws,p,a,R){const d=[Math.cos(a),Math.sin(a)];if(los(ws,p,add(p,mul(d,R))))return R;let lo=0,hi=R;for(let k=0;k<6;k++){const m=(lo+hi)/2;if(los(ws,p,add(p,mul(d,m))))lo=m;else hi=m}return lo}
+/* 射界の効き：視野（±50°）の中で、壁と味方に遮られずに撃てる距離の平均（0〜1、14mで1） */
+function fieldOf(st,o,p,a){const R=14,H=50*D2R,N=9;let s=0;/* 閉じたドアは敵が来る所なので、壁と違って先まで見通す扱い */const ws=typeof global!=='undefined'&&global.FACEDOOR?st.ws:(st.wsND||(st.wsND=grid(st.L.walls.slice())));const al=st.ops.filter(u=>u!==o&&u.alive&&len(sub(u.pos,p))<R);for(let i=0;i<N;i++){const b=a-H+2*H*i/(N-1),d=[Math.cos(b),Math.sin(b)];let L=rayLen(ws,p,b,R);for(const u of al){const v=sub(u.pos,p),t=v[0]*d[0]+v[1]*d[1];if(t>.3&&t<L&&Math.abs(v[0]*d[1]-v[1]*d[0])<.45)L=t}s+=L}return s/(N*R)}
+/* 背中側（見ていない方向）に壁・家具があるか：0〜1。閉じたドアは盾にならない扱い */
+function backCov(st,p,a){const ws=st.wsND||(st.wsND=grid(st.L.walls.slice()));let c=0;/* 見ていない方向＝視野（±50°）の外、左右90°から真後ろまで */for(let k=-3;k<=3;k++){const b=a+Math.PI+k*30*D2R;if(rayLen(ws,p,b,1.3)<1.3||inObst(st.L,add(p,[Math.cos(b)*.7,Math.sin(b)*.7]),.05))c++}return c/7}
+/* 射界が狭い（壁や味方で詰まっている）ときに、受け持ちの向きから大きく外れない範囲で一番広く撃てる向きを探し、足りなければ1mまで位置をずらす。
+   位置を選ぶときは、背中側に壁や遮蔽物がある所を優先する（神宮さんの指示 2026-12-22） */
+function faceOpt(st,o,base){const G=typeof global!=='undefined'?global:{};if(G.OLDFACE)return base;const F0=.4,WB=G.NOBACK||st.ops.length<=2?0:.15;/* 2人では先端の見張りが持ち場を離れると突入の援護が薄くなるので、背中の守りでは動かない */
+  if(o.fo&&st.t<o.fo.t)return o.fo.a;
+  const f0=fieldOf(st,o,o.pos,base),b0=WB?backCov(st,o.pos,base):0;st.flags.faceChk=(st.flags.faceChk||0)+1;
+  const narrow=f0<F0,open=WB&&b0<.4&&!o.foBackDone;
+  if(!narrow&&!open){o.fo={t:st.t+.8,a:base};o.foQ=null;return base}
+  let best={a:base,v:f0+WB*b0,f:f0,q:null};
+  if(narrow)for(let k=-6;k<=6;k++){if(!k)continue;const a=base+k*15*D2R,f=fieldOf(st,o,o.pos,a),v=f*(.7+.3*Math.cos(k*15*D2R))+WB*(WB?backCov(st,o.pos,a):0);if(v>best.v)best={a,v,f,q:null}}
+  if((best.f<F0||open)&&!G.NOFACEMOVE){for(const r of [.6,1]){for(let j=0;j<8;j++){const b=j*Math.PI/4,q=add(o.pos,[Math.cos(b)*r,Math.sin(b)*r]);if(!walkable(st,q)||!los(st.ws,o.pos,q)||st.ops.some(u=>u!==o&&u.alive&&len(sub(u.pos,q))<.7))continue;
+    for(let k=-4;k<=4;k++){if(!narrow&&Math.abs(k)>1)continue;const a=base+k*20*D2R,f=fieldOf(st,o,q,a);if(!narrow&&f<f0-.05)continue;const v=f*(.7+.3*Math.cos(k*20*D2R))+WB*backCov(st,q,a)-.05*r;if(v>best.v+.06)best={a,v,f,q}}}}}
+  if(open)o.foBackDone=1;
+  if(best.a!==base)st.flags.faceTurn=(st.flags.faceTurn||0)+1;if(best.q){st.flags.faceMove=(st.flags.faceMove||0)+1;if(WB&&backCov(st,best.q,best.a)>b0)st.flags.faceBack=(st.flags.faceBack||0)+1}
+  o.fo={t:st.t+1.2,a:best.a};o.foQ=best.q;return best.a}
+/* 撃たれた隊員が、撃たれたことと方向を味方に知らせる（神宮さんの指示 2026-12-22） */
+function attackRep(st,o,p){if(typeof global!=='undefined'&&global.NOREP)return;if(o.repT!=null&&st.t-o.repT<2)return;o.repT=st.t;st.reps=(st.reps||[]).filter(r=>st.t-r.t<4);st.reps.push({p:p.slice(),t:st.t,by:o});st.flags.reps=(st.flags.reps||0)+1;
+  const rel=wrap(ang(sub(p,o.pos))-o.face),w=Math.abs(rel)<.8?'正面':Math.abs(rel)>2.3?'後ろ':rel>0?'右':'左';say(st,o,['撃たれた、'+w+'から！','被弾、'+w+'！','撃ってきた、'+w+'だ！'])}
+/* 報告を受けた隊員：撃った敵の位置が見える所にいればそちらを、見えなければ撃たれた味方の先（撃たれた方向）を警戒する */
+function repLook(st,o){if(!st.reps||!st.reps.length)return null;let b=null,bd=1e9;for(const r of st.reps){if(st.t-r.t>3||r.by===o||!r.by.alive&&st.t-r.t>1.5)continue;const L=len(sub(r.p,o.pos));if(L>25||L>=bd)continue;
+    if(los(st.ws,o.pos,r.p)){b=r.p;bd=L;continue}const v=sub(r.p,r.by.pos),q=add(r.by.pos,mul(v,Math.min(2.5,len(v))/(len(v)||1)));if(len(sub(r.by.pos,o.pos))<15&&los(st.ws,o.pos,q)){b=q;bd=L+5}}return b}
 function walkable(st,p){const L=st.L;if(inObst(L,p,.35))return false;if((L.halls||[]).some(h=>inRect(h,p,.3)))return true;return Object.values(L.rooms).some(R=>inRect(R.r,p,.35))}
 function rallySlot(st,r,i){const dir=r.dir||[0,1.4],side=r.side||[.8,0];let k=0,n=0;for(;n<40;n++){const b=add(r.p,mul(dir,n)),pa=b,pb=add(b,side);if(walkable(st,pa)&&walkable(st,pb)&&los(st.L.wg,r.p,pa)&&los(st.L.wg,pa,pb)){if(k===i)return[pa,pb];k++}}return[r.p,add(r.p,side)]}
 function goRally(st,tm){const r=rallyOf(st,tm);st.rallyN=st.rallyN||{};const rk=r.blk+'',slot=st.rallyN[rk]=(st.rallyN[rk]||0)+1,sp=rallySlot(st,r,slot-1),off=[0,0];tm.rsp=sp;tm.phase='torally';tm.door=tm.door||{id:'rally',to:'hall',c:r.p,n:[0,-1],l:[1,0],ext:{'-1':1,'1':1},depth:1};
@@ -941,9 +966,13 @@ function stepOp(st,o){if(!o.alive)return;if(st.hz&&HZ.reflex(st,o))return;const 
     if(!o.path.length||moveAlong(st,o,sp,true)){o.state='cover';o.coverDir=o.lookAt?ang(sub(o.lookAt,o.pos)):o.face}}
   else if(o.state==='tohold'){const dw=doorWatch(st,o);sp=1.6*ms*(dw?.7:1);if(o.tgt)sp*=S.stopShoot;want=dw?ang(sub(F(dw,2.5,0),o.pos)):ang(sub(o.holdLook,o.pos));if(!o.path.length||moveAlong(st,o,sp,true))o.state='hold'}
   else if(o.state==='hold'){want=o.holdLook?ang(sub(o.holdLook,o.pos)):null}
+  if(o.state==='cx'&&want!=null&&!o.tgt&&!stunned&&!(o.path.length&&!(o.cxPause>st.t))&&!['room_clear','entry_member'].includes(o.cxRole)){want=faceOpt(st,o,want);
+    if(o.foQ){const v=sub(o.foQ,o.pos),L=len(v),stp=Math.min(L,1.2*DT);if(L<.05)o.foQ=null;else{const q=add(o.pos,mul(v,stp/L));if(walkable(st,q))o.pos=q;else o.foQ=null}}}
+  else if(o.state==='cx'){o.foQ=null;if(o.path.length){o.fo=null;o.foBackDone=0}}
   if(want!=null&&!o.tgt&&!stunned&&['move','tohold','cmove','cx'].includes(o.state)&&o.path&&o.path[0]){const pd=ang(sub(o.path[0],o.pos));if(Math.abs(wrap(want-pd))<.05)want=scanLook(st,o,pd)}
   if(pk&&!o.tgt&&!stunned)want=ang(sub(pk,o.pos));
   if(!o.tgt&&!stunned&&st.dOpen&&st.dOpen.length&&!(typeof global!=='undefined'&&global.NODOORLOOK)&&['hold','watch','cover','over','cx'].includes(o.state)&&!(o.state==='cx'&&o.path.length)){for(let i=st.dOpen.length-1;i>=0;i--){const ev=st.dOpen[i];const own=o.team.door&&o.team.door.c===ev.p&&o.state!=='hold'&&o.state!=='watch'||st.cxOn&&['room_clear','doorway_watch','entry_member'].includes(o.cxRole);if(!own&&st.t-ev.t<1.2&&len(sub(ev.p,o.pos))<14&&len(sub(ev.p,o.pos))>1.6){want=ang(sub(ev.p,o.pos));break}}}
+  if(!o.tgt&&!stunned&&!(o.shotAt&&st.t-o.shotAt.t<2.5)&&['hold','watch','cover','over','cx'].includes(o.state)&&!(o.state==='cx'&&o.path.length&&!(o.cxPause>st.t))){const rp=repLook(st,o);if(rp){want=ang(sub(rp,o.pos));st.flags.repLook=(st.flags.repLook||0)+1}}
   if(o.shotAt&&st.t-o.shotAt.t<2.5&&!o.tgt)want=ang(sub(o.shotAt.p,o.pos));
   else if(o.heardT!=null&&st.t-o.heardT<2.5&&!o.tgt&&['cover','hold','stack','pod','watch','ready'].includes(o.state)&&(!['stack','ready'].includes(o.state)||o.j===1))want=ang(sub(o.heardAt,o.pos));
   if(!o.tgt&&want!=null&&!stunned)o.face=turn(o.face,want,S.turnR*DT);
@@ -1034,7 +1063,7 @@ function stepEn(st,e){if(!e.alive)return;if(!e.alert&&st.t>=e.alertAt){e.alert=t
   if(!e.tgt){const dr=st.L.defense?18:14;let o=spot(st,e,st.ops,(e.alert?70:55)*D2R,dr);if(o&&conceal(st,o)&&len(sub(o.pos,e.pos))>(st.L.defense?12:9))o=null;if(o){e.tgt=o;const pre=e.alert&&inCone(e.face,sub(o.pos,e.pos),15*D2R);
       e.react=pre?(e.heard?.32:.22)+rnd()*.08:e.alert?.5+rnd()*.2:.85+rnd()*.3;if(!e.alert){e.alert=true;e.alertAt=st.t;e.apt=o.pos.slice();onAlert(st,e)}}}
   if(e.tgt){const o=e.tgt,ta=ang(sub(o.pos,e.pos));e.face=turn(e.face,ta,7*DT);e.react-=DT;e.cool-=DT;e.moving=false;if(pkHidden(st,o))e.react=Math.max(e.react,.45+rnd()*.2);if(pkHidden(st,e))e.react=Math.max(e.react,.15);
-    if(e.react<=0&&e.cool<=0&&Math.abs(wrap(ta-e.face))<8*D2R){e.cool=.34;shot(st,e,o,'en');noise(st,e.pos,true);o.shotAt={p:e.pos.slice(),t:st.t};
+    if(e.react<=0&&e.cool<=0&&Math.abs(wrap(ta-e.face))<8*D2R){e.cool=.34;shot(st,e,o,'en');noise(st,e.pos,true);o.shotAt={p:e.pos.slice(),t:st.t};attackRep(st,o,e.pos);
       const p=(o.speed>.4?.35:.5)*rangeF(len(sub(o.pos,e.pos)))*(conceal(st,o)?.6:1)*(o.proneT>st.t?.5:1)*(st.L.defense?(st.rescueOn?1:Math.min(1.8,1+st.t/(st.L.waves.accT||500))):1);if(rnd()<p){o.hp--;o.hitBy=e;o.hitT=st.t;if(o.hp<=0){o.alive=false;o.tgt=null;log(st,e.label+'の射撃で'+o.name+'が倒れた','bad');{const back=Math.abs(wrap(ang(sub(e.pos,o.pos))-o.face))>Math.PI/2,k=e.flanking?'dieFlank':back?'dieBack':['ready','waitbang','stack'].includes(o.state)?'dieDoor':o.speed>.4?'dieMove':'dieDuel';ev(st,o,k);
       if(!st.firstDeath){st.firstDeath=1;coach(st,{dieFlank:o.name+'は回り込んだ敵に後ろから撃たれた。来た方向を誰が見ていたか考えろ',dieBack:o.name+'は背中側の隅から撃たれた。入ってすぐの隅を相方と分担しろ',dieDoor:o.name+'は戸口の前で待つ間に撃たれた。開いたドアの線に立つな',dieMove:o.name+'は動きながらの撃ち合いで負けた。止まって撃て',dieDuel:o.name+'は撃ち合いで先を取られた。閃光弾で先手を取れ'}[k])}}for(const m of o.team.ops)if(m!==o&&m.alive)say(st,m,[o.name+'がやられた！',o.name+'ダウン！'])}else{log(st,o.name+'が被弾（負傷、動きが鈍る）','bad');say(st,o,['被弾！まだやれる','当たった！','くそ、撃たれた']);if(o.speed>.4||o.tgt)advise(st,o,'hitmove')}}}
     return}
@@ -1053,6 +1082,6 @@ function onAlert(st,e){
       const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...(fl.to?route(st,F(d,-inw*.8,0),fl.to):fl.path.map(p=>p.slice()))];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
     else{e.path=[]}}}
 
-return{shapeSig,cxWant,SKILL_BASE:SKILL,affOf,coPt,rootOf,threatNear,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
+return{backCov,fieldOf,shapeSig,cxWant,SKILL_BASE:SKILL,affOf,coPt,rootOf,threatNear,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
 })();
 if(typeof module!=='undefined')module.exports=CQB;
