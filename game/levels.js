@@ -270,12 +270,13 @@ var RANDMAP=(function(){
  function hideSpot(L,k,R){const r=L.rooms[k].r,doors=Object.values(L.doors).filter(d=>d.to===k||d.from===k),m=.55,C=[[r[0]+m,r[1]+m],[r[2]-m,r[1]+m],[r[0]+m,r[3]-m],[r[2]-m,r[3]-m]].filter(p=>!inObst(L,p,.35)&&doors.every(d=>dist(d.c,p)>2.4));
   for(const o of L.obst){const c=[(o[0]+o[2])/2,(o[1]+o[3])/2];if(!inR(r,c,0))continue;for(const p of[[o[0]-.5,c[1]],[o[2]+.5,c[1]],[c[0],o[1]-.5],[c[0],o[3]+.5]])if(inR(r,p,.4)&&!inObst(L,p,.3)&&doors.every(d=>dist(d.c,p)>2.4))C.push(p)}
   return C.length?pick(R,C):spot(L,r,R,.6)}
- function loopIn(L,r,R,n){for(let t=0;t<40;t++){if(n>=4){const i=.9+R()*.9,j=.9+R()*.9;if(r[2]-r[0]-2*i<1.2||r[3]-r[1]-2*j<1.2)continue;const q=[[r[0]+i,r[1]+j],[r[2]-i,r[1]+j],[r[2]-i,r[3]-j],[r[0]+i,r[3]-j]];if(q.every(p=>!inObst(L,p,.45)))return q}
-   else{const W=r[2]-r[0],H=r[3]-r[1],a=.8+R()*.8,b=.8+R()*.8;const q=W>=H?[[r[0]+a+R()*W*.2,(r[1]+r[3])/2],[r[2]-b-R()*W*.2,(r[1]+r[3])/2]]:[[(r[0]+r[2])/2,r[1]+a+R()*H*.2],[(r[0]+r[2])/2,r[3]-b-R()*H*.2]];if(q.every(p=>!inObst(L,p,.45)))return q}}return null}
+ const segOk=(L,q)=>{for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];if(q.length<3&&i===1)break;for(let u=1;u<10;u++){const p=[a[0]+(b[0]-a[0])*u/10,a[1]+(b[1]-a[1])*u/10];if(inObst(L,p,.4))return false}}return true};
+ function loopIn(L,r,R,n){for(let t=0;t<40;t++){if(n>=4){const i=.9+R()*.9,j=.9+R()*.9;if(r[2]-r[0]-2*i<1.2||r[3]-r[1]-2*j<1.2)continue;const q=[[r[0]+i,r[1]+j],[r[2]-i,r[1]+j],[r[2]-i,r[3]-j],[r[0]+i,r[3]-j]];if(q.every(p=>!inObst(L,p,.45))&&segOk(L,q))return q}
+   else{const W=r[2]-r[0],H=r[3]-r[1],a=.8+R()*.8,b=.8+R()*.8;const q=W>=H?[[r[0]+a+R()*W*.2,(r[1]+r[3])/2],[r[2]-b-R()*W*.2,(r[1]+r[3])/2]]:[[(r[0]+r[2])/2,r[1]+a+R()*H*.2],[(r[0]+r[2])/2,r[3]-b-R()*H*.2]];if(q.every(p=>!inObst(L,p,.45))&&segOk(L,q))return q}}return null}
  function respawnEnemies(L,R){for(const E of L.enemies){const Rm=L.rooms[E.room];if(!Rm||Rm.open)continue;const r=Rm.r,W=r[2]-r[0],H=r[3]-r[1];
    if(E.area){const aw=Math.max(1.8,W*(.4+R()*.35)),ah=Math.max(1.8,H*(.4+R()*.35)),x=r[0]+.6+R()*Math.max(0,W-1.2-aw),y=r[1]+.6+R()*Math.max(0,H-1.2-ah);E.area=[x,y,Math.min(r[2]-.6,x+aw),Math.min(r[3]-.6,y+ah)]}
    if(E.hide)E.hide=hideSpot(L,E.room,R);
-   if(E.loop){const q=loopIn(L,r,R,E.loop.length);if(q)E.loop=q}
+   if(E.loop){const q=loopIn(L,r,R,E.loop.length);if(q)E.loop=q;else if(!segOk(L,E.loop)){E.kind='cover';delete E.loop;delete E.flank}}
    if(E.pos)E.pos=spot(L,r,R,.8)}}
  // ---- 入る順番：通路（と開けた場所）から、まだ入っていない部屋のドアのうち近いものから
  function order(L,start,only){const vis=new Set(['hall']);for(const k in L.rooms)if(L.rooms[k].open)vis.add(k);const want=k=>!L.rooms[k].open&&(!only||only.has(k));const out=[];let pos=start;
