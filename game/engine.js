@@ -93,12 +93,12 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;if(typeof L.make==='fun
   log(st,'隊員が廊下を進み、最初のドアへ向かう');return st}
 
 // 敵の数（神宮さんの指示 2026-12-22）：敵は最初の配置と増援を合わせて、いつも味方の1.5倍（切り上げ）以上。足りない分は増援で合わせる。閉所では外から拠点へ帰ってくる敵として出る
-function extraReinf(st){const L=st.L;if(L.defense||L.hz||(typeof global!=='undefined'&&global.OLDRATIO))return[];const want=Math.ceil(st.ops.length*1.5),have=st.en.length+(L.reinf||[]).reduce((a,R)=>a+R.n,0);let d=want-have;if(d<=0)return[];
+function extraReinf(st){const L=st.L;if(L.defense||L.hz||(typeof global!=='undefined'&&global.OLDRATIO))return[];const ratio=(typeof global!=='undefined'&&global.RATIO)||(L.ratio)||(L.base&&L.base.ratio)||1.5,want=Math.ceil(st.ops.length*ratio),have=st.en.length+(L.reinf||[]).reduce((a,R)=>a+R.n,0);let d=want-have;if(d<=0)return[];
   const sp=st.ops.reduce((a,o)=>[a[0]+o.pos[0]/st.ops.length,a[1]+o.pos[1]/st.ops.length],[0,0]),C=[];
   const areas=(L.halls||[]).concat(Object.values(L.rooms).filter(R=>R.open).map(R=>R.r));for(const r of areas)for(let x=r[0]+.7;x<r[2]-.6;x+=1)for(let y=r[1]+.7;y<r[3]-.6;y+=1){const p=[x,y];if(!inObst(L,p,.6)&&!Object.values(L.rooms).some(R=>!R.open&&inRect(R.r,p,-.4)))C.push({p,d:len(sub(p,sp))})}
   if(!C.length)return[];C.sort((a,b)=>b.d-a.d);const far=C.slice(0,Math.max(1,Math.ceil(C.length*(L.big?.15:.3))));
   const doors=Object.values(L.doors).filter(D=>L.rooms[D.to]&&!L.rooms[D.to].open&&(D.from==='hall'||L.rooms[D.from]&&L.rooms[D.from].open));
-  const small=st.ops.length<=8,per=small?2:4,out=[];let k=0;
+  const small=st.ops.length<=8,per=Math.max(small?2:4,Math.ceil(d/8)),out=[];let k=0;
   while(d>0){const n=Math.min(per,d);d-=n;const P=far[Math.floor(rnd()*far.length)].p,D=doors.length?doors[Math.floor(rnd()*doors.length)]:null;
     out.push({at:(small?12:18)+k*(small?6:7)+Math.floor(rnd()*5),n,pos:P,from:small?'外（拠点へ帰ってきた敵）':'地図の端（足りない分の増援）',toward:D?F(D,-1.5,0):[L.W/2,L.H/2],extra:true});k++}
   return out}
