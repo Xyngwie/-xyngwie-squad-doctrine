@@ -35,14 +35,18 @@ for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))co
   L.teams.forEach((T,ti)=>T.spawn.forEach((_,j)=>{if(r0()<.5)return;const k=ti+':'+j,m=cand.m[L.key][k]=Object.assign({},base0,cand.m[L.key][k]||{});
     // 妨害などの入るステージでは、警報への反応（hzr）・避ける距離の余裕（hzd）・煙幕を置く位置（hzs）も動かす
     const keys=L.defense?['stop','res','nr']:L.hz?['stop','dly','spd','hzr','hzd','hzs']:chain?['stop','dly','spd']:['pat','stop','lat'],which=keys[r0()*keys.length|0],step={pat:.05,stop:.05,lat:.06,res:10,nr:1,dly:.05,spd:.15,hzr:.05,hzd:.5,hzs:.05}[which],lim={pat:.3,stop:.3,lat:.25,res:40,nr:3,dly:.15,spd:.45,hzr:.3,hzd:4,hzs:.2}[which];m[which]=Math.max(-lim,Math.min(lim,+(m[which]+(r0()<.5?-step:step)).toFixed(3)))}));
+  // 建物の形ごとの入り方（2人目の間・入る速さ・確認にかける時間）も少しずつ動かす。形の学びはステージをまたいで使う（2026-12-22 ランダム配置にしたので、ドアの名前ではなく形で覚える）
+  exp.s=exp.s||{};cand.s=cand.s||{};const shapeKeys=[];
+  if(chain&&!L.defense&&!L.hz&&C.shapeSig){const sigs={};for(const sd of[11,23,37,51]){const g=C.newGame(L,{skill:['vet','vet'],growth:{},cxSquad:true},rng(sd+(Date.now()%9973)));for(const id in g.L.doors){const k=C.shapeSig(g.L,g.L.doors[id]);if(k)sigs[k]=1}}
+    const ks=Object.keys(sigs);for(let i=0;i<Math.min(4,ks.length);i++){const k=ks[r0()*ks.length|0],which=['dly','spd','sr'][r0()*3|0],step={dly:.05,spd:.15,sr:2}[which],lim={dly:.15,spd:.45,sr:6}[which],v=cand.s[k]=Object.assign({dly:0,spd:0,sr:0},cand.s[k]||{});v[which]=Math.max(-lim,Math.min(lim,+(v[which]+(r0()<.5?-step:step)).toFixed(3)));shapeKeys.push(k)}}
   // 回数を重ねて、ドアごとの選び方を候補の上で学ぶ
   for(let r=0;r<train;r++){const st=play(L,cand,true,null);C.learn(cand,st)}
   // 同じ場面で比べる
   const seeds=Array.from({length:evalN},(_,i)=>(Date.now()%100000)*131+i*7919);
   const cur=score(L,exp,seeds),nw=score(L,cand,seeds),eps=1e-9,adopt=L.defense?(nw.win>cur.win+eps||nw.win>=cur.win-eps&&nw.t>=cur.t-eps&&nw.k>=cur.k-eps):nw.loss<=cur.loss+eps&&nw.dead<=cur.dead+eps&&nw.missed<=cur.missed+eps&&nw.fail<=cur.fail+eps&&(nw.worst==null||cur.worst==null||nw.worst<=cur.worst+.02);// 妨害ありは、いちばん悪い要素の倒れる割合も2ポイント以上は悪くしない
   exp.obs[L.key]=cand.d[L.key];exp.rounds[L.key]=cand.rounds[L.key];
-  if(adopt){exp.d[L.key]=cand.d[L.key];exp.m[L.key]=cand.m[L.key]}
-  const row={day,run:RUN,mode:'chain',stage:L.key,name:L.name||L.key,train,evalN,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
+  if(adopt){exp.d[L.key]=cand.d[L.key];exp.m[L.key]=cand.m[L.key];for(const k of new Set(shapeKeys))exp.s[k]=cand.s[k]}
+  const row={day,run:RUN,mode:'chain',stage:L.key,name:L.name||L.key,train,evalN,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,shapes:[...new Set(shapeKeys)],sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
   if(L.defense)console.log(L.key,'回した回数',train,'比べた場面',evalN,'耐えた秒数',cur.t.toFixed(0),'→',nw.t.toFixed(0),'倒した人数',cur.k.toFixed(0),'→',nw.k.toFixed(0),'帰還',pct(cur.win),'→',pct(nw.win),adopt?'採用':'不採用（今のまま）',row.sec+'秒');
   else console.log(L.key,L.hz&&nw.worst!=null?'いちばん悪いカード '+pct(cur.worst)+' → '+pct(nw.worst):'','回した回数',train,'比べた場面',evalN,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
 exp.updated=day;fs.writeFileSync(expPath,JSON.stringify(exp));
