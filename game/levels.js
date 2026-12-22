@@ -379,7 +379,9 @@ var RANDMAP=(function(){
 LEVELS.makeBlock=makeBlock;
 // ランダム配置にするステージ（比べる用・状況カード・防衛訓練は固定のまま）
 // 敵の倍率（神宮さんの指示 2026-12-22）：味方の人数に対する敵の合計（最初の配置＋増援）。作戦成功率が50%前後になるよう段階的に上げて決めた
-const RATIO={house:3,row3:6,tee:4,side:4,hall:3.5,chain4:4.75,sq4:3.75,sq8:5.25,sq16:3.2,sq32:2.8};
-for(const L of LEVELS){if(RATIO[L.key])L.ratio=RATIO[L.key];if(['house','row3','tee','side','hall','chain4'].includes(L.key))L.gen='shape';if(L.key==='sq4'||L.key==='sq8'){L.gen='block';L.people=+L.key.slice(2)}if(L.key==='sq16')L.gen='factory';if(L.key==='sq32')L.gen='field';
+const RATIO={house:3,row3:5.25,tee:4,side:4,hall:3.5,chain4:4.25,sq4:2.75,sq8:4.5,sq16:2.7,sq32:2.5};
+/* 高難度（神宮さんの指示 2026-12-23）：撤退を入れる前、12/22までの敵の数。通常の倍率は撤退を成功に数えずに成功率50%前後へ下げた */
+const RATIO_HARD={house:3,row3:6,tee:4,side:4,hall:3.5,chain4:4.75,sq4:3.75,sq8:5.25,sq16:3.2,sq32:2.8};
+for(const L of LEVELS){if(RATIO[L.key])L.ratio=RATIO[L.key];if(RATIO_HARD[L.key])L.ratioHard=RATIO_HARD[L.key];if(['house','row3','tee','side','hall','chain4'].includes(L.key))L.gen='shape';if(L.key==='sq4'||L.key==='sq8'){L.gen='block';L.people=+L.key.slice(2)}if(L.key==='sq16')L.gen='factory';if(L.key==='sq32')L.gen='field';
  if(L.gen){L.__src=JSON.stringify(L);L.make=seed=>RANDMAP.make(L,seed)}}
 if(typeof module!=='undefined')module.exports=LEVELS;

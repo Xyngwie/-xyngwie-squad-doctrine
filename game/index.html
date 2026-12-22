@@ -100,6 +100,7 @@ th{font-size:12px;color:var(--mut)}
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
     <label class="chk"><input type="checkbox" id="chain" checked>1人ずつの補充（試し）：穴の空いた組には手前の組から1人を送り、負傷者は後ろへ下げる。外すと前の、組ごとの交代に戻る</label>
+    <label class="chk"><input type="checkbox" id="hard">高難度：敵が多い（12/22までの数。4人は味方の3.75倍、8人は5.25倍など）。外すと成功率50%前後に合わせた数</label>
     <label class="chk"><input type="checkbox" id="cxsq" checked>直列チェーンで回す：全ステージで4人1組のチェーン（人が足りなければ根元から役を外す）を並べて動かし、αβではなく役で色分けする（防衛訓練と比べる用の4人ペアは除く）。外すとペアとタクティカルリンクの形に戻る</label>
     <label class="chk"><input type="checkbox" id="geo" checked>タクティカルリンクを今いる位置で組む（試し）：スタート時の分隊（所属）にこだわらず、近くで手前を押さえている組を根元にする。外すと所属ごとの根元に戻る</label>
     <label class="chk"><input type="checkbox" id="reorg" checked>作戦の区切りで所属へ戻す（試し）：全部クリアして引き上げに入ったら点呼をとり、スタート時の分隊に組み直して所属リンクで下がる</label>
@@ -672,7 +673,7 @@ function exDoorsOf(st){const L=st.L;if(L.defense||L.hz||st.ops.length<4||st.ops.
     for(const[a,b,n]of E){const v=sub(b,a),Lg=len(v),l=mul(v,1/Lg);for(let t=.9;t<=Lg-.9;t+=.5){const m=add(a,mul(l,t));if(!onWall(m)||inAny(add(m,mul(n,.6)))||!inAny(add(m,mul(n,-.6))))continue;if(Object.values(L.doors).some(D=>len(sub(D.c,m))<1.6))continue;if(inObst(L,add(m,mul(n,-.8)),.4))continue;C.push({c:m,l,n:mul(n,-1),d:len(sub(m,sp))})}}}
   if(!C.length)return[];C.sort((a,b)=>b.d-a.d);const out=[C[0]];if(st.ops.length>=8){const c2=C.find(c=>len(sub(c.c,C[0].c))>6&&c.d>C[0].d*.6);if(c2)out.push(c2)}
   return out.map((c,i)=>({id:'外'+(i+1),c:c.c,l:c.l,n:c.n,in:add(c.c,mul(c.n,.7)),ext:{'1':1,'-1':1},depth:1,ex:true}))}
-function extraReinf(st){const L=st.L;if(L.defense||L.hz||(typeof global!=='undefined'&&global.OLDRATIO))return[];const ratio=(typeof global!=='undefined'&&global.RATIO)||(L.ratio)||(L.base&&L.base.ratio)||1.5,want=Math.ceil(st.ops.length*ratio),have=st.en.length+(L.reinf||[]).reduce((a,R)=>a+R.n,0);let d=want-have;if(d<=0)return[];
+function extraReinf(st){const L=st.L;if(L.defense||L.hz||(typeof global!=='undefined'&&global.OLDRATIO))return[];const hard=!!(st.cfg&&st.cfg.hard),ratio=(typeof global!=='undefined'&&global.RATIO)||hard&&(L.ratioHard||L.base&&L.base.ratioHard)||(L.ratio)||(L.base&&L.base.ratio)||1.5,want=Math.ceil(st.ops.length*ratio),have=st.en.length+(L.reinf||[]).reduce((a,R)=>a+R.n,0);let d=want-have;if(d<=0)return[];
   const sp=st.ops.reduce((a,o)=>[a[0]+o.pos[0]/st.ops.length,a[1]+o.pos[1]/st.ops.length],[0,0]),C=[];
   const areas=(L.halls||[]).concat(Object.values(L.rooms).filter(R=>R.open).map(R=>R.r));for(const r of areas)for(let x=r[0]+.7;x<r[2]-.6;x+=1)for(let y=r[1]+.7;y<r[3]-.6;y+=1){const p=[x,y];if(!inObst(L,p,.6)&&!Object.values(L.rooms).some(R=>!R.open&&inRect(R.r,p,-.4)))C.push({p,d:len(sub(p,sp))})}
   if(!C.length)return[];C.sort((a,b)=>b.d-a.d);const far=C.slice(0,Math.max(1,Math.ceil(C.length*(L.big?.15:.3))));
@@ -2087,8 +2088,10 @@ var RANDMAP=(function(){
 LEVELS.makeBlock=makeBlock;
 // ランダム配置にするステージ（比べる用・状況カード・防衛訓練は固定のまま）
 // 敵の倍率（神宮さんの指示 2026-12-22）：味方の人数に対する敵の合計（最初の配置＋増援）。作戦成功率が50%前後になるよう段階的に上げて決めた
-const RATIO={house:3,row3:6,tee:4,side:4,hall:3.5,chain4:4.75,sq4:3.75,sq8:5.25,sq16:3.2,sq32:2.8};
-for(const L of LEVELS){if(RATIO[L.key])L.ratio=RATIO[L.key];if(['house','row3','tee','side','hall','chain4'].includes(L.key))L.gen='shape';if(L.key==='sq4'||L.key==='sq8'){L.gen='block';L.people=+L.key.slice(2)}if(L.key==='sq16')L.gen='factory';if(L.key==='sq32')L.gen='field';
+const RATIO={house:3,row3:5.25,tee:4,side:4,hall:3.5,chain4:4.25,sq4:2.75,sq8:4.5,sq16:2.7,sq32:2.5};
+/* 高難度（神宮さんの指示 2026-12-23）：撤退を入れる前、12/22までの敵の数。通常の倍率は撤退を成功に数えずに成功率50%前後へ下げた */
+const RATIO_HARD={house:3,row3:6,tee:4,side:4,hall:3.5,chain4:4.75,sq4:3.75,sq8:5.25,sq16:3.2,sq32:2.8};
+for(const L of LEVELS){if(RATIO[L.key])L.ratio=RATIO[L.key];if(RATIO_HARD[L.key])L.ratioHard=RATIO_HARD[L.key];if(['house','row3','tee','side','hall','chain4'].includes(L.key))L.gen='shape';if(L.key==='sq4'||L.key==='sq8'){L.gen='block';L.people=+L.key.slice(2)}if(L.key==='sq16')L.gen='factory';if(L.key==='sq32')L.gen='field';
  if(L.gen){L.__src=JSON.stringify(L);L.make=seed=>RANDMAP.make(L,seed)}}
 if(typeof module!=='undefined')module.exports=LEVELS;
 
@@ -2123,7 +2126,7 @@ $('go').onclick=signal;
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
 $('again').onclick=()=>{st=null;newRound()};
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
-$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('cxsq').checked=cfg.cxSquad!==false;cfg.cxSquad=cfg.cxSquad!==false;$('cxsq').onchange=e=>{cfg.cxSquad=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('reorg').checked=cfg.reorg!==false;cfg.reorg=cfg.reorg!==false;$('reorg').onchange=e=>{cfg.reorg=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('hard').checked=!!cfg.hard;$('hard').onchange=e=>{cfg.hard=e.target.checked;newRound()};$('cxsq').checked=cfg.cxSquad!==false;cfg.cxSquad=cfg.cxSquad!==false;$('cxsq').onchange=e=>{cfg.cxSquad=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('reorg').checked=cfg.reorg!==false;cfg.reorg=cfg.reorg!==false;$('reorg').onchange=e=>{cfg.reorg=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;

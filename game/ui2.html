@@ -96,6 +96,7 @@ th{font-size:12px;color:var(--mut)}
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
     <label class="chk"><input type="checkbox" id="chain" checked>1人ずつの補充（試し）：穴の空いた組には手前の組から1人を送り、負傷者は後ろへ下げる。外すと前の、組ごとの交代に戻る</label>
+    <label class="chk"><input type="checkbox" id="hard">高難度：敵が多い（12/22までの数。4人は味方の3.75倍、8人は5.25倍など）。外すと成功率50%前後に合わせた数</label>
     <label class="chk"><input type="checkbox" id="cxsq" checked>直列チェーンで回す：全ステージで4人1組のチェーン（人が足りなければ根元から役を外す）を並べて動かし、αβではなく役で色分けする（防衛訓練と比べる用の4人ペアは除く）。外すとペアとタクティカルリンクの形に戻る</label>
     <label class="chk"><input type="checkbox" id="geo" checked>タクティカルリンクを今いる位置で組む（試し）：スタート時の分隊（所属）にこだわらず、近くで手前を押さえている組を根元にする。外すと所属ごとの根元に戻る</label>
     <label class="chk"><input type="checkbox" id="reorg" checked>作戦の区切りで所属へ戻す（試し）：全部クリアして引き上げに入ったら点呼をとり、スタート時の分隊に組み直して所属リンクで下がる</label>
@@ -152,7 +153,7 @@ $('go').onclick=signal;
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
 $('again').onclick=()=>{st=null;newRound()};
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
-$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('cxsq').checked=cfg.cxSquad!==false;cfg.cxSquad=cfg.cxSquad!==false;$('cxsq').onchange=e=>{cfg.cxSquad=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('reorg').checked=cfg.reorg!==false;cfg.reorg=cfg.reorg!==false;$('reorg').onchange=e=>{cfg.reorg=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('hard').checked=!!cfg.hard;$('hard').onchange=e=>{cfg.hard=e.target.checked;newRound()};$('cxsq').checked=cfg.cxSquad!==false;cfg.cxSquad=cfg.cxSquad!==false;$('cxsq').onchange=e=>{cfg.cxSquad=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('reorg').checked=cfg.reorg!==false;cfg.reorg=cfg.reorg!==false;$('reorg').onchange=e=>{cfg.reorg=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
