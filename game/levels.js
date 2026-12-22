@@ -379,6 +379,8 @@ var RANDMAP=(function(){
 LEVELS.makeBlock=makeBlock;
 // ランダム配置にするステージ（比べる用・状況カード・防衛訓練は固定のまま）
 // 敵の倍率（神宮さんの指示 2026-12-22）：味方の人数に対する敵の合計（最初の配置＋増援）。作戦成功率が50%前後になるよう段階的に上げて決めた
+/* 持ち場の対戦（毎晩の位置取りの課題 2026-12-23）：小屋1軒の形で、守る2人と攻める敵2人。毎回の配置は engine の drillInit が決める */
+{const H=LEVELS.find(l=>l.key==='house');if(H){const D=JSON.parse(JSON.stringify(H.__src?JSON.parse(H.__src):H));delete D.make;delete D.gen;delete D.__src;Object.assign(D,{key:'drill',name:'持ち場の対戦',sub:'守る2人・攻める2人',drill:true,hidden:true,tmax:30,drillEn:4,enemies:[],teams:[{spawn:[[6,3],[7,3]],plan:[]}],ratio:0,ratioHard:0});LEVELS.push(D)}}
 const RATIO={house:3,row3:5.25,tee:4,side:4,hall:3.5,chain4:4.25,sq4:2.75,sq8:4.5,sq16:2.7,sq32:2.5};
 /* 高難度（神宮さんの指示 2026-12-23）：撤退を入れる前、12/22までの敵の数。通常の倍率は撤退を成功に数えずに成功率50%前後へ下げた */
 const RATIO_HARD={house:3,row3:6,tee:4,side:4,hall:3.5,chain4:4.75,sq4:3.75,sq8:5.25,sq16:3.2,sq32:2.8};

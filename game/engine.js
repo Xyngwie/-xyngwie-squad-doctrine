@@ -80,7 +80,8 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;if(typeof L.make==='fun
   const st={L,cfg,ev:{},evj:[{},{}],coach:[],t:0,open:{},logs:[],fx:[],bubbles:[],seen:new Uint8Array(L.cells.length),res:null,goT:null,bangs:[],flags:{sync:true,corners:0,cornersN:0,rooms:0,rear:false},tmax:L.tmax||45};
   for(const id in L.doors)st.open[id]=L.doors[id].leaf===false;st.ws=walls(st);
   st.ops=[];st.teams=L.teams.map((T,ti)=>{const tm={i:ti,plan:T.plan.map(x=>typeof x==='string'?{door:x}:Object.assign({},x)),k:0,phase:'move',ops:[],blk:T.blk||0,role:T.role||'clear',posts:T.posts};
-    T.spawn.forEach((p,j)=>{const sk=cxWant(L,cfg)?(cfg.skill[0]||'vet'):(cfg.skill[(ti*2+j)%cfg.skill.length]||'vet');const G=(cfg.growth||{})[cxWant(L,cfg)?0:j]||{},S0=SKILL[sk],SS=Object.assign({},S0,{patience:Math.min(1,S0.patience+(G.pat||0)),stopShoot:Math.max(0,S0.stopShoot-(G.stop||0)),react:Math.max(.22,S0.react-(G.react||0)),doorSkip:Math.max(0,(sk==='rookie'?.35:0)-(G.door||0))});{const M=cfg.learn===false?null:(((cfg.exp||{}).m||{})[L.key]||{})[ti+':'+j];if(M&&typeof M==='object'){SS.patience=Math.max(0,Math.min(1,SS.patience+(M.pat||0)));SS.stopShoot=Math.max(0,Math.min(1,SS.stopShoot-(M.stop||0)));SS.latD=Math.max(-.25,Math.min(.25,M.lat||0));SS.resD=Math.max(-40,Math.min(40,M.res||0));SS.nadeD=Math.max(-3,Math.min(3,M.nr||0));SS.dlyD=Math.max(-.15,Math.min(.15,M.dly||0));SS.spD=Math.max(-.45,Math.min(.45,M.spd||0));/* 位置取りの個人技（夜間の微調整の課題 2026-12-23）：射界のしきい値・位置をずらす幅・背中の守りの重み */SS.foD=Math.max(-.15,Math.min(.15,M.fo||0));SS.mvD=Math.max(-.5,Math.min(.5,M.mv||0));SS.wbD=Math.max(-.1,Math.min(.1,M.wb||0))}}
+    T.spawn.forEach((p,j)=>{const sk=L.drill?['rookie','vet','ace'][Math.floor(rnd()*3)]:cxWant(L,cfg)?(cfg.skill[0]||'vet'):(cfg.skill[(ti*2+j)%cfg.skill.length]||'vet');const G=(cfg.growth||{})[cxWant(L,cfg)?0:j]||{},S0=SKILL[sk],SS=Object.assign({},S0,{patience:Math.min(1,S0.patience+(G.pat||0)),stopShoot:Math.max(0,S0.stopShoot-(G.stop||0)),react:Math.max(.22,S0.react-(G.react||0)),doorSkip:Math.max(0,(sk==='rookie'?.35:0)-(G.door||0))});{const M=cfg.learn===false?null:(((cfg.exp||{}).m||{})[L.key]||{})[ti+':'+j];if(M&&typeof M==='object'){SS.patience=Math.max(0,Math.min(1,SS.patience+(M.pat||0)));SS.stopShoot=Math.max(0,Math.min(1,SS.stopShoot-(M.stop||0)));SS.latD=Math.max(-.25,Math.min(.25,M.lat||0));SS.resD=Math.max(-40,Math.min(40,M.res||0));SS.nadeD=Math.max(-3,Math.min(3,M.nr||0));SS.dlyD=Math.max(-.15,Math.min(.15,M.dly||0));SS.spD=Math.max(-.45,Math.min(.45,M.spd||0));/* 位置取りの個人技（夜間の微調整の課題 2026-12-23）：射界のしきい値・位置をずらす幅・背中の守りの重み */SS.foD=Math.max(-.15,Math.min(.15,M.fo||0));SS.mvD=Math.max(-.5,Math.min(.5,M.mv||0));SS.wbD=Math.max(-.1,Math.min(.1,M.wb||0))}
+      /* 熟練度ごとの位置取り（持ち場の対戦で覚える、全ステージで使う） */const PP=cfg.learn===false?null:((cfg.exp||{}).pp||{})[sk];if(PP){SS.foD=Math.max(-.2,Math.min(.2,(SS.foD||0)+(PP.fo||0)));SS.mvD=Math.max(-.6,Math.min(.6,(SS.mvD||0)+(PP.mv||0)));SS.wbD=Math.max(-.15,Math.min(.15,(SS.wbD||0)+(PP.wb||0)))}}
     const o={i:st.ops.length,j,team:tm,hTeam:ti,hj:j,home:p.slice(),name:(T.names||['α','β'])[j],sk,S:SS,pos:p.slice(),face:-Math.PI/2,hp:2,alive:true,state:'move',path:[],tgt:null,react:0,cool:0,speed:0,trail:[],side:j===0?-1:1};st.ops.push(o);tm.ops.push(o)});
     tm.ops.forEach(o=>o.mate=tm.ops.find(x=>x!==o));return tm});
   st.teams.forEach(tm=>{if(cxWant(L,cfg))return;if(tm.role==='security')toPosts(st,tm);else nextItem(st,tm)});
@@ -89,7 +90,7 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;if(typeof L.make==='fun
   st.reinfAll=(L.reinf||[]).concat(extraReinf(st));
   if(L.hz&&HZ)HZ.init(st,{los,grid,walkable,rnd:()=>rnd(),log,say,coach,conceal,DT});
   if(L.defense){for(const o of st.ops){o.ammo=L.ammo||280;o.nades=L.nades||2;o.ammo0=o.ammo}st.goT=0;st.box=L.box;st.nades=[];log(st,'墜落機の周りに展開。敵は途切れずに来る','info');return st}
-  if(cxWant(L,cfg)){cxInit(st);log(st,st.cxs.length>1?st.ops.length+'人が4人1組のチェーン'+st.cxs.length+'本を組んで動き出す':'4人が1人1役のチェーンを組み、最初のドアへ向かう');return st}
+  if(cxWant(L,cfg)){cxInit(st);if(!st.L.drill)log(st,st.cxs.length>1?st.ops.length+'人が4人1組のチェーン'+st.cxs.length+'本を組んで動き出す':'4人が1人1役のチェーンを組み、最初のドアへ向かう');return st}
   log(st,'隊員が廊下を進み、最初のドアへ向かう');return st}
 
 // 敵の数（神宮さんの指示 2026-12-22）：敵は最初の配置と増援を合わせて、いつも味方の1.5倍（切り上げ）以上。足りない分は増援で合わせる。閉所では外から拠点へ帰ってくる敵として出る
@@ -193,7 +194,7 @@ function fieldOf(st,o,p,a){const R=14,H=50*D2R,N=9;let s=0;/* 閉じたドアは
 function backCov(st,p,a){const ws=st.wsND||(st.wsND=grid(st.L.walls.slice()));let c=0;/* 見ていない方向＝視野（±50°）の外、左右90°から真後ろまで */for(let k=-3;k<=3;k++){const b=a+Math.PI+k*30*D2R;if(rayLen(ws,p,b,1.3)<1.3||inObst(st.L,add(p,[Math.cos(b)*.7,Math.sin(b)*.7]),.05))c++}return c/7}
 /* 射界が狭い（壁や味方で詰まっている）ときに、受け持ちの向きから大きく外れない範囲で一番広く撃てる向きを探し、足りなければ1mまで位置をずらす。
    位置を選ぶときは、背中側に壁や遮蔽物がある所を優先する（神宮さんの指示 2026-12-22） */
-function faceOpt(st,o,base){const G=typeof global!=='undefined'?global:{};if(G.OLDFACE)return base;const F0=.4+(o.S.foD||0),WB=G.NOBACK||st.ops.length<=2?0:Math.max(0,.15+(o.S.wbD||0)),RR=[.6,1].map(r=>r*(1+(o.S.mvD||0)));/* 2人では先端の見張りが持ち場を離れると突入の援護が薄くなるので、背中の守りでは動かない */
+function faceOpt(st,o,base){const G=typeof global!=='undefined'?global:{};if(G.OLDFACE)return base;const F0=.4+(o.S.foD||0),WB=G.NOBACK||st.ops.length<=2&&!st.L.drill?0:Math.max(0,.15+(o.S.wbD||0)),RR=[.6,1].map(r=>r*(1+(o.S.mvD||0)));/* 2人では先端の見張りが持ち場を離れると突入の援護が薄くなるので、背中の守りでは動かない */
   if(o.fo&&st.t<o.fo.t)return o.fo.a;
   const f0=fieldOf(st,o,o.pos,base),b0=WB?backCov(st,o.pos,base):0;st.flags.faceChk=(st.flags.faceChk||0)+1;
   const narrow=f0<F0,open=WB&&b0<.4&&!o.foBackDone;
@@ -473,7 +474,7 @@ function cxSteal(st){if(typeof global!=='undefined'&&global.NOIDLE)return;if(st.
     for(const X of st.cxs){if(X===Y||X.status!=='ACTIVE')continue;for(let i=X.ti+1;i<X.tasks.length;i++){const t=X.tasks[i];if(t.type!=='room'||t.after&&!cl[t.after])continue;const D=st.L.doors[t.door];if(cl[D.to]||!cl[D.from])continue;const d=pathLen(st,cxAvail(Y)[0].pos,D.c);if(!best||d<best.d)best={X,i,t,d}}}
     if(!best)continue;best.X.tasks.splice(best.i,1);const hold=Y.tasks.filter(t=>t.type==='hold').slice(-1);Y.tasks=Y.tasks.slice(0,Y.ti).concat([best.t],hold.map(h=>Object.assign({},h)));Y.status='ACTIVE';Y.phase='stack';st.flags.reassign=(st.flags.reassign||0)+1;
     log(st,Y.name+'は持ち場から出て、'+best.X.name+'の残りの'+st.L.rooms[st.L.doors[best.t.door].to].name+'を引き受ける','info');cxNext(st,Y,'手が空いたので引き受けた')}}
-function cxStep(st){for(const o of st.ops)o._st=st;cxLostStep(st);if(st.cxPhase==='home')return cxHome(st);if(st.cxPhase==='retreat'||cxRetreatChk(st))return cxRetreat(st);cxModelDone(st);cxSteal(st);cxFill(st);cxWatchHelp(st);cxCare(st);cxLinkCut(st);
+function cxStep(st){for(const o of st.ops)o._st=st;if(st.L.drill)return drillStep(st);cxLostStep(st);if(st.cxPhase==='home')return cxHome(st);if(st.cxPhase==='retreat'||cxRetreatChk(st))return cxRetreat(st);cxModelDone(st);cxSteal(st);cxFill(st);cxWatchHelp(st);cxCare(st);cxLinkCut(st);
   for(const X of st.cxs){const tk=cxTask(X);const D=tk&&tk.door?st.L.doors[tk.door]:null;for(const o of X.units)if(D)o.team.door=D;cxStepChain(st,X)}cxCollapse(st);
   const act=st.cxs.filter(X=>X.status==='ACTIVE');if(st.cxs.length>1){if(act.some(X=>X.drift))cxSetMode(st,'ROOT_DRIFT');else if(act.length>=2)cxSetMode(st,'PARALLEL_MULTI');else if(act.length===1)cxSetMode(st,'SERIAL_SINGLE','動けるチェーンが1本')}
   else{const X=st.cxs[0];if(X&&X.drift)cxSetMode(st,'ROOT_DRIFT');else if(X&&X.phase!=='task5')cxSetMode(st,'SERIAL_SINGLE')}
@@ -518,9 +519,20 @@ function cxRetreat(st){const R=st.rt,U=st.ops.filter(o=>o.alive);if(!U.length)re
     o.path=cut;o.state='cx';o.cxRole='retreat_move';o.cxDest=(cut[cut.length-1]||o.pos).slice();o.cxSp=1.9;const nx=cut[0]||o.home,v=sub(o.pos,nx),L=len(v)||1;o.cxLook=add(o.pos,mul(v,5/L))}
   R.cover=cover;R.move=move;R.ph=st.t;R.k++;
   if(move.length)log(st,'撤退'+R.k+'：'+(cover.length?cover.map(o=>o.name).join('・')+'が援護、':'')+move.map(o=>o.name).join('・')+'が下がる','info')}
+/* 持ち場の対戦（毎晩の位置取りの課題 2026-12-23）：守る2人が部屋の中の持ち場に立ち、通路から来る敵2人を迎える。
+   持ち場と敵の出る場所は毎回ランダム。敵を倒すか時間いっぱい持てば守り切り、2人とも倒れれば負け */
+function drillInit(st){const L=st.L;for(const id in L.doors)st.open[id]=true;st.ws=walls(st);
+  const rk=Object.keys(L.rooms).filter(k=>!L.rooms[k].open),R=L.rooms[rk[Math.floor(rnd()*rk.length)]],[x0,y0,x1,y1]=R.r,posts=[];
+  for(let k=0;k<200&&posts.length<st.ops.length;k++){const p=[x0+.7+rnd()*(x1-x0-1.4),y0+.7+rnd()*(y1-y0-1.4)];if(inObst(L,p,.5)||posts.some(q=>len(sub(q,p))<1.3))continue;posts.push(p)}
+  const ds=Object.values(L.doors).filter(d=>L.rooms[d.to]===R||L.rooms[d.from]===R);
+  st.ops.forEach((o,i)=>{const p=posts[i]||[x0+1+i,y0+1];const d=ds.length?ds.reduce((a,b)=>len(sub(a.c,p))<len(sub(b.c,p))?a:b):null;o.pos=p.slice();o.home=p.slice();o.state='cx';o.cxRole='watch';o.cxWatch=true;o.path=[];o.cxDest=p.slice();o.cxLook=d?d.c.slice():[L.W/2,L.H/2];o.face=ang(sub(o.cxLook,p))});
+  const C=[];for(const h of L.halls||[])for(let x=h[0]+.6;x<h[2]-.5;x+=.8)for(let y=h[1]+.6;y<h[3]-.5;y+=.8){const q=[x,y];if(!inObst(L,q,.5)&&posts.every(p=>len(sub(p,q))>6))C.push(q)}
+  st.en=[];const n=L.drillEn||2;for(let k=0;k<n&&C.length;k++){const q=C.splice(Math.floor(rnd()*C.length),1)[0];st.en.push({kind:'patrol',label:'敵',room:roomOf(L,q),pos:q,face:rnd()*6.28,loop:[q],flank:{door:null},flanking:true,huntAt:st.t+.5+rnd()*3,reinf:true,path:[],i:st.en.length,alive:true,alert:true,alertAt:st.t,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0})}
+  st.reinfAll=[];st.goT=0;st.drillT=L.tmax||30;log(st,'持ち場の対戦：'+st.ops.map(o=>o.name+'（'+({rookie:'新人',vet:'中堅',ace:'エース'}[o.sk]||o.sk)+'）').join('と')+'が持ち場に立つ。敵'+st.en.length+'人が探しに来る','info')}
+function drillStep(st){if(!st.en.some(e=>e.alive)){finish(st,'clear');return}if(st.t>=st.drillT&&st.ops.some(o=>o.alive)){finish(st,'clear');st.res.held=true}}
 function cxEnd(st){const opLeft=st.ops.filter(o=>o.alive).length,enLeft=st.en.filter(e=>e.alive).length;if(opLeft===0)finish(st,'fail');else if(st.goT!=null&&st.t-st.goT>st.tmax+(st.cxs.length>1?120:0)&&enLeft>0&&st.cxPhase!=='home'&&st.cxPhase!=='retreat')finish(st,'timeout')}
 // チェーンを作る：小さいステージは1本、16人・32人は2人組2つずつを1本にまとめ、それぞれの担当（部屋・前進・持ち場）を順に並べる
-function cxInit(st){const L=st.L;st.cxOn=true;st.cxs=[];st.cxModes=[];st.cxMode=null;for(const tm of st.teams)tm.phase='cx';for(const o of st.ops)o._st=st;
+function cxInit(st){const L=st.L;st.cxOn=true;st.cxs=[];st.cxModes=[];st.cxMode=null;for(const tm of st.teams)tm.phase='cx';for(const o of st.ops)o._st=st;if(L.drill)return drillInit(st);
   const item=x=>typeof x==='string'?{type:'room',door:x}:x.door?{type:'room',door:x.door,after:x.after}:x.bound?{type:'bound',region:x.bound,pts:x.pts,look:x.look,after:x.after}:x.posts?{type:'hold',posts:x.posts,after:x.after}:null;
   if(L.chain){st.cxs.push({name:'チェーン1',units:st.ops.slice(),tasks:L.chain.doors.map(d=>({type:'room',door:d})),ti:0,status:'ACTIVE',phase:'stack',medicQ:[],lastSafe:L.chain.start,start:L.chain.start})}
   else{const T=st.teams,small=st.ops.length<=8&&!(typeof global!=='undefined'&&global.OLDGROUP),step=small?T.length:2;for(let i=0;i<T.length;i+=step){const A=T[i],B=T[i+1],grp=small?T.slice(i,i+step):[A,B].filter(Boolean),tasks=[];for(const t of grp)if(t)for(const x of L.teams[t.i].plan){const it=item(x);if(it)tasks.push(it)}
