@@ -636,7 +636,7 @@ function routeH(st,p,q){return hug(st,p,route(st,p,q))}
 const F=(d,a,b)=>add(d.c,add(mul(d.n,a),mul(d.l,b))),FV=(d,a,b)=>add(mul(d.n,a),mul(d.l,b));
 
 // ---------- ゲームを始める ----------
-function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
+function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;if(typeof L.make==='function'&&!(cfg&&cfg.fixedMap)&&!(typeof global!=='undefined'&&global.FIXMAP)){const B=L;L=L.make(Math.floor(rnd()*2147483000)+1);Object.defineProperty(L,'base',{value:B,enumerable:false})}prep(L);
   const st={L,cfg,ev:{},evj:[{},{}],coach:[],t:0,open:{},logs:[],fx:[],bubbles:[],seen:new Uint8Array(L.cells.length),res:null,goT:null,bangs:[],flags:{sync:true,corners:0,cornersN:0,rooms:0,rear:false},tmax:L.tmax||45};
   for(const id in L.doors)st.open[id]=L.doors[id].leaf===false;st.ws=walls(st);
   st.ops=[];st.teams=L.teams.map((T,ti)=>{const tm={i:ti,plan:T.plan.map(x=>typeof x==='string'?{door:x}:Object.assign({},x)),k:0,phase:'move',ops:[],blk:T.blk||0,role:T.role||'clear',posts:T.posts};
@@ -653,7 +653,8 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
 
 function mkEnemy(st,E){const L=st.L;
   if(E.kind==='guard'){const d=L.doors[E.door],s=E.side==='rand'||E.side==null?(rnd()<.5?-1:1):E.side,ext=d.ext[s];
-    const ga=E.a!=null?Math.min(E.a,d.depth-.5):.55;return{kind:'guard',label:E.label||'隅の立ち番',room:d.to,pos:F(d,ga,s*Math.min(ext-.45,3)),face:ang(FV(d,1,-s*.6))+(rnd()-.5)*.5,path:[]}}
+    const ga=E.a!=null?Math.min(E.a,d.depth-.5):.55;let s2=s,gp=F(d,ga,s*Math.min(ext-.45,3));if(inObst(L,gp,.3)){const q=F(d,ga,-s*Math.min(d.ext[-s]-.45,3));if(!inObst(L,q,.3)){gp=q;s2=-s}else for(let k=1;k<=6;k++){const q2=F(d,ga,s*Math.min(ext-.45,3)*(1-k/7));if(!inObst(L,q2,.3)){gp=q2;break}}}// 家具の中に立たない（ランダム配置で家具がドアの脇に来たとき）
+    return{kind:'guard',label:E.label||'隅の立ち番',room:d.to,pos:gp,face:ang(FV(d,1,-s2*.6))+(rnd()-.5)*.5,path:[]}}
   if(E.kind==='cover'){const R=L.rooms[E.room].r;const a=E.area||[R[0]+1.5,R[1]+.8,R[2]-.8,R[3]-.8];let p;for(let g=0;g<40;g++){p=[span([a[0],a[2]]),span([a[1],a[3]])];if(!inObst(L,p,.5))break}
     let hide=E.hide;if(!hide){const ent=Object.values(L.doors).find(d=>d.to===E.room),C=[[R[0]+.5,R[1]+.5],[R[2]-.5,R[1]+.5],[R[2]-.5,R[3]-.5],[R[0]+.5,R[3]-.5]];hide=C.filter(c=>!inObst(L,c,.3)).reduce((b,c)=>!b||len(sub(c,ent.c))>len(sub(b,ent.c))?c:b,null)||[(R[0]+R[2])/2,(R[1]+R[3])/2]}
     return{kind:'cover',label:E.label||'隅へ下がる',room:E.room,pos:p,face:rnd()*6.28-3.14,hide,path:[]}}
@@ -1557,7 +1558,7 @@ function stepEn(st,e){if(!e.alive)return;if(!e.alert&&st.t>=e.alertAt){e.alert=t
 function onAlert(st,e){
   if(e.kind==='cover'){e.path=route(st,e.pos,e.hide);log(st,'敵の一人が隅へ下がった','info')}
   else if(e.kind==='patrol'){const fl=e.flank;if(fl&&!st.open[fl.door]&&roomOf(st.L,e.pos)===e.room){const d=st.L.doors[fl.door],inw=d.to===e.room?1:-1;
-      const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...fl.path.map(p=>p.slice())];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
+      const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...(fl.to?route(st,F(d,-inw*.8,0),fl.to):fl.path.map(p=>p.slice()))];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
     else{e.path=[]}}}
 
 return{SKILL_BASE:SKILL,affOf,coPt,rootOf,threatNear,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
@@ -1786,6 +1787,167 @@ const HZ32W=(()=>{const L=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'
 const HZX32=Object.assign(JSON.parse(JSON.stringify(FIELD)),{key:'hzx32',name:'32人・高機動の装甲人型機',sub:'未来の兵器の例：跳んで避け、間合いを取って撃つ機体',
  hz:{fixed:['mech'],layers:LAYERS,cards:[{id:'mech',name:'高機動の装甲人型機',kits:[]},{id:'mechCas',name:'高機動の装甲人型機 対 味方の航空支援',kits:['cas']}],slots:{armorLoop:[[23,25],[31,25],[31,30],[23,30]]}}});
 LEVELS=LEVELS.concat([HZ4,HZ32,HZ32W,HZX32]);
+// ---------- ランダム配置（神宮さんの仕様 2026-12-22）：お題はそのまま、毎回位置関係を作り直す ----------
+// 小さいステージ・4人・8人：部屋と敵の数は同じで、向き（左右・上下）・ドアの位置・家具・敵の位置を作り直す
+// 16人・32人：建物・塹壕・部屋数・敵の数も含めてランダムに作る。入る順番は近い部屋からその場で決める
+var RANDMAP=(function(){
+ const rng=s=>{let r=(Math.floor(s)%2147483646)+1;return()=>(r=(r*16807)%2147483647)/2147483647};
+ const cl=o=>JSON.parse(JSON.stringify(o));
+ const inR=(r,p,m)=>p[0]>r[0]+(m||0)&&p[0]<r[2]-(m||0)&&p[1]>r[1]+(m||0)&&p[1]<r[3]-(m||0);
+ const ovl=(a,b,m)=>a[0]<b[2]+m&&a[2]>b[0]-m&&a[1]<b[3]+m&&a[3]>b[1]-m;
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const pick=(R,a)=>a[Math.floor(R()*a.length)%a.length];
+ const GP=.45;
+ // ---- 鏡写し（左右・上下）。座標・向き・ドアの法線・敵の向きをまとめて写す
+ function mirror(L,fx,fy){if(!fx&&!fy)return L;const W=L.W,H=L.H,X=x=>fx?W-x:x,Y=y=>fy?H-y:y,P=p=>p&&[X(p[0]),Y(p[1])],V=v=>v&&[fx?-v[0]:v[0],fy?-v[1]:v[1]],
+   Rc=r=>r&&[Math.min(X(r[0]),X(r[2])),Math.min(Y(r[1]),Y(r[3])),Math.max(X(r[0]),X(r[2])),Math.max(Y(r[1]),Y(r[3]))],
+   A=a=>{let x=Math.cos(a),y=Math.sin(a);if(fx)x=-x;if(fy)y=-y;return Math.atan2(y,x)},flip=fx!==fy,post=q=>q&&Object.assign({},q,{p:P(q.p),look:P(q.look)});
+  for(const R of Object.values(L.rooms))R.r=Rc(R.r);
+  L.halls=(L.halls||[]).map(Rc);L.extra=(L.extra||[]).map(s=>s.map(P));L.obst=(L.obst||[]).map(Rc);
+  for(const d of Object.values(L.doors)){d.c=P(d.c);d.n=V(d.n);if(d.watch)d.watch=P(d.watch)}
+  for(const T of L.teams){T.spawn=T.spawn.map(P);if(T.posts)T.posts=T.posts.map(post);T.plan=T.plan.map(x=>typeof x==='string'?x:Object.assign({},x,x.pts?{pts:x.pts.map(P)}:{},x.look?{look:P(x.look)}:{},x.posts?{posts:x.posts.map(post)}:{}))}
+  for(const E of L.enemies){if(E.area)E.area=Rc(E.area);if(E.hide)E.hide=P(E.hide);if(E.loop)E.loop=E.loop.map(P);if(E.pos)E.pos=P(E.pos);if(E.face!=null)E.face=A(E.face);if(typeof E.side==='number'&&flip)E.side=-E.side;
+   if(E.flank){E.flank=Object.assign({},E.flank);if(E.flank.path)E.flank.path=E.flank.path.map(P);if(E.flank.look)E.flank.look=P(E.flank.look);if(E.flank.to)E.flank.to=P(E.flank.to)}}
+  if(L.nodes)L.nodes=L.nodes.map(P);
+  if(L.rally)L.rally=L.rally.map(r=>Object.assign({},r,{p:P(r.p),dir:V(r.dir),side:V(r.side),front:P(r.front),rear:P(r.rear)}));
+  if(L.reinf)L.reinf=L.reinf.map(r=>Object.assign({},r,{pos:P(r.pos),toward:P(r.toward)}));
+  if(L.chain){L.chain=Object.assign({},L.chain,{start:P(L.chain.start)});if(L.chain.posts)L.chain.posts=L.chain.posts.map(o=>{const n={};for(const k in o)n[k]=post(o[k]);return n})}
+  return L}
+ // ---- どの場所か（閉じた部屋→開けた場所→通路）
+ function areaAt(L,p){for(const k in L.rooms)if(!L.rooms[k].open&&inR(L.rooms[k].r,p,0))return k;for(const k in L.rooms)if(L.rooms[k].open&&inR(L.rooms[k].r,p,0))return k;if((L.halls||[]).some(h=>inR(h,p,0)))return'hall';return null}
+ const outside=(L,a)=>a==='hall'||a&&L.rooms[a]&&L.rooms[a].open;
+ const inObst=(L,p,m)=>L.obst.some(o=>inR([o[0]-m,o[1]-m,o[2]+m,o[3]+m],p,0));
+ // ---- ドアを壁ぞいにずらす（部屋の角・他のドア・家具から離す）
+ function slideDoors(L,R){for(const id of Object.keys(L.doors)){const d=L.doors[id],Rm=L.rooms[d.to];if(!Rm||Rm.open)continue;const g=d.gap||GP,m=g+.75,hz=Math.abs(d.n[1])>.5,r=Rm.r;
+   let lo=hz?r[0]+m:r[1]+m,hi=hz?r[2]-m:r[3]-m;const F=L.rooms[d.from];if(F&&!F.open){lo=Math.max(lo,(hz?F.r[0]:F.r[1])+m);hi=Math.min(hi,(hz?F.r[2]:F.r[3])-m)}
+   if(hi-lo<.3)continue;for(let t=0;t<30;t++){const v=lo+R()*(hi-lo),c=hz?[v,d.c[1]]:[d.c[0],v],pin=[c[0]+d.n[0]*.5,c[1]+d.n[1]*.5],pout=[c[0]-d.n[0]*.6,c[1]-d.n[1]*.6];
+    const ai=areaAt(L,pin),ao=areaAt(L,pout);if(ai!==d.to)continue;if(d.from==='hall'?!outside(L,ao):ao!==d.from)continue;
+    if(Object.values(L.doors).some(e=>e!==d&&dist(e.c,c)<(e.gap||GP)+g+1.3))continue;if(inObst(L,pin,.55)||inObst(L,pout,.55))continue;d.c=c;break}}}
+ // ---- 家具を置き直す（壁ぎわの家具は壁ぎわへ、柱は部屋の中ほどへ。ドアの前はふさがない）
+ function placeObst(L,R,o,Rm,others,doors){const r=Rm.r,w=o[2]-o[0],h=o[3]-o[1],touch=Math.abs(o[0]-r[0])<.06||Math.abs(o[2]-r[2])<.06||Math.abs(o[1]-r[1])<.06||Math.abs(o[3]-r[3])<.06;
+  for(let t=0;t<50;t++){let a,b,ww=w,hh=h;if(touch){const s=Math.floor(R()*4);if((s<2)!==(w>=h)){ww=h;hh=w}
+     if(s===0){a=r[0]+R()*(r[2]-r[0]-ww);b=r[1]}else if(s===1){a=r[0]+R()*(r[2]-r[0]-ww);b=r[3]-hh}else if(s===2){a=r[0];b=r[1]+R()*(r[3]-r[1]-hh)}else{a=r[2]-ww;b=r[1]+R()*(r[3]-r[1]-hh)}}
+    else{const sx=r[2]-r[0]-3-ww,sy=r[3]-r[1]-3-hh;if(sx<0||sy<0)return o;a=r[0]+1.5+R()*sx;b=r[1]+1.5+R()*sy}
+    const q=[a,b,a+ww,b+hh];if(q[0]<r[0]-1e-9||q[2]>r[2]+1e-9||q[1]<r[1]-1e-9||q[3]>r[3]+1e-9)continue;
+    if(doors.some(d=>dist(d.c,[Math.max(q[0],Math.min(d.c[0],q[2])),Math.max(q[1],Math.min(d.c[1],q[3]))])<1.6))continue;
+    if(others.some(x=>ovl(x,q,touch?.9:1.4)))continue;return q}return o}
+ function moveObst(L,R){const ids=Object.keys(L.rooms).filter(k=>!L.rooms[k].open),cur=L.obst.slice();
+  for(let i=0;i<cur.length;i++){const o=cur[i],c=[(o[0]+o[2])/2,(o[1]+o[3])/2],k=ids.find(k=>inR(L.rooms[k].r,c,0));if(!k)continue;
+   const doors=Object.values(L.doors).filter(d=>d.to===k||d.from===k);cur[i]=placeObst(L,R,o,L.rooms[k],cur.filter((x,j)=>j!==i),doors)}L.obst=cur}
+ // ---- 部屋の中の敵の位置を作り直す（待ち伏せの範囲・隠れ場所・巡回・見張り）
+ function spot(L,r,R,m){for(let t=0;t<40;t++){const p=[r[0]+m+R()*Math.max(0,r[2]-r[0]-2*m),r[1]+m+R()*Math.max(0,r[3]-r[1]-2*m)];if(!inObst(L,p,.5))return p}return[(r[0]+r[2])/2,(r[1]+r[3])/2]}
+ function hideSpot(L,k,R){const r=L.rooms[k].r,doors=Object.values(L.doors).filter(d=>d.to===k||d.from===k),m=.55,C=[[r[0]+m,r[1]+m],[r[2]-m,r[1]+m],[r[0]+m,r[3]-m],[r[2]-m,r[3]-m]].filter(p=>!inObst(L,p,.35)&&doors.every(d=>dist(d.c,p)>2.4));
+  for(const o of L.obst){const c=[(o[0]+o[2])/2,(o[1]+o[3])/2];if(!inR(r,c,0))continue;for(const p of[[o[0]-.5,c[1]],[o[2]+.5,c[1]],[c[0],o[1]-.5],[c[0],o[3]+.5]])if(inR(r,p,.4)&&!inObst(L,p,.3)&&doors.every(d=>dist(d.c,p)>2.4))C.push(p)}
+  return C.length?pick(R,C):spot(L,r,R,.6)}
+ function loopIn(L,r,R,n){for(let t=0;t<40;t++){if(n>=4){const i=.9+R()*.9,j=.9+R()*.9;if(r[2]-r[0]-2*i<1.2||r[3]-r[1]-2*j<1.2)continue;const q=[[r[0]+i,r[1]+j],[r[2]-i,r[1]+j],[r[2]-i,r[3]-j],[r[0]+i,r[3]-j]];if(q.every(p=>!inObst(L,p,.45)))return q}
+   else{const W=r[2]-r[0],H=r[3]-r[1],a=.8+R()*.8,b=.8+R()*.8;const q=W>=H?[[r[0]+a+R()*W*.2,(r[1]+r[3])/2],[r[2]-b-R()*W*.2,(r[1]+r[3])/2]]:[[(r[0]+r[2])/2,r[1]+a+R()*H*.2],[(r[0]+r[2])/2,r[3]-b-R()*H*.2]];if(q.every(p=>!inObst(L,p,.45)))return q}}return null}
+ function respawnEnemies(L,R){for(const E of L.enemies){const Rm=L.rooms[E.room];if(!Rm||Rm.open)continue;const r=Rm.r,W=r[2]-r[0],H=r[3]-r[1];
+   if(E.area){const aw=Math.max(1.8,W*(.4+R()*.35)),ah=Math.max(1.8,H*(.4+R()*.35)),x=r[0]+.6+R()*Math.max(0,W-1.2-aw),y=r[1]+.6+R()*Math.max(0,H-1.2-ah);E.area=[x,y,Math.min(r[2]-.6,x+aw),Math.min(r[3]-.6,y+ah)]}
+   if(E.hide)E.hide=hideSpot(L,E.room,R);
+   if(E.loop){const q=loopIn(L,r,R,E.loop.length);if(q)E.loop=q}
+   if(E.pos)E.pos=spot(L,r,R,.8)}}
+ // ---- 入る順番：通路（と開けた場所）から、まだ入っていない部屋のドアのうち近いものから
+ function order(L,start,only){const vis=new Set(['hall']);for(const k in L.rooms)if(L.rooms[k].open)vis.add(k);const want=k=>!L.rooms[k].open&&(!only||only.has(k));const out=[];let pos=start;
+  for(;;){let best=null,bd=1e9;for(const id in L.doors){const d=L.doors[id];if(!vis.has(d.from)||vis.has(d.to)||!want(d.to))continue;const k=dist(pos,d.c);if(k<bd){bd=k;best=id}}
+   if(!best)break;const d=L.doors[best];out.push(best);vis.add(d.to);pos=d.c}return out}
+ // 回り込む敵は、隊員が最初に入ったドアの外へ向かう
+ function retarget(L,first){const d=L.doors[first];if(!d)return;for(const E of L.enemies)if(E.flank&&E.flank.door&&E.flank.door!==first){E.flank=Object.assign({},E.flank);delete E.flank.path;E.flank.to=[d.c[0]-d.n[0]*1.1,d.c[1]-d.n[1]*1.1];E.flank.look=d.c.slice()}}
+ // ---- 小さいステージ・4人・8人（部屋と敵の数はそのまま）
+ function reshape(base,R,make){const L=make?make(R):cl(base);L.key=base.key;L.name=base.name;mirror(L,R()<.5,R()<.5);
+  if(!L.chain){slideDoors(L,R);moveObst(L,R);respawnEnemies(L,R)}
+  const clear=L.teams.filter(T=>T.role!=='security');
+  if(clear.length&&!L.chain){const sp=clear[0].spawn[0],ord=order(L,sp),n=clear.map(T=>T.plan.filter(x=>typeof x==='string'||x.door).length||0),tot=n.reduce((a,b)=>a+b,0);
+   if(ord.length){let k=0;clear.forEach((T,i)=>{const c=i===clear.length-1?ord.length-k:Math.round(ord.length*(n[i]/(tot||1)));T.plan=ord.slice(k,k+c);k+=c});retarget(L,ord[0])}}
+  L.sub=(base.sub||'')+'・ランダム配置';L.random=true;return L}
+ // ---- 16人・32人：建物・塹壕・部屋数・敵の数もランダム
+ function district(base,R,theme){const fac=theme==='factory',W=base.W,H=base.H,people=fac?16:32,P=people/2,NC=people/4,openId=fac?'YD':'F1';
+  for(let attempt=0;attempt<30;attempt++){
+  const L={key:base.key,name:base.name,W,H,big:true,tmax:base.tmax,rooms:{},halls:[],extra:[],doors:{},obst:[],nodes:[],teams:[],enemies:[],rally:[],reinf:[],random:true};
+  const street=fac?[0,0,4,H]:[0,H-3,W,H],openR=fac?[4,0,W,H]:[0,0,W,H-3];L.halls.push(street);
+  L.rooms[openId]=fac?{name:'資材置き場',r:openR,open:true,kind:'yard'}:{name:'野原',r:openR,open:true,kind:'field'};
+  const zone=fac?[9,1,W-1.2,H-1]:[1.2,1,W-1.2,H-3-8],built=[],bld=[];let nr=0,nd=0;
+  const room=(r,name,kind)=>{const id=(kind==='trench'?'T':'R')+(++nr);L.rooms[id]=Object.assign({name,r},kind?{kind}:{});return id};
+  const door=(c,n,to,from,o)=>{const id='D'+(++nd);L.doors[id]=Object.assign({c,n,to,from},o||{});return id};
+  const free=(r,m)=>r[2]<=zone[2]&&r[3]<=zone[3]&&r[0]>=zone[0]&&r[1]>=zone[1]&&built.every(b=>!ovl(b,r,m));
+  // 一列に並んだ部屋の建物（事務所・廃屋・制御室・倉庫）。入口から奥へ向かって内側のドアを向ける
+  function building(kind){const spec={office:{n:[2,3],w:[5,7],h:[4.5,6],name:'事務所'},house:{n:[1,2],w:[4.5,6.5],h:[4,5.5],name:'廃屋'},control:{n:[1,1],w:[7,10],h:[5,7],name:'制御室'},warehouse:{n:[1,1],w:[9,14],h:[7,10],name:'倉庫'},bunker:{n:[1,1],w:[6.5,9],h:[5,6.5],name:'掩蔽壕'}}[kind];
+   for(let t=0;t<150;t++){const n=spec.n[0]+Math.floor(R()*(spec.n[1]-spec.n[0]+1)),h=spec.h[0]+R()*(spec.h[1]-spec.h[0]),ws=[];for(let i=0;i<n;i++)ws.push(spec.w[0]+R()*(spec.w[1]-spec.w[0]));const tw=ws.reduce((a,b)=>a+b,0);
+    const x=zone[0]+R()*(zone[2]-zone[0]-tw),y=zone[1]+R()*(zone[3]-zone[1]-h),box=[x,y,x+tw,y+h];if(!free(box,2.6))continue;built.push(box);
+    const rs=[];let cx=x;for(let i=0;i<n;i++){rs.push([cx,y,cx+ws[i],y+h]);cx+=ws[i]}
+    const ids=rs.map((r,i)=>room(r,spec.name+(n>1?(i+1):''),kind==='bunker'?'bunker':null));
+    // 入口：通りに近い壁（16人は西、32人は南）を優先
+    const cand=[];rs.forEach((r,i)=>{const sides=[];if(i===0)sides.push('w');if(i===n-1)sides.push('e');sides.push('n','s');for(const s of sides){const big=kind==='warehouse';
+       const g=big?.8:GP,m=g+.9,c=s==='w'?[r[0],r[1]+m+R()*(r[3]-r[1]-2*m)]:s==='e'?[r[2],r[1]+m+R()*(r[3]-r[1]-2*m)]:s==='n'?[r[0]+m+R()*(r[2]-r[0]-2*m),r[1]]:[r[0]+m+R()*(r[2]-r[0]-2*m),r[3]],nn=s==='w'?[1,0]:s==='e'?[-1,0]:s==='n'?[0,1]:[0,-1];
+       const out=[c[0]-nn[0]*1.2,c[1]-nn[1]*1.2];if(!inR(openR,out,.4))continue;const k=fac?(out[0]-street[2])+Math.abs(out[1]-H/2)*.25:(street[1]-out[1])+Math.abs(out[0]-W/2)*.15;cand.push({i,c,n:nn,k:k+R()*6,g,big})}});
+    if(!cand.length){built.pop();for(const id of ids)delete L.rooms[id];continue}
+    cand.sort((a,b)=>a.k-b.k);const E=cand[0],eid=door(E.c,E.n,ids[E.i],openId,E.big?{gap:.8,leaf:false}:{});
+    for(let i=0;i+1<n;i++){const a=rs[i],m=GP+.9,c=[a[2],a[1]+m+R()*(a[3]-a[1]-2*m)],toR=i+1<=E.i?i:i+1,fromR=toR===i?i+1:i;door(c,toR===i+1?[1,0]:[-1,0],ids[toR],ids[fromR])}
+    let alt=null;if(R()<.45){const o=cand.slice(1).find(q=>(q.i!==E.i||Math.abs(q.n[0])!==Math.abs(E.n[0]))&&dist(q.c,E.c)>3);if(o)alt=door(o.c,o.n,ids[o.i],openId,o.big?{gap:.8,leaf:false}:{})}
+    bld.push({kind,ids,rs,entry:eid,alt});return true}return false}
+  // 塹壕：東へ折れ曲がりながら続く。入口は野原側（南）に開き、継ぎ目は入口から奥へ向く
+  function trench(){for(let t=0;t<60;t++){const segs=2+Math.floor(R()*3),w=1.4,rs=[];let x=zone[0]+R()*(zone[2]-zone[0])*.35,y=zone[1]+3+R()*(zone[3]-zone[1]-6),ok=true;
+    for(let s=0;s<segs;s++){if(s%2===0){const len=7+R()*8;rs.push([x,y,x+len,y+w]);x+=len}else{const up=R()<.5,len=5+R()*6,y2=up?y-len:y+len;if(y2<zone[1]+1||y2>zone[3]-2){ok=false;break}rs.push([x,Math.min(y,y2),x+w,Math.max(y,y2)+w]);y=y2;x+=w}}
+    if(!ok||rs.some(r=>r[2]>zone[2]))continue;let bunk=null;if(R()<.55){const bw=6.5+R()*2,bh=5+R()*1.2,b=[x,y+w/2-bh/2,x+bw,y+w/2+bh/2];if(b[2]<zone[2]&&b[1]>zone[1]&&b[3]<zone[3])bunk=b}
+    const all=bunk?rs.concat([bunk]):rs,box=[Math.min(...all.map(r=>r[0])),Math.min(...all.map(r=>r[1])),Math.max(...all.map(r=>r[2])),Math.max(...all.map(r=>r[3]))];
+    if(built.some(b=>all.some(r=>ovl(b,r,3))))continue;all.forEach(r=>built.push(r));
+    const ids=rs.map((r,i)=>room(r,'塹壕'+(i+1),'trench')),hseg=rs.map((r,i)=>i).filter(i=>i%2===0);
+    const parts=rs.length>=3?[[0,Math.ceil(rs.length/2)],[Math.ceil(rs.length/2),rs.length]]:[[0,rs.length]],objs=[];
+    for(const[p0,p1]of parts){const hs=hseg.filter(i=>i>=p0&&i<p1),ei=pick(R,hs.length?hs:[p0]),r=rs[ei],c=[r[0]+1.2+R()*(r[2]-r[0]-2.4),r[3]],eid=door(c,[0,-1],ids[ei],openId,{gap:.7,leaf:false});
+     for(let i=p0;i+1<p1;i++){const a=rs[i],b=rs[i+1],hz=i%2===0,c=hz?[a[2],a[1]+w/2]:[b[0],b[1]+w/2];const jc=hz?[a[2],(Math.max(a[1],b[1])+Math.min(a[3],b[3]))/2]:[b[0],(Math.max(a[1],b[1])+Math.min(a[3],b[3]))/2];
+      const fwd=i+1>ei;door(jc,fwd?[1,0]:[-1,0],ids[fwd?i+1:i],ids[fwd?i:i+1],{gap:.7,leaf:false})}
+     objs.push({entry:eid,set:ids.slice(p0,p1)})}
+    if(parts.length>1){const i=parts[0][1]-1,a=rs[i],b=rs[i+1],jc=[i%2===0?a[2]:b[0],(Math.max(a[1],b[1])+Math.min(a[3],b[3]))/2];door(jc,[1,0],ids[i+1],ids[i],{gap:.7,leaf:false})}
+    if(bunk){const bid=room(bunk,'掩蔽壕','bunker');door([bunk[0],y+w/2],[1,0],bid,ids[ids.length-1]);objs[objs.length-1].set.push(bid)}
+    for(const o of objs)bld.push({kind:'trench',ids:o.set,entry:o.entry});return true}return false}
+  if(fac){building('warehouse');building('control');const k=1+Math.floor(R()*3);for(let i=0;i<k;i++)building(R()<.6?'office':'house')}
+  else{const k=1+Math.floor(R()*2);for(let i=0;i<k;i++)trench();const h=2+Math.floor(R()*3);for(let i=0;i<h;i++)building('house');if(R()<.4)building('bunker')}
+  if(bld.length<2)continue;
+  // 家具（壁ぎわ）と、開けた場所の遮蔽物
+  for(const b of bld){if(b.kind==='trench')continue;for(const id of b.ids){const Rm=L.rooms[id],doors=Object.values(L.doors).filter(d=>d.to===id||d.from===id),k=b.kind==='warehouse'?3+Math.floor(R()*3):Math.floor(R()*2.2);
+    for(let i=0;i<k;i++){const big=b.kind==='warehouse',o0=big?[0,0,1.6+R()*1.4,1.6+R()*1.4]:[0,0,1.2+R()*1.2,.6+R()*.3],t=big?[Rm.r[0]+3,Rm.r[1]+3,Rm.r[0]+3+o0[2],Rm.r[1]+3+o0[3]]:[Rm.r[0],Rm.r[1],Rm.r[0]+o0[2],Rm.r[1]+o0[3]],q=placeObst(L,R,t,Rm,L.obst.slice(),doors);if(q!==t)L.obst.push(q)}}}
+  const nc=fac?8+Math.floor(R()*6):10+Math.floor(R()*6),exDoors=Object.values(L.doors).filter(d=>d.from===openId);
+  for(let i=0,t=0;i<nc&&t<400;t++){const w=fac?1.5+R()*1.5:1.5+R()*1.2,h=fac?1.5+R()*1.5:.8+R()*.5,x=openR[0]+1+R()*(openR[2]-openR[0]-2-w),y=openR[1]+1+R()*(openR[3]-openR[1]-2.5-h),q=[x,y,x+w,y+h];
+   if(built.some(b=>ovl(b,q,1.8))||L.obst.some(o=>ovl(o,q,1.8))||ovl(q,street,2.2)||exDoors.some(d=>dist(d.c,[x+w/2,y+h/2])<3.5))continue;L.obst.push(q);i++}
+  // 敵：部屋ごとに入口の見張り・待ち伏せ・巡回、塹壕と開けた場所に歩哨
+  const toward=fac?Math.PI:Math.PI/2;
+  for(const b of bld){for(const id of b.ids){const Rm=L.rooms[id],r=Rm.r,into=Object.values(L.doors).filter(d=>d.to===id);let n=0;
+    if(Rm.kind==='trench'){if(R()<.6){const hz=r[2]-r[0]>r[3]-r[1],p=hz?[r[0]+1+R()*(r[2]-r[0]-2),(r[1]+r[3])/2]:[(r[0]+r[2])/2,r[1]+1+R()*(r[3]-r[1]-2)];L.enemies.push({kind:'post',room:id,pos:p,face:hz?(R()<.5?0:Math.PI):(R()<.5?Math.PI/2:-Math.PI/2),label:'塹壕の見張り'})}continue}
+    if(into.length&&R()<.75){L.enemies.push({kind:'guard',door:into[0].id||Object.keys(L.doors).find(k=>L.doors[k]===into[0])});n++}
+    const k=R(),big=b.kind==='warehouse';
+    if(k<.45||big){L.enemies.push(Object.assign({kind:'cover',room:id},R()<.4?{hide:hideSpot(L,id,R)}:{}));n++}
+    if(k>=.45&&k<.88||big){const q=loopIn(L,r,R,4);if(q){const e={kind:'patrol',room:id,loop:q};if(b.alt&&L.doors[b.alt].to===id){const d=L.doors[b.entry];e.flank={door:b.alt,p:.35,to:[d.c[0]-d.n[0]*1.1,d.c[1]-d.n[1]*1.1],look:d.c.slice()}}L.enemies.push(e);n++}}
+    if(!n)L.enemies.push({kind:'cover',room:id})}}
+  const ns=fac?2+Math.floor(R()*3):3+Math.floor(R()*3);for(let i=0,t=0;i<ns&&t<200;t++){const b=pick(R,bld),bx=L.rooms[b.ids[0]].r,p=fac?[bx[0]-2-R()*5,bx[1]+R()*(bx[3]-bx[1])]:[bx[0]+R()*(bx[2]-bx[0]),bx[3]+2+R()*5];
+   if(!inR(openR,p,1)||inObst(L,p,.6)||built.some(q=>inR(q,p,-.8)))continue;L.enemies.push({kind:'post',room:openId,pos:p,face:toward+(R()-.5)*.6,label:'歩哨'});i++}
+  const np=1+Math.floor(R()*2);for(let i=0,t=0;i<np&&t<200;t++){const b=pick(R,bld),bb=b.ids.map(id=>L.rooms[id].r),e=1.8+R()*1.5,x=Math.min(...bb.map(r=>r[0]))-e,y=Math.min(...bb.map(r=>r[1]))-e,x2=Math.max(...bb.map(r=>r[2]))+e,y2=Math.max(...bb.map(r=>r[3]))+e,q=[[x,y],[x2,y],[x2,y2],[x,y2]];// 開けた場所の巡回は建物の周りを回る
+   if(q.some(p=>!inR(openR,p,.6)))continue;
+   if(q.some(p=>inObst(L,p,.6)||built.some(b=>inR(b,p,-1))))continue;let blocked=false;for(let s=0;s<4&&!blocked;s++){const a=q[s],c=q[(s+1)%4];for(let u=0;u<=10;u++){const p=[a[0]+(c[0]-a[0])*u/10,a[1]+(c[1]-a[1])*u/10];if(inObst(L,p,.4)||built.some(b=>inR(b,p,-.8))){blocked=true;break}}}if(blocked)continue;L.enemies.push({kind:'patrol',room:openId,loop:q});i++}
+  const nw=1+Math.floor(R()*2);for(let i=0;i<nw;i++){const p=fac?[W-.8,2+R()*(H-4)]:(R()<.5?[.8+(R()<.5?0:W-1.6),4+R()*(H-14)]:[3+R()*(W-6),.8]);const tb=pick(R,bld),td=L.doors[tb.entry];L.reinf.push({at:25+Math.floor(R()*20),n:2+Math.floor(R()*3),pos:p,from:fac?'東の端':'野原の端',toward:[td.c[0]-td.n[0]*3,td.c[1]-td.n[1]*3]})}// 援軍はどこかの建物の入口へ向かう
+  // 隊員：通りに2人ずつ並び、4人1組（チェーン）ごとに近い建物・塹壕を受け持つ。余った組は開けた場所を見張る
+  const sp=i=>fac?[[1.1,1.4+i*3.4],[2.3,1.4+i*3.4]]:[[1.5+i*3.6,H-1.5],[2.5+i*3.6,H-1.5]];
+  const axis=p=>fac?p[1]:p[0],chains=[];for(let c=0;c<NC;c++)chains.push({c,at:axis(sp(c*2)[0]),objs:[]});
+  const objs=bld.map(b=>({b,at:axis(L.doors[b.entry].c)})).sort((a,b)=>a.at-b.at);
+  if(objs.length<=NC){const used=new Set();for(const o of objs){let best=null,bd=1e9;for(const ch of chains){if(used.has(ch))continue;const k=Math.abs(ch.at-o.at);if(k<bd){bd=k;best=ch}}used.add(best);best.objs.push(o)}}
+  else{objs.forEach((o,i)=>chains[Math.min(NC-1,Math.floor(i*NC/objs.length))].objs.push(o))}
+  const approach=d=>{let p=[d.c[0]-d.n[0]*2.6,d.c[1]-d.n[1]*2.6];for(let t=0;t<12&&inObst(L,p,.5);t++)p=[p[0]+(R()-.5)*1.5,p[1]+(R()-.5)*1.5];return p};
+  for(const ch of chains){const plan=[];ch.objs.sort((a,b)=>Math.abs(a.at-ch.at)-Math.abs(b.at-ch.at));
+    for(const o of ch.objs){const d=L.doors[o.b.entry];plan.push({bound:openId,pts:[approach(d)],look:d.c.slice()});const set=new Set(o.b.ids);plan.push(...order(L,approach(d),set))}
+    if(!ch.objs.length){const s=sp(ch.c*2)[0],tgt=objs.length?objs.reduce((a,b)=>Math.abs(a.at-ch.at)<Math.abs(b.at-ch.at)?a:b):null,look=tgt?L.doors[tgt.b.entry].c.slice():[W/2,H/2],ps=[];
+     for(const off of[-1.4,1.4]){let p=fac?[s[0]+9+R()*5,s[1]+off]:[s[0]+off,s[1]-9-R()*5];for(let t=0;t<12&&(inObst(L,p,.5)||built.some(b=>inR(b,p,-1)));t++)p=[p[0]+(R()-.5)*2,p[1]+(R()-.5)*2];ps.push({p,look})}plan.push({posts:ps})}
+    const A=sp(ch.c*2),B=sp(ch.c*2+1),cen=[(A[0][0]+B[1][0])/2,(A[0][1]+B[1][1])/2];
+    L.teams.push({spawn:A,plan,blk:ch.c,names:[(ch.c*2+1)+'α',(ch.c*2+1)+'β']},{spawn:B,plan:[],blk:ch.c,names:[(ch.c*2+2)+'α',(ch.c*2+2)+'β']});
+    const fr=ch.objs.length?approach(L.doors[ch.objs[0].b.entry]):[W/2,H/2];
+    L.rally.push(fac?{blk:ch.c,p:[5.2,cen[1]],dir:[0,1.3],side:[.8,0],front:fr,rear:[1.6,H]}:{blk:ch.c,p:[cen[0],H-4.4],dir:[1.4,0],side:[0,.8],front:fr,rear:[cen[0],H]})}
+  const nR=Object.values(L.rooms).filter(x=>!x.open).length,nE=L.enemies.length+L.reinf.reduce((a,r)=>a+r.n,0);
+  L.tmax=Math.max(base.tmax,100+nR*14+nE*2);L.sub=(fac?'工場地帯':'野原と塹壕')+'・ランダム（'+nR+'部屋・敵'+nE+'人）';
+  return mirror(L,!fac&&R()<.5,fac&&R()<.5)}
+  return cl(base)}
+ function make(base0,seed){const R=rng(seed),base=base0.__src?JSON.parse(base0.__src):cl(base0);if(base.gen==='factory'||base.gen==='field')return district(base,R,base.gen);if(base.gen==='block')return reshape(base,R,R2=>LEVELS.makeBlock(base.people,1+Math.floor(R2()*2147483000)));return reshape(base,R)}
+ return{make,mirror,order}})();
+LEVELS.makeBlock=makeBlock;
+// ランダム配置にするステージ（比べる用・状況カード・防衛訓練は固定のまま）
+for(const L of LEVELS){if(['house','row3','tee','side','hall','chain4'].includes(L.key))L.gen='shape';if(L.key==='sq4'||L.key==='sq8'){L.gen='block';L.people=+L.key.slice(2)}if(L.key==='sq16')L.gen='factory';if(L.key==='sq32')L.gen='field';
+ if(L.gen){L.__src=JSON.stringify(L);L.make=seed=>RANDMAP.make(L,seed)}}
 if(typeof module!=='undefined')module.exports=LEVELS;
 
 </script>
@@ -1810,7 +1972,7 @@ function bindSeg(id,get,set){const el=$(id);const paint=()=>el.querySelectorAll(
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);paint();applyCfg()});paint()}
 // 並ぶまでの変更はこの回に反映、突入後の変更は次の回から
 function applyDemo(){const all=!!cfg.allStages;if(!all&&!['4','32'].includes(cfg.size))cfg.size='4';$('allStages').checked=all;$('sSize').querySelectorAll('button').forEach(b=>{b.hidden=!all&&!['4','32'].includes(b.dataset.v);b.setAttribute('aria-pressed',b.dataset.v===cfg.size)});$('sSize').style.gridTemplateColumns=all?'':'1fr 1fr';$('sSize2').hidden=!all}
-function applyCfg(){applyDemo();$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if(st.L!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=st.cxOn?cfg.skill[0]:cfg.skill[o.i%2];o.S=SK[o.sk]})}
+function applyCfg(){applyDemo();$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if((st.L.base||st.L)!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=st.cxOn?cfg.skill[0]:cfg.skill[o.i%2];o.S=SK[o.sk]})}
 
 function newRound(){setTimeout(renderLegend,0);setTimeout(renderExp,0);const L=lv();W=L.W;H=L.H;cv.width=1400;cv.height=Math.round(1400*H/W);st=CQB.newGame(L,JSON.parse(JSON.stringify(cfg)));doneAt=null;autoGo=null;$('go').disabled=true;$('ban').classList.remove('on');renderLog();renderChecks()}
 

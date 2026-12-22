@@ -147,7 +147,7 @@ function bindSeg(id,get,set){const el=$(id);const paint=()=>el.querySelectorAll(
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);paint();applyCfg()});paint()}
 // 並ぶまでの変更はこの回に反映、突入後の変更は次の回から
 function applyDemo(){const all=!!cfg.allStages;if(!all&&!['4','32'].includes(cfg.size))cfg.size='4';$('allStages').checked=all;$('sSize').querySelectorAll('button').forEach(b=>{b.hidden=!all&&!['4','32'].includes(b.dataset.v);b.setAttribute('aria-pressed',b.dataset.v===cfg.size)});$('sSize').style.gridTemplateColumns=all?'':'1fr 1fr';$('sSize2').hidden=!all}
-function applyCfg(){applyDemo();$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if(st.L!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=st.cxOn?cfg.skill[0]:cfg.skill[o.i%2];o.S=SK[o.sk]})}
+function applyCfg(){applyDemo();$('stageBox').hidden=cfg.size!=='2';$('sizeHint').hidden=cfg.size==='2'||cfg.size==='bhd';$('bhdHint').hidden=cfg.size!=='bhd';renderBest();$('sSize2').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',cfg.size==='bhd'));if(!st)return;if((st.L.base||st.L)!==lv()){newRound();return}if(st.goT==null)st.ops.forEach(o=>{o.sk=st.cxOn?cfg.skill[0]:cfg.skill[o.i%2];o.S=SK[o.sk]})}
 
 function newRound(){setTimeout(renderLegend,0);setTimeout(renderExp,0);const L=lv();W=L.W;H=L.H;cv.width=1400;cv.height=Math.round(1400*H/W);st=CQB.newGame(L,JSON.parse(JSON.stringify(cfg)));doneAt=null;autoGo=null;$('go').disabled=true;$('ban').classList.remove('on');renderLog();renderChecks()}
 

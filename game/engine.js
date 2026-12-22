@@ -76,7 +76,7 @@ function routeH(st,p,q){return hug(st,p,route(st,p,q))}
 const F=(d,a,b)=>add(d.c,add(mul(d.n,a),mul(d.l,b))),FV=(d,a,b)=>add(mul(d.n,a),mul(d.l,b));
 
 // ---------- ゲームを始める ----------
-function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
+function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;if(typeof L.make==='function'&&!(cfg&&cfg.fixedMap)&&!(typeof global!=='undefined'&&global.FIXMAP)){const B=L;L=L.make(Math.floor(rnd()*2147483000)+1);Object.defineProperty(L,'base',{value:B,enumerable:false})}prep(L);
   const st={L,cfg,ev:{},evj:[{},{}],coach:[],t:0,open:{},logs:[],fx:[],bubbles:[],seen:new Uint8Array(L.cells.length),res:null,goT:null,bangs:[],flags:{sync:true,corners:0,cornersN:0,rooms:0,rear:false},tmax:L.tmax||45};
   for(const id in L.doors)st.open[id]=L.doors[id].leaf===false;st.ws=walls(st);
   st.ops=[];st.teams=L.teams.map((T,ti)=>{const tm={i:ti,plan:T.plan.map(x=>typeof x==='string'?{door:x}:Object.assign({},x)),k:0,phase:'move',ops:[],blk:T.blk||0,role:T.role||'clear',posts:T.posts};
@@ -93,7 +93,8 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;prep(L);
 
 function mkEnemy(st,E){const L=st.L;
   if(E.kind==='guard'){const d=L.doors[E.door],s=E.side==='rand'||E.side==null?(rnd()<.5?-1:1):E.side,ext=d.ext[s];
-    const ga=E.a!=null?Math.min(E.a,d.depth-.5):.55;return{kind:'guard',label:E.label||'隅の立ち番',room:d.to,pos:F(d,ga,s*Math.min(ext-.45,3)),face:ang(FV(d,1,-s*.6))+(rnd()-.5)*.5,path:[]}}
+    const ga=E.a!=null?Math.min(E.a,d.depth-.5):.55;let s2=s,gp=F(d,ga,s*Math.min(ext-.45,3));if(inObst(L,gp,.3)){const q=F(d,ga,-s*Math.min(d.ext[-s]-.45,3));if(!inObst(L,q,.3)){gp=q;s2=-s}else for(let k=1;k<=6;k++){const q2=F(d,ga,s*Math.min(ext-.45,3)*(1-k/7));if(!inObst(L,q2,.3)){gp=q2;break}}}// 家具の中に立たない（ランダム配置で家具がドアの脇に来たとき）
+    return{kind:'guard',label:E.label||'隅の立ち番',room:d.to,pos:gp,face:ang(FV(d,1,-s2*.6))+(rnd()-.5)*.5,path:[]}}
   if(E.kind==='cover'){const R=L.rooms[E.room].r;const a=E.area||[R[0]+1.5,R[1]+.8,R[2]-.8,R[3]-.8];let p;for(let g=0;g<40;g++){p=[span([a[0],a[2]]),span([a[1],a[3]])];if(!inObst(L,p,.5))break}
     let hide=E.hide;if(!hide){const ent=Object.values(L.doors).find(d=>d.to===E.room),C=[[R[0]+.5,R[1]+.5],[R[2]-.5,R[1]+.5],[R[2]-.5,R[3]-.5],[R[0]+.5,R[3]-.5]];hide=C.filter(c=>!inObst(L,c,.3)).reduce((b,c)=>!b||len(sub(c,ent.c))>len(sub(b,ent.c))?c:b,null)||[(R[0]+R[2])/2,(R[1]+R[3])/2]}
     return{kind:'cover',label:E.label||'隅へ下がる',room:E.room,pos:p,face:rnd()*6.28-3.14,hide,path:[]}}
@@ -997,7 +998,7 @@ function stepEn(st,e){if(!e.alive)return;if(!e.alert&&st.t>=e.alertAt){e.alert=t
 function onAlert(st,e){
   if(e.kind==='cover'){e.path=route(st,e.pos,e.hide);log(st,'敵の一人が隅へ下がった','info')}
   else if(e.kind==='patrol'){const fl=e.flank;if(fl&&!st.open[fl.door]&&roomOf(st.L,e.pos)===e.room){const d=st.L.doors[fl.door],inw=d.to===e.room?1:-1;
-      const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...fl.path.map(p=>p.slice())];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
+      const pre=route(st,e.pos,F(d,inw*.7,0));e.flanking=true;e.path=[...pre,F(d,-inw*.8,0),...(fl.to?route(st,F(d,-inw*.8,0),fl.to):fl.path.map(p=>p.slice()))];e.openIdx=e.path.length-pre.length;log(st,'巡回の敵が'+fl.door+'ドアへ向かった','info')}
     else{e.path=[]}}}
 
 return{SKILL_BASE:SKILL,affOf,coPt,rootOf,threatNear,treeOf,learn,expSummary,newGame,step,signal,ready,prep,SKILL,DT,GAP,seenRatio}
