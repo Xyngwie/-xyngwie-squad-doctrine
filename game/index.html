@@ -142,6 +142,8 @@ const D2R=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 //   fuel  : {max 持続の秒数, regen 1秒に戻る量}  ブースト・燃料・電池（無ければ無制限）
 //   size  : 車体の半径 m（0より大きいと視線と弾を止め、隊員の遮蔽になる）
 //   terr  : 地形の札ごとの速さの倍率 {mud:.3, water:0, wire:'crush'|'cut'|'stop'}（無い札は効果範囲の slow をそのまま使う）
+//   vmin  : 最低速度 m/s（止まれない機体。航空機・船・走り続ける車両の縦列）
+//   glat  : 横にかけられる加速度 m/s²（旋回半径 = 速さ²/glat、遅いほど小さく回れる）   bleed : 目いっぱい曲がると1秒に落ちる速さ m/s
 // AREA（効果範囲）
 //   shape : 'circle'(r) | 'strip'(len,w 進む向きに細長い帯) | 'seg'(線) | 'rect' | 'point'(当たった相手だけ)
 //   tag   : 地形の札（mud, water, wire, smoke, jam など。移動方法の terr と組み合わせる）
@@ -153,11 +155,14 @@ const D2R=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 //   deliv : 'direct' 直接狙う | 'lob' 曲射（見えない所へ。着弾まで flight 秒、warn 秒前に飛来音） | 'pass' 上空を通り過ぎて帯に撃つ | 'place' 投げて置く
 //   range, cd 次まで秒, aim 狙う秒, acc 当たる確率, err 着弾のずれ m, flight, warn, salvo {n, gap}, ammo, sel 'near'|'armor'|'cluster', area
 //   arc   : 射界 {c 車体の向きからの中心 度, half 片側 度}（無ければ全周。砲塔があれば砲塔が向く範囲）。正面砲・側面砲・後部砲は arc の違いだけ
+//   'line': 直線兵器（まっすぐ飛ぶ弾。誘導なし）。射界×射程がそのままキルゾーン（機首の細い円錐、舷側の扇形）。vm 弾の速さ m/s、disp 散布（角度 rad）、
+//           aim 狙いを合わせる秒（同じ相手を射界に入れ続けるほど当たる。正面ですれ違うだけでは当たりにくい）、salvo.n 1回に撃つ弾数、dmg 1発の被害。当たる確率は「的の大きさ」と「弾が届くまでに相手が曲がってずれる距離＋散布」の比（fleet.js）
 // UNIT（車両・砲台・航空機・船・機体）
 //   side 'en'|'op', move, armor 装甲（0 なし、1 軽い、2 中、3 重い。pen が armor 以上で効く。横・後ろからは +1）, hp
 //   sight {r, half 片側の角度, turret 砲塔を持つか, rate 砲塔の旋回 度/s}, weapons [武器]
 //   profile : 見る向きごとの被弾面積の割合 {front, side, rear, top}（正射影の割合。当たる確率に掛かる。3Dでも高さの差から上下を混ぜる）
-//   act : 'loop' 道を回る | 'escort' 味方の歩兵と並んで進む | 'pass' ときどき上空を通る | 'offmap' 地図の外から撃つ | 'call' 呼ばれたら来る | 'hunt' 間合いを取って追う
+//   rt  : 的の大きさ（真横から見た半径 m。profile を掛けて使う）
+//   act : 'fleet' 止まれない縦列で戦う（fleet.js） | 'loop' 道を回る | 'escort' 味方の歩兵と並んで進む | 'pass' ときどき上空を通る | 'offmap' 地図の外から撃つ | 'call' 呼ばれたら来る | 'hunt' 間合いを取って追う
 // ====================================================================
 const CAT={
  move:{
@@ -171,6 +176,9 @@ const CAT={
   // 未来の例：超高機動の装甲人型機（作品の機体ではなく汎用の型）。速く、急に向きを変え、跳躍とブーストで回避する
   // 宇宙の例：平面の船を立体にしたもの。alt を3つ目の座標として持つ（ステージにはまだ置いていない。型で表せることの見本）
   void:{dom:'air',v:30,acc:4,turn:15,alt:0,size:6,fuel:{max:600,regen:0}},
+  // 止まれない機体（縦一列で戦う。fleet.js）：旋回半径は速さ²/glat。戦闘機は巡航で約700m、艦は約730m
+  fighter:{dom:'air',v:230,vmin:110,acc:12,glat:75,bleed:16,alt:3000},
+  warship:{dom:'water',v:16,vmin:5,acc:.12,glat:.35,bleed:.06},
   agile:{dom:'ground',v:14,acc:25,turn:220,alt:0,size:1.3,jump:{d:18,t:.45,h:8,cd:2.5,fuel:6},fuel:{max:30,regen:1.5},terr:{mud:.8,water:.5,wire:'crush'}}
  },
  area:{
@@ -206,6 +214,10 @@ const CAT={
   mgLong:{deliv:'direct',range:250,cd:.6,aim:.5,acc:.14,area:'mgBurst',sel:'near'},
   cannonLong:{deliv:'direct',range:400,cd:8,aim:2,acc:.6,err:2,flight:.5,area:'he',sel:'armor'},
   strafeFar:{deliv:'pass',warn:5,area:'strafe',sel:'cluster'},
+  // 直線兵器（誘導なし）：機首の機関砲は細い円錐、艦砲は左右の扇形がキルゾーン
+  gunNose:{deliv:'line',range:900,cd:.1,aim:1.5,acc:.8,vm:1000,disp:.004,arc:{c:0,half:3},dmg:1},
+  gunBroadL:{deliv:'line',range:9000,cd:8,aim:24,salvo:{n:6},acc:.5,vm:760,disp:.0025,arc:{c:-90,half:60},dmg:1},
+  gunBroadR:{deliv:'line',range:9000,cd:8,aim:24,salvo:{n:6},acc:.5,vm:760,disp:.0025,arc:{c:90,half:60},dmg:1},
   rockets:{deliv:'direct',range:55,cd:6,aim:.8,acc:.6,err:2.5,flight:.6,area:'rocketPod',sel:'cluster'}
  },
  unit:{
@@ -219,6 +231,9 @@ const CAT={
   cas:{name:'味方の航空支援',side:'op',move:'jet',armor:9,hp:1,weapons:['bomb'],act:{kind:'call',delay:30,uses:2,danger:6,cd:15,len:120}},
   // 宇宙艦の例：細長い船体は正面から見ると小さく（front .2）、横から見ると大きい（side 1）
   frigate:{name:'宇宙艦（見本）',side:'en',move:'void',armor:3,hp:6,profile:{front:.2,side:1,rear:.25,top:.7},sight:{r:500,half:180},weapons:['spinal','broadL','broadR'],act:{kind:'loop',pause:0}},
+  // 止まれない縦列で戦う機体（fleet.js）。side は編隊ごとに決める
+  fighter:{name:'戦闘機',move:'fighter',hp:3,rt:5,profile:{front:.1,side:1,rear:.25,top:1},weapons:['gunNose'],act:{kind:'fleet'}},
+  warship:{name:'艦（直線砲）',move:'warship',hp:14,rt:28,profile:{front:.25,side:1,rear:.3,top:1},weapons:['gunBroadL','gunBroadR'],act:{kind:'fleet'}},
   // 未来の例：超高機動の装甲人型機。重い装甲（対戦車でしか抜けない）、跳躍で対戦車を避け、間合いを取って撃つ
   mech:{name:'高機動の装甲人型機',side:'en',move:'agile',armor:3,hp:3,profile:{front:.5,side:.6,rear:.5,top:.4},sight:{r:65,half:110},weapons:['mg','rockets'],act:{kind:'hunt',stand:24,strafe:.6}}
  },

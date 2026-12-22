@@ -52,6 +52,18 @@ for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))co
   const row={day,run:RUN,mode:'chain',stage:L.key,name:L.name||L.key,train,evalN,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,shapes:[...new Set(shapeKeys)],pos:posKey?{[posKey]:cand.p[posKey]}:null,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
   if(L.defense)console.log(L.key,'回した回数',train,'比べた場面',evalN,'耐えた秒数',cur.t.toFixed(0),'→',nw.t.toFixed(0),'倒した人数',cur.k.toFixed(0),'→',nw.k.toFixed(0),'帰還',pct(cur.win),'→',pct(nw.win),adopt?'採用':'不採用（今のまま）',row.sec+'秒');
   else console.log(L.key,L.hz&&nw.worst!=null?'いちばん悪いカード '+pct(cur.worst)+' → '+pct(nw.worst):'','回した回数',train,'比べた場面',evalN,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
+// 編隊戦（fleet.js、航空機どうし・船舶どうし）：縦一列の隊の値（間隔・先読み・攻めの重みなど）を少し動かした候補を、今の値と東西入れ替えで戦わせる。
+// 候補が勝ち越し、しかも「ばらばらに追う」相手への勝ち越し数を今より2以上は落とさないときだけ採用する
+if(PLAN.fleet){const F=require(path.join(DIR,'fleet.js'));exp.fleet=exp.fleet||{};
+  for(const P of PLAN.fleet){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const S=F.STAGES[P.key];if(!S){console.log('編隊戦のステージが見つからない',P.key);continue}
+    const t0=Date.now(),cur=Object.assign({},exp.fleet[P.key]||{}),cand=Object.assign({},cur),M=require(path.join(DIR,'hazards.js')).CAT.move[require(path.join(DIR,'hazards.js')).CAT.unit[S.unit].move],base=Object.assign({},F.KNOB0[M.dom]||F.KNOB0.air,cur);
+    const r0=rng((Date.now()&0xffffff)^0x2c1b3c6d),STEP={sp:.05,stag:.03,hz:.2,aggr:.1,react:.1,tail:.1,nudge:2,warn:3,free:.2},keys=Object.keys(STEP);
+    for(let i=0;i<2;i++){const k=keys[r0()*keys.length|0],lim=F.KLIM[k];cand[k]=+Math.max(lim[0],Math.min(lim[1],(cand[k]!=null?cand[k]:base[k])+(r0()<.5?-STEP[k]:STEP[k]))).toFixed(3)}
+    const n=Math.max(2,Math.round(P.eval*SCALE)),sd=(Date.now()%100000)*131;
+    const h2h=F.duel(P.key,{mode:'col',k:cand},{mode:'col',k:cur},n,sd),cc=F.duel(P.key,{mode:'col',k:cand},{mode:'chase'},n,sd+7),bc=F.duel(P.key,{mode:'col',k:cur},{mode:'chase'},n,sd+7);
+    const adopt=h2h.w>h2h.l&&(cc.w-cc.l)>=(bc.w-bc.l)-2;if(adopt)exp.fleet[P.key]=cand;
+    const row={day,run:RUN,mode:'fleet',stage:P.key,name:S.name,evalN:n,before:{k:cur,chase:[bc.w,bc.l]},after:{k:cand,chase:[cc.w,cc.l]},h2h:[h2h.w,h2h.l,h2h.d],adopted:adopt,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
+    console.log(P.key,'候補 対 今の値',h2h.w+'勝'+h2h.l+'敗','ばらばらに追う相手に',bc.w+'-'+bc.l,'→',cc.w+'-'+cc.l,adopt?'採用':'不採用（今のまま）',JSON.stringify(cand),row.sec+'秒')}}
 exp.updated=day;fs.writeFileSync(expPath,JSON.stringify(exp));
 fs.appendFileSync(path.join(DIR,'history.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n')+(rows.length?'\n':''));
 // HISTORY.md：ステージごとの最新と推移
@@ -62,5 +74,7 @@ md+='| ステージ | 学んだ回数 | 最新の倒れる割合 | 取り残し 
 for(const k of Object.keys(by)){const R=by[k],last=R[R.length-1],best=last.adopted?last.after:last.before;if(best.t!=null&&best.k!=null&&best.dead===1&&best.fail===1){md+=`| ${last.name} | ${last.rounds} | 耐えた ${best.t.toFixed(0)}秒・倒した ${best.k.toFixed(0)}人・帰還 ${pct(best.win||0)} | － | － | － | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`;continue}md+=`| ${last.name} | ${last.rounds} | ${pct(best.dead)} | ${pct(best.missed)} | ${best.tipFresh!=null?pct(best.tipFresh):'－'} | ${best.rootRes!=null&&best.tipFresh!=null?best.rootRes+'人・'+best.rootHurt+'人':'－'} | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`}
 md+='\n## 日ごとの推移\n\n2026-12-21 から直列チェーンの隊員で回し、統計と学習をそこから新しく始めました。それより前の行はペアの形の記録で、参考に残しています（値は exp.json の pairArchive）。\n\n| 日付 | 形 | ステージ | 今の値 | 候補 | 採用 |\n|---|---|---|---|---|---|\n';
 const fmt=x=>x.dead===1&&x.fail===1&&x.k!=null?x.t.toFixed(0)+'秒・'+x.k.toFixed(0)+'人・帰還'+pct(x.win||0):pct(x.dead);
-for(const r of all.slice(-120).reverse())md+=`| ${r.day} | ${r.mode==='chain'?'直列チェーン':'ペア'} | ${r.name} | ${fmt(r.before)} | ${fmt(r.after)} | ${r.adopted?'採用':'見送り'} |\n`;
+for(const r of all.filter(r=>r.mode!=='fleet').slice(-120).reverse())md+=`| ${r.day} | ${r.mode==='chain'?'直列チェーン':'ペア'} | ${r.name} | ${fmt(r.before)} | ${fmt(r.after)} | ${r.adopted?'採用':'見送り'} |\n`;
+const fl=all.filter(r=>r.mode==='fleet');if(fl.length){md+='\n## 編隊戦（航空機どうし・船舶どうし）\n\n縦一列の隊の値を少し動かした候補を今の値と戦わせ、勝ち越して、しかも「ばらばらに追う」相手への成績を落とさないときだけ採用します。\n\n| 日付 | ステージ | 候補 対 今の値 | ばらばらに追う相手に（今→候補、勝-負） | 採用 | 採用した値 |\n|---|---|---|---|---|---|\n';
+  for(const r of fl.slice(-60).reverse())md+=`| ${r.day} | ${r.name} | ${r.h2h[0]}勝${r.h2h[1]}敗 | ${r.before.chase.join('-')} → ${r.after.chase.join('-')} | ${r.adopted?'採用':'見送り'} | ${r.adopted?Object.entries(r.after.k).map(([k,v])=>k+' '+v).join('、'):'－'} |\n`}
 fs.writeFileSync(path.join(DIR,'HISTORY.md'),md);

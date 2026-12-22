@@ -52,7 +52,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add game/exp.json game/history.jsonl game/HISTORY.md game/index.html
+          git add game/exp.json game/history.jsonl game/HISTORY.md game/index.html game/fleet-index.html
           if [ -f game/coach.json ]; then git add game/coach.json; fi
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -m "隊員の微調整の記録を追加（run ${GITHUB_RUN_ID}）"
