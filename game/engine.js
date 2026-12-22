@@ -86,11 +86,22 @@ function newGame(L,cfg,seedRnd){rnd=seedRnd||Math.random;if(typeof L.make==='fun
   st.teams.forEach(tm=>{if(cxWant(L,cfg))return;if(tm.role==='security')toPosts(st,tm);else nextItem(st,tm)});
   st.en=[];for(const E of L.enemies){if(E.p!=null&&rnd()>E.p)continue;st.en.push(mkEnemy(st,E))}
   st.en.forEach((e,i)=>Object.assign(e,{i,alive:true,alert:false,alertAt:1e9,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0}));
+  st.reinfAll=(L.reinf||[]).concat(extraReinf(st));
   if(L.hz&&HZ)HZ.init(st,{los,grid,walkable,rnd:()=>rnd(),log,say,coach,conceal,DT});
   if(L.defense){for(const o of st.ops){o.ammo=L.ammo||280;o.nades=L.nades||2;o.ammo0=o.ammo}st.goT=0;st.box=L.box;st.nades=[];log(st,'墜落機の周りに展開。敵は途切れずに来る','info');return st}
   if(cxWant(L,cfg)){cxInit(st);log(st,st.cxs.length>1?st.ops.length+'人が4人1組のチェーン'+st.cxs.length+'本を組んで動き出す':'4人が1人1役のチェーンを組み、最初のドアへ向かう');return st}
   log(st,'隊員が廊下を進み、最初のドアへ向かう');return st}
 
+// 敵の数（神宮さんの指示 2026-12-22）：敵は最初の配置と増援を合わせて、いつも味方の1.5倍（切り上げ）以上。足りない分は増援で合わせる。閉所では外から拠点へ帰ってくる敵として出る
+function extraReinf(st){const L=st.L;if(L.defense||L.hz||(typeof global!=='undefined'&&global.OLDRATIO))return[];const want=Math.ceil(st.ops.length*1.5),have=st.en.length+(L.reinf||[]).reduce((a,R)=>a+R.n,0);let d=want-have;if(d<=0)return[];
+  const sp=st.ops.reduce((a,o)=>[a[0]+o.pos[0]/st.ops.length,a[1]+o.pos[1]/st.ops.length],[0,0]),C=[];
+  const areas=(L.halls||[]).concat(Object.values(L.rooms).filter(R=>R.open).map(R=>R.r));for(const r of areas)for(let x=r[0]+.7;x<r[2]-.6;x+=1)for(let y=r[1]+.7;y<r[3]-.6;y+=1){const p=[x,y];if(!inObst(L,p,.6)&&!Object.values(L.rooms).some(R=>!R.open&&inRect(R.r,p,-.4)))C.push({p,d:len(sub(p,sp))})}
+  if(!C.length)return[];C.sort((a,b)=>b.d-a.d);const far=C.slice(0,Math.max(1,Math.ceil(C.length*(L.big?.15:.3))));
+  const doors=Object.values(L.doors).filter(D=>L.rooms[D.to]&&!L.rooms[D.to].open&&(D.from==='hall'||L.rooms[D.from]&&L.rooms[D.from].open));
+  const small=st.ops.length<=8,per=small?2:4,out=[];let k=0;
+  while(d>0){const n=Math.min(per,d);d-=n;const P=far[Math.floor(rnd()*far.length)].p,D=doors.length?doors[Math.floor(rnd()*doors.length)]:null;
+    out.push({at:(small?12:18)+k*(small?6:7)+Math.floor(rnd()*5),n,pos:P,from:small?'外（拠点へ帰ってきた敵）':'地図の端（足りない分の増援）',toward:D?F(D,-1.5,0):[L.W/2,L.H/2],extra:true});k++}
+  return out}
 function mkEnemy(st,E){const L=st.L;
   if(E.kind==='guard'){const d=L.doors[E.door],s=E.side==='rand'||E.side==null?(rnd()<.5?-1:1):E.side,ext=d.ext[s];
     const ga=E.a!=null?Math.min(E.a,d.depth-.5):.55;let s2=s,gp=F(d,ga,s*Math.min(ext-.45,3));if(inObst(L,gp,.3)){const q=F(d,ga,-s*Math.min(d.ext[-s]-.45,3));if(!inObst(L,q,.3)){gp=q;s2=-s}else for(let k=1;k<=6;k++){const q2=F(d,ga,s*Math.min(ext-.45,3)*(1-k/7));if(!inObst(L,q2,.3)){gp=q2;break}}}// 家具の中に立たない（ランダム配置で家具がドアの脇に来たとき）
@@ -207,11 +218,12 @@ function cxSafe(st,d,side,extra){if(!extra)return safeSpot(st,d,side);const L=st
   return best||F(d,-.5,side*lat)}
 function cxRoomIdx(X){let n=0;for(let i=0;i<X.ti;i++)if(X.tasks[i].type==='room')n++;return n}
 // 退路役：入ってきた側の廊下の角（来た道の最初の曲がり角、なければ5m戻った所）に立ち、入ってきた側を見る（神宮さんの指摘 2026-12-22）
-function cxRetreatPost(st,X,D){if(typeof global!=='undefined'&&global.OLDRG2)return null;const out=F(D,-.9,0),home=X.lastSafe&&len(sub(X.lastSafe,out))>2.5?X.lastSafe:X.start;if(!home||len(sub(home,out))<2)return null;const P=route(st,out,home);if(!P||!P.length)return null;
-  let acc=0,prev=out;for(let i=0;i<P.length;i++){const q=P[i],seg=sub(q,prev),sl=len(seg);if(acc+sl>=2.2){let p,nx;if(acc+sl<=9){p=q;nx=P[i+1]||home}else{const t=Math.max(0,Math.min(1,(5-acc)/(sl||1)));p=add(prev,mul(seg,t));nx=q}const lk=len(sub(nx,p))>.6?nx:home;return{p:inObst(st.L,p,.35)?prev:p,look:lk}}acc+=sl;prev=q}return null}
-function cxPost(st,X,role,D){if(!X.contactPt&&!st.L.chain&&!(typeof global!=='undefined'&&global.NOFWD)&&(role==='retreat_guard'||role==='corridor_hold')){if(role==='retreat_guard'){const q=cxRetreatPost(st,X,D);if(q)return q}return{p:cxSafe(st,D,role==='retreat_guard'?-1:1,role==='retreat_guard'?1.6:1.3),look:F(D,-.6,role==='retreat_guard'?-6:6)}}const P=st.L.chain&&st.L.chain.posts?(st.L.chain.posts[cxRoomIdx(X)]||{}):{};
+function cxPos(st){const P=st.cfg&&st.cfg.learn!==false&&st.cfg.exp&&st.cfg.exp.p||{};return{rgBack:Math.max(2,Math.min(9,P.rgBack??5)),rgMax:Math.max(4,Math.min(14,P.rgMax??9)),chOut:Math.max(.8,Math.min(3,P.chOut??1.3))}}// 退路役・通路役の立ち位置（神宮さんの指示 2026-12-22）：夜間の微調整で、来た道をどれだけ戻るか・通路役がドアからどれだけ離れるかを直していく
+function cxRetreatPost(st,X,D){if(typeof global!=='undefined'&&global.OLDRG2)return null;const K=cxPos(st);const out=F(D,-.9,0),home=X.lastSafe&&len(sub(X.lastSafe,out))>2.5?X.lastSafe:X.start;if(!home||len(sub(home,out))<2)return null;const P=route(st,out,home);if(!P||!P.length)return null;
+  let acc=0,prev=out;for(let i=0;i<P.length;i++){const q=P[i],seg=sub(q,prev),sl=len(seg);if(acc+sl>=2.2){let p,nx;if(acc+sl<=K.rgMax){p=q;nx=P[i+1]||home}else{const t=Math.max(0,Math.min(1,(K.rgBack-acc)/(sl||1)));p=add(prev,mul(seg,t));nx=q}const lk=len(sub(nx,p))>.6?nx:home;return{p:inObst(st.L,p,.35)?prev:p,look:lk}}acc+=sl;prev=q}return null}
+function cxPost(st,X,role,D){if(!X.contactPt&&!st.L.chain&&!(typeof global!=='undefined'&&global.NOFWD)&&(role==='retreat_guard'||role==='corridor_hold')){if(role==='retreat_guard'){const q=cxRetreatPost(st,X,D);if(q)return q}return{p:cxSafe(st,D,role==='retreat_guard'?-1:1,role==='retreat_guard'?1.6:cxPos(st).chOut),look:F(D,-.6,role==='retreat_guard'?-6:6)}}const P=st.L.chain&&st.L.chain.posts?(st.L.chain.posts[cxRoomIdx(X)]||{}):{};
   if(!P.corridor&&X.secPosts&&X.secPosts.length&&!(typeof global!=='undefined'&&global.NOSECP)){const c=X.secPosts.map(q=>({q,d:pathLen(st,q.p,D.c)})).filter(z=>z.d<((typeof global!=='undefined'&&global.OLDRG)?35:18)).sort((a,b)=>a.d-b.d);const rg=X.chain&&X.chain.nodes.some(n=>n.role==='retreat_guard'&&n.state!=='VACATED_DRIFTED');if(typeof global!=='undefined'&&global.OLDSEC){const c2=c.filter(z=>z.d<18);if(c2[0]){if(role==='corridor_hold')return{p:c2[0].q.p,look:c2[0].q.look};if(role==='retreat_guard'&&c2[1])return{p:c2[1].q.p,look:c2[1].q.look}}}else if(role==='retreat_guard'&&c[0]){const q=cxRetreatPost(st,X,D);return q||{p:c[0].q.p,look:c[0].q.look}}if(role==='corridor_hold'&&!(typeof global!=='undefined'&&global.OLDSEC)){const z=rg?c[1]:c[0];if(z&&z.d<18)return{p:z.q.p,look:z.q.look}}}
-  if(role==='retreat_guard')return P.retreat||cxRetreatPost(st,X,D)||{p:X.lastSafe,look:D.c};if(role==='corridor_hold')return P.corridor||{p:cxSafe(st,D,1,1.3),look:F(D,-.6,6)};
+  if(role==='retreat_guard')return P.retreat||cxRetreatPost(st,X,D)||{p:X.lastSafe,look:D.c};if(role==='corridor_hold')return P.corridor||{p:cxSafe(st,D,1,cxPos(st).chOut),look:F(D,-.6,6)};
   if(role==='doorway_watch')return{p:cxSafe(st,D,1),look:D.c};if(role==='door_watch')return{p:cxSafe(st,D,-1,1.1),look:D.c};return{p:cxSafe(st,D,-1),look:D.c}}
 // 作戦目標ごとのモデル（multi_model_tactical_link v2.0.0）：部屋を受け持つチェーンを目標の近さで束ねる。見張りだけのチェーンは近いモデルの予備
 function cxObj(st,X){const P=X.tasks.filter(t=>t.type==='room').map(t=>st.L.doors[t.door].c);if(!P.length)return null;return[P.reduce((a,p)=>a+p[0],0)/P.length,P.reduce((a,p)=>a+p[1],0)/P.length]}
@@ -398,6 +410,7 @@ function cxStep(st){for(const o of st.ops)o._st=st;if(st.cxPhase==='home')return
   for(const X of st.cxs){const tk=cxTask(X);const D=tk&&tk.door?st.L.doors[tk.door]:null;for(const o of X.units)if(D)o.team.door=D;cxStepChain(st,X)}cxCollapse(st);
   const act=st.cxs.filter(X=>X.status==='ACTIVE');if(st.cxs.length>1){if(act.some(X=>X.drift))cxSetMode(st,'ROOT_DRIFT');else if(act.length>=2)cxSetMode(st,'PARALLEL_MULTI');else if(act.length===1)cxSetMode(st,'SERIAL_SINGLE','動けるチェーンが1本')}
   else{const X=st.cxs[0];if(X&&X.drift)cxSetMode(st,'ROOT_DRIFT');else if(X&&X.phase!=='task5')cxSetMode(st,'SERIAL_SINGLE')}
+  if(!act.length&&st.reinfAll&&!(typeof global!=='undefined'&&global.OLDRATIO)){let any=false;st.reinfAll.forEach((R,ri)=>{if(R.extra&&!st.rdone[ri]&&R.at>st.t){R.at=st.t;any=true}});if(any)log(st,'拠点を片づけ終える頃、外に出ていた敵が戻ってくる','bad')}
   if(!act.length&&cxFinal(st)){st.cxIdle=null;return}
   if(!act.length){const enLeft=st.en.some(e=>e.alive);if(!enLeft||st.t-(st.cxIdle=st.cxIdle||st.t)>15){log(st,'全部終わった。チェーンを畳んでスタート地点へ戻る','good');cxHome(st)}}else st.cxIdle=null}
 // 小目標の達成を厳しくする（神宮さんの指示 2026-12-22）：全部終わったと言う前に、入っていない部屋と、見つけたのに倒していない敵・援軍を確かめに行く
@@ -800,7 +813,7 @@ function startEntry(st,o){const d=o.cxEntD||o.team.door,t=o.side,hook=o.cxEntry?
 // ---------- 1コマ ----------
 function step(st){if(st.res)return;st.t+=DT;HZST=st.hz?st:null;
   // 敵の援軍：決まった時刻に地図の端から現れ、近くの隊員へ詰めてくる
-  st.rdone=st.rdone||{};(st.L.reinf||[]).forEach((R,ri)=>{if(st.rdone[ri]||st.t<R.at)return;st.rdone[ri]=1;for(let k=0;k<R.n;k++){const p=add(R.pos,[(k%2)*.9,Math.floor(k/2)*.9]);const e={kind:'patrol',label:'援軍',room:roomOf(st.L,p),pos:p,face:ang(sub(R.toward||[st.L.W/2,st.L.H/2],p)),loop:[p],flank:{door:null},flanking:true,huntAt:st.t+.5,reinf:true,path:[],i:st.en.length,alive:true,alert:true,alertAt:st.t,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0};st.en.push(e)}
+  st.rdone=st.rdone||{};(st.reinfAll||st.L.reinf||[]).forEach((R,ri)=>{if(st.rdone[ri]||st.t<R.at)return;st.rdone[ri]=1;for(let k=0;k<R.n;k++){const p=add(R.pos,[(k%2)*.9,Math.floor(k/2)*.9]);const e={kind:'patrol',label:'援軍',room:roomOf(st.L,p),pos:p,face:ang(sub(R.toward||[st.L.W/2,st.L.H/2],p)),loop:[p],flank:{door:null},flanking:true,huntAt:st.t+.5,reinf:true,path:[],i:st.en.length,alive:true,alert:true,alertAt:st.t,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0};st.en.push(e)}
     log(st,'敵の援軍が'+(R.from||'地図の端')+'から現れた','bad');coach(st,'敵の援軍だ。予備と見張りは後方と側面を見ろ')});
   if(st.advq&&st.advq.length){const q=st.advq;for(let i=q.length-1;i>=0;i--){const a=q[i];if(st.t>=a.at){q.splice(i,1);if(a.from.alive&&!a.from.tgt){say(st,a.from,a.text);log(st,a.from.name+'「'+a.text+'」','info');if(a.reply&&a.to.alive&&!a.said){q.push({at:st.t+1.1,from:a.to,to:a.from,text:pick(a.to.sk==='rookie'?['はい！','気をつけます','了解']:['了解','すまん','わかってる']),reply:false,said:1})}}}}}
   for(const b of st.bangs)if(!b.det&&st.t>=b.at)detonate(st,b);
@@ -887,7 +900,7 @@ function stepOp(st,o){if(!o.alive)return;if(st.hz&&HZ.reflex(st,o))return;const 
     if(st.L.defense&&o.ammo<3){if(!o.dry){o.dry=1;say(st,o,['弾切れ！','弾がない！']);log(st,o.name+'が弾切れ','bad')}o.cool=.3}
     else if(o.react<=0&&o.cool<=0&&Math.abs(wrap(ta-o.face))<7*D2R){if(allyInLine(st,o,e)){o.cool=.12;st.ffHold=(st.ffHold||0)+DT;if(!o.ffSaid||st.t-o.ffSaid>2){o.ffSaid=st.t;say(st,o,['射線から出ろ！','どけ、撃てない！']);const m=st.ops.find(x=>x!==o&&x.alive&&x.team===o.team);if(m&&m!==o)advise(st,m,'muzzle')}}else{o.cool=.22;if(st.L.defense)o.ammo-=3;shot(st,o,e,o.i);noise(st,o.pos);
         const moving=o.speed>.4,dd=len(sub(e.pos,o.pos)),p=S.hit*(moving?.62:1)*(o.hp<2?.8:1)*(pkCovered(st,e)?.8:1)*(((o.cxPeri&&o.state==='cx'&&!o.path.length||o.routeGuard&&['hold','over'].includes(o.state)&&!o.path.length)&&!(typeof global!=='undefined'&&global.NOPERI))?1:rangeF(dd)); // 止まって撃つ有利。遠いほど当たりにくい
-        if(rnd()<p){e.alive=false;e.tgt=null;log(st,o.name+'が'+e.label+'を制圧','good');ev(st,o,moving?'killMove':'killStill');if(e.flanking&&!st.L.defense){ev(st,o,'killFlank');coach(st,'よし、'+o.name+'が回り込んだ敵を止めた。後方確保が効いている')}if(st.t<e.stunEnd+.1)ev(st,o,'killStun');say(st,o,['ダウン','1人倒した','制圧'])}}}}
+        if(rnd()<p){e.alive=false;e.tgt=null;if(e.reinf){const rr=['retreat_guard','corridor_hold','door_watch','watch'].includes(o.cxRole)||o.cxPeri||o.cxWatch||o.team&&o.team.role==='security';st.flags.reinfK=(st.flags.reinfK||0)+1;if(rr)st.flags.reinfRear=(st.flags.reinfRear||0)+1}log(st,o.name+'が'+e.label+'を制圧','good');ev(st,o,moving?'killMove':'killStill');if(e.flanking&&!st.L.defense){ev(st,o,'killFlank');coach(st,'よし、'+o.name+'が回り込んだ敵を止めた。後方確保が効いている')}if(st.t<e.stunEnd+.1)ev(st,o,'killStun');say(st,o,['ダウン','1人倒した','制圧'])}}}}
   const pk=cornerPeek(st,o);const ms=(o.hp<2?.7:1)*(pk?.35:1);
   if(['move','bmove','tohold','clearing'].includes(o.state)&&o.downT&&st.t<o.downT){want=ang(sub(o.heardAt,o.pos));o.speed=0;if(!o.tgt&&!stunned)o.face=turn(o.face,want,S.turnR*DT);return}
   if(o.state==='amove'){want=stepAmmoMove(st,o,ms)}
