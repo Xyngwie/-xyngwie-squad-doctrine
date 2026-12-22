@@ -251,7 +251,7 @@ const CX_T={clear_room_4:[{order:1,role:'retreat_guard',label:'退路'},{order:2
   medic_3:[{order:1,role:'retreat_guard',label:'退路'},{order:2,role:'corridor_hold',label:'通路'},{order:3,role:'medic',label:'衛生兵'}],
   medic_2:[{order:1,role:'retreat_guard',label:'退路'},{order:2,role:'medic',label:'衛生兵'}]};
 const CX_POL={leapfrog_detach_mode:'all_below_tip',task5_internal_mode:'flat_entry_group',allow_root_drift_on_shortage:true};
-function cxWant(L,cfg){return !!L.chain||!!(cfg&&cfg.cxSquad&&!L.defense&&L.key!=='chain4old'&&(L.teams.length>=8||!(typeof global!=='undefined'&&global.CXBIG)))}
+function cxWant(L,cfg){return !!L.chain||!!L.drill||!!(cfg&&cfg.cxSquad&&!L.defense&&L.key!=='chain4old'&&(L.teams.length>=8||!(typeof global!=='undefined'&&global.CXBIG)))}
 function cxAvail(X){return X.units.filter(o=>o.alive&&!o.cxCas&&!o.cxLost)}
 function cxTag(st,X){return st.cxs.length>1?X.name+'：':''}
 function cxSetMode(st,m,why){if(st.cxMode===m)return;st.cxMode=m;st.cxModes.push(m);log(st,'リンク：'+({PARALLEL_MULTI:'並列（チェーン'+st.cxs.filter(x=>x.status==='ACTIVE').length+'本）',SERIAL_SINGLE:'直列1本',ROOT_DRIFT:'根元から剥離',RE_LINK_ADVANCE:'リープフロッグで前進'}[m])+(why?'（'+why+'）':''),'info')}
@@ -837,7 +837,7 @@ function casevac(st,tm,alive){const v=tm.cv;if(!v)return endCas(st,tm,false);con
     if(a.state==='cwait'&&(c.alive?c.state!=='move':true)){v.step='treat';v.T=st.t+(c.alive?CAS_T.hurt:CAS_T.down);a.clook=c.pos.slice();lookOut(v.from);say(st,a,['ここで処置する','止血を始める']);if(c.alive){c.state='hold';c.path=[]}}}
   else if(v.step==='treat'){if(st.t>=v.T){c.cvDone=true;c.treated=true;c.cvBy=null;c.dragged=false;st.flags.treated=(st.flags.treated||0)+1;
       say(st,a,c.alive?['手当て終わり、後ろを見張ってくれ','処置完了']:['処置完了、容体は安定','止血できた']);if(c.alive){c.state='hold';c.holdLook=v.from||c.holdLook;say(st,c,['助かった、後ろは見る','すまん、後方警戒に回る'])}
-      const wasDown=!c.alive;if(wasDown&&!c.revived&&!(typeof global!=='undefined'&&global.OLDREVIVE))revive(st,c,v.from);log(st,c.name+'の処置が終わった'+(!wasDown?'（後方警戒に戻る）':c.alive?'（負傷者として後方警戒に戻る）':'（容体は安定、戦線には戻らない）'),'good');ev(st,a,'treated');endCas(st,tm,true)}}}
+      const wasDown=!c.alive;if(wasDown&&!c.revived&&st.L.defense&&!(typeof global!=='undefined'&&global.OLDREVIVE))revive(st,c,v.from);/* 古いペアの形では、持ち直した隊員の戻り先がなく作戦が終わらないことがあったので、防衛訓練だけで使う */log(st,c.name+'の処置が終わった'+(!wasDown?'（後方警戒に戻る）':c.alive?'（負傷者として後方警戒に戻る）':'（容体は安定、戦線には戻らない）'),'good');ev(st,a,'treated');endCas(st,tm,true)}}}
 // 負傷者や倒れた相棒がいる組は、予備に交代を頼む。交代までは今いる所で警戒を続ける
 function requestRelief(st,tm){const a=alv(tm);if(tm.phase!=='waitRelief'){tm.phase='waitRelief';tm.wrT=st.t;const nx=tm.plan[tm.k],look=nx.door?st.L.doors[nx.door].c:(nx.look||nx.pts&&nx.pts[0]);
     a.forEach((o,j)=>{o.state='hold';o.path=[];o.holdLook=j===0?look:(tm.door&&!tm.door.pseudo?tm.door.c:look)});say(st,a[0],[a.length<tm.ops.length?'相棒がやられた、交代を頼む':'負傷者あり、応援を頼む']);log(st,tm.ops[0].name.replace(/[αβ]/,'')+'組が予備に交代を頼み、その場で警戒を続ける','info')}
