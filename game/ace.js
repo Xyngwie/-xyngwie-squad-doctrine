@@ -3,11 +3,17 @@
 // 中身はゲーム本体（engine.js）そのもの。エースの隊員で直列チェーン（タクティカルリンク）のドクトリンどおりに動かし、
 // その結果を「値（doctrine）」「役の割り振り（roles）」「1回まるごとの記録（run）」「1コマずつの動き（session）」で返す。
 (function(root,factory){
-  if(typeof module!=='undefined'&&module.exports)module.exports=factory(require('./engine.js'),require('./levels.js'));
-  else root.Ace=factory(root.CQB,root.LEVELS);
-})(typeof self!=='undefined'?self:this,function(CQB,LEVELS){
+  if(typeof module!=='undefined'&&module.exports){let E=null;try{E=require('./exp.json')}catch(e){}module.exports=factory(require('./engine.js'),require('./levels.js'),E)}
+  else root.Ace=factory(root.CQB,root.LEVELS,root.ACE_EXP||null);
+})(typeof self!=='undefined'?self:this,function(CQB,LEVELS,EXP0){
 'use strict';
-const VERSION='1.0.0';
+const VERSION='1.1.0';
+/* 覚えた値（毎晩の微調整の結果、exp.json）。Node では同じフォルダの exp.json を読む。ブラウザでは window.ACE_EXP を先に置くか、Ace.loadExp(url) で読む。
+   opts.learned:false で覚えた値を使わず、engine.js の既定値だけで動かす */
+let EXP=EXP0||null;
+function useExp(e){EXP=e&&typeof e==='object'?e:null;return expInfo()}
+function expInfo(){return EXP?{loaded:true,updated:EXP.updated||null,mode:EXP.mode||null}:{loaded:false,updated:null,mode:null}}
+function loadExp(url){const u=url||'exp.json';if(typeof fetch!=='function')return Promise.reject(new Error('fetch が使えない環境です。useExp(値) で渡してください'));return fetch(u).then(r=>{if(!r.ok)throw new Error('exp.json を読めない: '+r.status);return r.json()}).then(useExp)}
 const DT=CQB.DT||1/60;
 const r3=x=>Math.round(x*1000)/1000;
 const P2=p=>[r3(p[0]),r3(p[1])];
@@ -76,7 +82,7 @@ function snapshot(st){
 function summary(st){const O=st.ops.filter(o=>!o.escort),r=st.res||{kind:'running'};
   return {kind:r.kind,seconds:r3(r.t!=null?r.t:st.t),members:O.length,down:O.filter(o=>!o.alive).length,hurt:O.filter(o=>o.alive&&o.hp<2).length,enemies:st.en.length,enemiesDown:st.en.filter(e=>!e.alive).length,win:r.win==null?null:!!r.win}}
 function session(level,opts){opts=opts||{};const L=getLevel(level);const bad=validate(L);if(bad.length)throw new Error('ステージの形が正しくない:\n- '+bad.join('\n- '));
-  const sk=opts.skill||'ace';const cfg={skill:[sk,sk],growth:{},cxSquad:opts.chain!==false,flash:opts.flash!==false,learn:false};
+  const sk=opts.skill||'ace';const useL=opts.learned!==false&&!!EXP;const cfg={skill:[sk,sk],growth:{},cxSquad:opts.chain!==false,flash:opts.flash!==false,learn:useL?'eval':false,exp:useL?EXP:undefined,hard:!!opts.hard};
   const st=CQB.newGame(L,cfg,opts.seed==null?null:mulberry(opts.seed));let li=0;const auto=opts.autoSignal!==false;
   const S={level:L,state:st,
     step(sec){const n=Math.max(1,Math.round((sec==null?DT:sec)/DT));for(let i=0;i<n&&!st.res;i++){CQB.step(st);if(auto&&CQB.ready(st))CQB.signal(st)}return snapshot(st)},
@@ -91,13 +97,13 @@ function session(level,opts){opts=opts||{};const L=getLevel(level);const bad=val
 function run(level,opts){opts=opts||{};const S=session(level,opts);const every=opts.every==null?.25:opts.every,limit=opts.maxSeconds||600;const frames=[];let next=0;
   while(!S.done&&S.state.t<limit){S.step(DT);if(every>0&&S.state.t>=next){frames.push(S.snapshot());next+=every}}
   if(every>0)frames.push(S.snapshot());
-  const st=S.state;return {version:VERSION,stage:{key:S.level.key,name:S.level.name||S.level.key},skill:opts.skill||'ace',seed:opts.seed==null?null:opts.seed,result:summary(st),
+  const st=S.state;return {version:VERSION,learned:opts.learned!==false&&!!EXP?expInfo():{loaded:false,updated:null,mode:null},stage:{key:S.level.key,name:S.level.name||S.level.key},skill:opts.skill||'ace',seed:opts.seed==null?null:opts.seed,result:summary(st),
     members:st.ops.filter(o=>!o.escort).map(o=>({id:o.i,name:o.name,start:P2(o.home)})),frames,events:S.events()}}
 
 // ---------- 何回も回して比べる ----------
 function evaluate(level,opts){opts=opts||{};const N=opts.runs||20,seed0=opts.seed||1;let down=0,mem=0,T=0,kinds={};
   for(let i=0;i<N;i++){const S=session(level,Object.assign({},opts,{seed:seed0+i}));while(!S.done&&S.state.t<(opts.maxSeconds||600))S.step(1);const r=S.result();down+=r.down;mem+=r.members;T+=r.seconds;kinds[r.kind]=(kinds[r.kind]||0)+1}
-  return {runs:N,skill:opts.skill||'ace',downRate:r3(down/Math.max(1,mem)),avgSeconds:r3(T/N),results:kinds}}
+  return {runs:N,skill:opts.skill||'ace',learned:opts.learned!==false&&!!EXP?expInfo().updated:null,downRate:r3(down/Math.max(1,mem)),avgSeconds:r3(T/N),results:kinds}}
 
-return {version:VERSION,doctrine,roles,stages,validate,session,run,evaluate,skills:Object.keys(CQB.SKILL)};
+return {version:VERSION,doctrine,roles,stages,validate,session,run,evaluate,loadExp,useExp,expInfo,skills:Object.keys(CQB.SKILL)};
 });
