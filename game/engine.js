@@ -473,7 +473,7 @@ function cxSteal(st){if(typeof global!=='undefined'&&global.NOIDLE)return;if(st.
     for(const X of st.cxs){if(X===Y||X.status!=='ACTIVE')continue;for(let i=X.ti+1;i<X.tasks.length;i++){const t=X.tasks[i];if(t.type!=='room'||t.after&&!cl[t.after])continue;const D=st.L.doors[t.door];if(cl[D.to]||!cl[D.from])continue;const d=pathLen(st,cxAvail(Y)[0].pos,D.c);if(!best||d<best.d)best={X,i,t,d}}}
     if(!best)continue;best.X.tasks.splice(best.i,1);const hold=Y.tasks.filter(t=>t.type==='hold').slice(-1);Y.tasks=Y.tasks.slice(0,Y.ti).concat([best.t],hold.map(h=>Object.assign({},h)));Y.status='ACTIVE';Y.phase='stack';st.flags.reassign=(st.flags.reassign||0)+1;
     log(st,Y.name+'は持ち場から出て、'+best.X.name+'の残りの'+st.L.rooms[st.L.doors[best.t.door].to].name+'を引き受ける','info');cxNext(st,Y,'手が空いたので引き受けた')}}
-function cxStep(st){for(const o of st.ops)o._st=st;cxLostStep(st);if(st.cxPhase==='home')return cxHome(st);cxModelDone(st);cxSteal(st);cxFill(st);cxWatchHelp(st);cxCare(st);cxLinkCut(st);
+function cxStep(st){for(const o of st.ops)o._st=st;cxLostStep(st);if(st.cxPhase==='home')return cxHome(st);if(st.cxPhase==='retreat'||cxRetreatChk(st))return cxRetreat(st);cxModelDone(st);cxSteal(st);cxFill(st);cxWatchHelp(st);cxCare(st);cxLinkCut(st);
   for(const X of st.cxs){const tk=cxTask(X);const D=tk&&tk.door?st.L.doors[tk.door]:null;for(const o of X.units)if(D)o.team.door=D;cxStepChain(st,X)}cxCollapse(st);
   const act=st.cxs.filter(X=>X.status==='ACTIVE');if(st.cxs.length>1){if(act.some(X=>X.drift))cxSetMode(st,'ROOT_DRIFT');else if(act.length>=2)cxSetMode(st,'PARALLEL_MULTI');else if(act.length===1)cxSetMode(st,'SERIAL_SINGLE','動けるチェーンが1本')}
   else{const X=st.cxs[0];if(X&&X.drift)cxSetMode(st,'ROOT_DRIFT');else if(X&&X.phase!=='task5')cxSetMode(st,'SERIAL_SINGLE')}
@@ -499,7 +499,26 @@ function cxFinal(st){if(typeof global!=='undefined'&&global.OLDFINAL)return fals
   return true}
 function cxHome(st){if(st.cxPhase!=='home'){st.cxPhase='home';st.cxHt=st.t;for(const o of st.ops)if(o.alive)cxGo(o,o.home,null,1.6)}
   const back=st.ops.filter(o=>o.alive).every(o=>len(sub(o.pos,o.home))<1.6);if(back||st.t-st.cxHt>(st.cxs.length>1?90:40))finish(st,st.en.some(e=>e.alive)?'missed':'clear')}
-function cxEnd(st){const opLeft=st.ops.filter(o=>o.alive).length,enLeft=st.en.filter(e=>e.alive).length;if(opLeft===0)finish(st,'fail');else if(st.goT!=null&&st.t-st.goT>st.tmax+(st.cxs.length>1?120:0)&&enLeft>0&&st.cxPhase!=='home')finish(st,'timeout')}
+/* 撤退（神宮さんの指示 2026-12-23）：味方の6割が倒れたら、スタート時の逆の手順で下がる。
+   後ろ（スタートに近い）組がその場で火力を確保し、前の組がその後ろまで下がって火力を確保する。これを繰り返してスタートラインへ戻る */
+function cxRetreatChk(st){if(typeof global!=='undefined'&&global.OLDRETREAT)return false;if(st.cxPhase||st.ops.length<4||st.res)return false;
+  const d=st.ops.filter(o=>!o.alive).length;if(d<Math.ceil(st.ops.length*.6)||!st.ops.some(o=>o.alive))return false;
+  st.cxPhase='retreat';st.rt={t:st.t,k:0,cover:null,move:null,ph:0};st.flags.retreat=(st.flags.retreat||0)+1;for(const o of st.ops){if(o.alive){o.cxLost=null;o.cxBusy=false;o.cxPeri=false}}
+  log(st,'味方の6割（'+d+'人）が倒れた。撤退する（スタート時の逆の手順で下がる）','bad');coach(st,'撤退だ。後ろの組が援護、前の組から順に下がれ');return true}
+function cxRetreat(st){const R=st.rt,U=st.ops.filter(o=>o.alive);if(!U.length)return;
+  if(U.every(o=>len(sub(o.pos,o.home))<1.6)){finish(st,'retreat');return}
+  if(st.t-R.t>150){finish(st,'fail');return}
+  const moving=R.move&&R.move.filter(o=>o.alive);if(moving&&moving.length&&moving.some(o=>o.path.length)&&st.t-R.ph<20)return;
+  const dist=o=>{const r=route(st,o.pos,o.home);if(!r.length)return len(sub(o.pos,o.home));let a=o.pos,d=0;for(const x of r){d+=len(sub(x,a));a=x}return d};
+  let cover,move;if(!R.cover){const S0=U.map(o=>({o,d:dist(o)})).sort((a,b)=>a.d-b.d);const h=U.length===1?0:Math.ceil(U.length/2);cover=S0.slice(0,h).map(z=>z.o);move=S0.slice(h).map(z=>z.o)}
+  else{cover=(R.move||[]).filter(o=>o.alive);move=(R.cover||[]).filter(o=>o.alive);for(const o of U)if(!cover.includes(o)&&!move.includes(o))move.push(o);if(!cover.length){cover=[];move=U.slice()}}
+  const cd=cover.length?Math.min(...cover.map(dist)):0,target=Math.max(0,cd-3);
+  for(const o of cover){const r=route(st,o.pos,o.home),nx=r[0]||o.home,v=sub(o.pos,nx),L=len(v)||1;o.path=[];o.state='cx';o.cxRole='retreat_cover';o.cxDest=o.pos.slice();o.cxLook=add(o.pos,mul(v,5/L));o.fo=null}
+  for(const o of move){const r=routeH(st,o.pos,o.home),dd=dist(o);let s0=Math.max(0,dd-target);const cut=[];let a=o.pos;for(const x of r){const l=len(sub(x,a));if(s0>=l){cut.push(x);s0-=l;a=x}else{if(s0>.3)cut.push(add(a,mul(sub(x,a),s0/l)));break}}
+    o.path=cut;o.state='cx';o.cxRole='retreat_move';o.cxDest=(cut[cut.length-1]||o.pos).slice();o.cxSp=1.9;const nx=cut[0]||o.home,v=sub(o.pos,nx),L=len(v)||1;o.cxLook=add(o.pos,mul(v,5/L))}
+  R.cover=cover;R.move=move;R.ph=st.t;R.k++;
+  if(move.length)log(st,'撤退'+R.k+'：'+(cover.length?cover.map(o=>o.name).join('・')+'が援護、':'')+move.map(o=>o.name).join('・')+'が下がる','info')}
+function cxEnd(st){const opLeft=st.ops.filter(o=>o.alive).length,enLeft=st.en.filter(e=>e.alive).length;if(opLeft===0)finish(st,'fail');else if(st.goT!=null&&st.t-st.goT>st.tmax+(st.cxs.length>1?120:0)&&enLeft>0&&st.cxPhase!=='home'&&st.cxPhase!=='retreat')finish(st,'timeout')}
 // チェーンを作る：小さいステージは1本、16人・32人は2人組2つずつを1本にまとめ、それぞれの担当（部屋・前進・持ち場）を順に並べる
 function cxInit(st){const L=st.L;st.cxOn=true;st.cxs=[];st.cxModes=[];st.cxMode=null;for(const tm of st.teams)tm.phase='cx';for(const o of st.ops)o._st=st;
   const item=x=>typeof x==='string'?{type:'room',door:x}:x.door?{type:'room',door:x.door,after:x.after}:x.bound?{type:'bound',region:x.bound,pts:x.pts,look:x.look,after:x.after}:x.posts?{type:'hold',posts:x.posts,after:x.after}:null;
@@ -902,7 +921,7 @@ function step(st){if(st.res)return;st.t+=DT;HZST=st.hz?st:null;
 
 function finish(st,kind){if(kind==='defense'){const k=st.en.filter(e=>!e.alive).length;st.res={kind,t:st.t,k,n:st.en.length,d:st.ops.filter(o=>!o.alive).length,w:0,tr:st.ops.filter(o=>o.treated).length,held:st.t>=st.tmax,share:st.flags.share||0,win:(st.saved||0)>0,saved:st.saved||0,total:st.ops.length,savedOrig:st.savedOrig||0,recovered:st.recovered||0,carried:st.flags.carried||0,called:st.callT!=null?Math.round(st.callT):null,nadeK:st.flags.nadeK||0,sally:st.flags.sally||0,seen:0};log(st,st.res.win?'応援のヘリで帰還。'+st.res.total+'人中'+st.res.saved+'人が乗り込み、倒れた'+st.res.recovered+'人も運んだ':st.res.held?'時間いっぱい守り切った':'全員倒れた。'+Math.round(st.t)+'秒耐え、'+k+'人を倒した',st.res.win||st.res.held?'good':'bad');return}const k=st.en.filter(e=>!e.alive).length,d=st.ops.filter(o=>!o.alive).length,w=st.ops.filter(o=>o.alive&&o.hp<2).length;
   const mt=st.mt||{};st.res={kind,k,n:st.en.length,d,w,tipFresh:mt.n?mt.fs/mt.n:null,pair:st.flags.pair||0,chain:st.flags.chain||0,reorg:st.flags.reorgMoved||0,mixed:st.teams.filter(t=>!t.escort&&t.ops.some(o=>o.hTeam!=null&&o.hTeam!==t.i)).length,rootRes:mt.rootRes,rootHurt:mt.rootHurt,hurtAll:mt.hurtAll,rot:st.flags.rot||0,tr:st.ops.filter(o=>o.treated).length,t:st.goT==null?0:(st.clearT||st.t)-st.goT,seen:seenRatio(st)};
-  log(st,kind==='clear'?'作戦終了：全部屋を制圧':kind==='fail'?'作戦失敗：全員倒れた':kind==='missed'?'作戦終了：ただし見落とした敵が残っている':'時間切れ',kind==='clear'?'good':'bad')}
+  log(st,kind==='clear'?'作戦終了：全部屋を制圧':kind==='retreat'?'撤退完了：残った'+st.ops.filter(o=>o.alive).length+'人全員がスタートラインに戻った':kind==='fail'?(st.cxPhase==='retreat'&&st.ops.some(o=>o.alive)?'作戦失敗：撤退し切れなかった':'作戦失敗：全員倒れた'):kind==='missed'?'作戦終了：ただし見落とした敵が残っている':'時間切れ',kind==='clear'?'good':kind==='retreat'?'info':'bad')}
 function seenRatio(st){let n=0;for(const v of st.seen)n+=v;return n/st.L.cells.length}
 function markSeen(st){st.ms=(st.ms||0)+1;if(st.ms%2)return;const C=st.L.cells,BR=st.L.byRoom;for(const o of st.ops){if(!o.alive||st.t<(o.stun||0)||o.state==='move'&&o.team.phase==='move'&&o.team.k===0)continue;
   const rs=new Set([roomOf(st.L,o.pos),o.team.door&&o.team.door.to]);for(const r of rs){const idx=BR[r];if(!idx)continue;
