@@ -15,6 +15,9 @@ on:
       scale:
         description: '回す回数の倍率（1 で全部合わせて約6分）'
         default: '1'
+      rooms3_scale:
+        description: '3部屋・部屋ごとに採点のコース（2人組）の学習時間の倍率（1 で1人あたり25分、0 で回さない）'
+        default: '1'
 
 permissions:
   contents: write
@@ -56,6 +59,33 @@ jobs:
           if [ -f game/coach.json ]; then git add game/coach.json; fi
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -m "隊員の微調整の記録を追加（run ${GITHUB_RUN_ID}）"
+          for i in 1 2 3; do
+            if git pull --rebase && git push; then exit 0; fi
+            sleep 10
+          done
+          exit 1
+
+  rooms3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 動作確認
+        run: node test/rooms3.js
+      - name: 3部屋のコースの学習
+        env:
+          ROOMS3_SCALE: ${{ inputs.rooms3_scale || '1' }}
+        run: node scripts/rooms3-train.js --scale "$ROOMS3_SCALE"
+      - name: 記録をリポジトリに保存
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rooms3 data/runs results
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -m "3部屋のコースの記録を追加（run ${GITHUB_RUN_ID}）"
           for i in 1 2 3; do
             if git pull --rebase && git push; then exit 0; fi
             sleep 10

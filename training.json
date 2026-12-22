@@ -8,5 +8,6 @@
     { "id": "furn4-2", "layout": "furn4", "members": 2, "seconds": 40 },
     { "id": "furn4-4", "layout": "furn4", "members": 4, "seconds": 180 }
   ],
-  "free": { "comment": "練習コース（自由に動いて学ぶ場面、歩く敵入り）。seconds は1人あたりの学習秒数（全員を同時に回す）、evalN は毎回測る場面の数。", "seconds": 1500, "evalN": 200 }
+  "free": { "comment": "練習コース（自由に動いて学ぶ場面、歩く敵入り）。seconds は1人あたりの学習秒数（全員を同時に回す）、evalN は毎回測る場面の数。", "seconds": 1500, "evalN": 200 },
+  "rooms3": { "comment": "3部屋・部屋ごとに採点のコース（2人組、ドアを開けるとその部屋の敵がみな気づく）。seconds は1人あたりの学習秒数（全員を同時に回す）、evalN は毎回測る場面の数。", "seconds": 1500, "evalN": 200 }
 }
