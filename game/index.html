@@ -1059,8 +1059,17 @@ function cxFinal(st){if(typeof global!=='undefined'&&global.OLDFINAL)return fals
     if(grp.every(o=>len(sub(o.pos,kp))<3.2)&&!st.ops.some(o=>o.alive&&los(L.wg,o.pos,e.pos)&&len(sub(o.pos,e.pos))<30)){e.kpLost=true;continue}
     grp.forEach((o,i)=>{const dv=sub(kp,o.pos),dl=len(dv)||1,q=dl>2.6?add(o.pos,mul(dv,(dl-2.4)/dl)):o.pos;o.cxRole=i<2?'entry_member':'retreat_guard';cxGo(o,add(q,[(i%2?.6:-.6),(i>1?.6:0)]),kp,1.5)})}
   return true}
-function cxHome(st){if(st.cxPhase!=='home'){st.cxPhase='home';st.cxHt=st.t;for(const o of st.ops)if(o.alive)cxGo(o,o.home,null,1.6)}
-  const back=st.ops.filter(o=>o.alive).every(o=>len(sub(o.pos,o.home))<1.6);if(back||st.t-st.cxHt>(st.cxs.length>1?90:40))finish(st,st.en.some(e=>e.alive)?'missed':'clear')}
+/* 作戦後の帰り道（神宮さんの指示 2026-12-23）：帰る隊員をスタートに近い順に1本のタクティカルリンクでつなぐ。
+   先頭は進む向き、間の隊員は左右を交互に見て、しんがりは後ろ向きに歩いて来た方を見る。前の味方に近づきすぎたら待ち、後ろの味方と8m以上（15m未満）離れたら待つ。着いた隊員は来た方を向いて待つ */
+function homeLink(st){if(typeof global!=='undefined'&&global.OLDHOME)return;
+  for(const o of st.ops){if(!o.alive||o.escort)continue;if(len(sub(o.pos,o.home))<1.6&&!o.homeSet){o.homeSet=1;o.path=[];o.cxRole='home_set';const tr=o.cxTrail||[],q=tr.length>3?tr[tr.length-4]:null;o.cxLook=q&&len(sub(q,o.pos))>.5?q.slice():add(o.pos,[Math.cos(o.face)*5,Math.sin(o.face)*5])}}
+  if(st.t>=(st.hlT||0)){st.hlT=st.t+.5;const U=st.ops.filter(o=>o.alive&&!o.escort&&!o.homeSet);const dist=o=>{const r=route(st,o.pos,o.home);if(!r.length)return len(sub(o.pos,o.home));let a=o.pos,d=0;for(const x of r){d+=len(sub(x,a));a=x}return d};
+    /* 人数の多いときは、チェーンごとに1本ずつつなぐ */const G0=[],seen=new Set();for(const X of st.cxs||[]){const g=X.units.filter(o=>U.includes(o)&&!seen.has(o));g.forEach(o=>seen.add(o));if(g.length)G0.push(g)}const rest=U.filter(o=>!seen.has(o));if(rest.length)G0.push(rest);st.homeLink=[];
+    for(const g of G0){const S=g.map(o=>({o,d:dist(o)})).sort((a,b)=>a.d-b.d);st.homeLink.push(...S.map(z=>z.o));
+    S.forEach((z,i)=>{const o=z.o,role=i===0?'home_lead':i===S.length-1&&S.length>1?'home_rear':'home_mid';o.cxRole=role;o.cxSp=role==='home_rear'?1.4:1.6;o.homeAhead=i?S[i-1].o:null;o.homeBehind=S[i+1]?S[i+1].o:null;if(!o.path.length&&len(sub(o.pos,o.home))>=1.6)cxGo(o,o.home,null,o.cxSp);o.cxRole=role})}}
+  for(const o of st.homeLink||[]){if(!o.alive||o.homeSet)continue;const A=o.homeAhead,B=o.homeBehind;if(A&&A.alive&&!A.homeSet&&len(sub(o.pos,A.pos))<1.6||B&&B.alive&&!B.homeSet&&len(sub(o.pos,B.pos))>8&&len(sub(o.pos,B.pos))<15)o.cxPause=st.t+.1}}/* 15m以上離れた後ろは別の組として待たない */
+function cxHome(st){if(st.cxPhase!=='home'){st.cxPhase='home';st.cxHt=st.t;for(const o of st.ops)if(o.alive)cxGo(o,o.home,null,1.6);st.flags.homeLink=1}homeLink(st);
+  const back=st.ops.filter(o=>o.alive).every(o=>len(sub(o.pos,o.home))<1.6||o.homeSet);if(back||st.t-st.cxHt>(st.cxs.length>1?90:40))finish(st,st.en.some(e=>e.alive)?'missed':'clear')}
 /* 撤退（神宮さんの指示 2026-12-23）：味方の6割が倒れたら、スタート時の逆の手順で下がる。
    後ろ（スタートに近い）組がその場で火力を確保し、前の組がその後ろまで下がって火力を確保する。これを繰り返してスタートラインへ戻る */
 function cxRetreatChk(st){if(typeof global!=='undefined'&&global.OLDRETREAT)return false;if(st.cxPhase||st.ops.length<4||st.res)return false;
@@ -1110,7 +1119,7 @@ function cxInit(st){const L=st.L;st.cxOn=true;st.cxs=[];st.cxModes=[];st.cxMode=
   for(const X of st.cxs)cxNext(st,X,'人数分そろった');cxSetMode(st,st.cxs.length>1?'PARALLEL_MULTI':'SERIAL_SINGLE','人数分そろった')}
 function cxNN(A,U){if(typeof global!=='undefined'&&global.OLDNN)return U;const r=[],L=U.slice();let p=A;while(L.length){let k=0;for(let i=1;i<L.length;i++)if(len(sub(L[i].pos,p))<len(sub(L[k].pos,p)))k=i;const u=L.splice(k,1)[0];r.push(u);p=u.pos}return r}
 function cxAnchor(X){return (typeof global!=='undefined'&&global.OLDANCHOR)?X.start:(X.contactPt||X.start)}
-function cxTree(st){const out=[];if(!st.cxs)return out;
+function cxTree(st){const out=[];if(!st.cxs)return out;if(st.cxPhase==='home'&&st.homeLink&&!(typeof global!=='undefined'&&global.OLDHOME)){for(const o of st.homeLink){if(!o.alive||o.homeSet)continue;const A=o.homeAhead&&o.homeAhead.alive&&!o.homeAhead.homeSet?o.homeAhead:null;out.push({from:o.pos,to:A?A.pos:o.home,ok:true,start:!A,trunk:!A})}return out}
   for(const X of st.cxs){const st0=cxAnchor(X);if(X.status==='COLLAPSED')continue;
     if(X.phase==='task5'&&X.task5){const A=X.task5.anchor;for(const u of X.task5.units)if(u.alive){const r=cxUp(st,u,A.alive?A:null,A.alive?A.pos:st0);out.push({from:u.pos,to:r.p,ok:r.re||A.alive,start:!A.alive&&!r.re,re:r.re})}if(A.alive){const r=cxUp(st,A,null,st0);out.push({from:A.pos,to:r.p,ok:!!r.re,start:!r.re,trunk:!r.re,re:r.re})}continue}
     const c=X.chain;if(!c||['bound','hold','held','waitAfter'].includes(X.phase)){const U=cxNN(st0,cxAvail(X));U.forEach((u,i)=>{const r=cxUp(st,u,i?U[i-1]:null,i?U[i-1].pos:st0);out.push({from:u.pos,to:r.p,ok:true,start:!i&&!r.re,trunk:!i&&!r.re,re:r.re})});continue}
@@ -1591,7 +1600,7 @@ function stepOp(st,o){if(!o.alive)return;if(st.hz&&HZ.reflex(st,o))return;const 
   else if(o.state==='cover'){want=o.coverDir!=null?o.coverDir:ang(sub(F(d,d.depth,0),o.pos));
     // 相方が死角を見に行く間は、入ってきたドア（後方）を見張る
     if(o.mate&&o.mate.alive&&o.mate.state==='clearing'&&tm.k>0){want=ang(sub(d.c,o.pos));if(!o.rearSaid){o.rearSaid=1;say(st,o,['後ろは見てる','ドアは任せろ'])}}else o.rearSaid=0}
-  else if(o.state==='cx'){if(o.path.length&&!(o.cxPause>st.t)){sp=(o.cxSp||1.6)*ms;if(o.tgt)sp*=Math.max(S.stopShoot,typeof global!=='undefined'&&global.CXMF!=null?global.CXMF:.25);if(moveAlong(st,o,sp,false))o.path=[]}want=o.path.length&&!(o.cxPause>st.t)&&o.cxLook&&!o.cxDoor&&['retreat_guard','corridor_hold','watch'].includes(o.cxRole)&&!(typeof global!=='undefined'&&global.NOGLANCE)&&Math.floor(st.t/.8)%2&&Math.abs(wrap(ang(sub(o.cxLook,o.pos))-ang(sub(o.path[0],o.pos))))<1.75?ang(sub(o.cxLook,o.pos)):o.path.length&&!(o.cxPause>st.t)?(o.cxDoor&&len(sub(o.cxDoor,o.pos))<6?ang(sub(o.cxDoor,o.pos)):ang(sub(o.path[0],o.pos))):o.cxLook?ang(sub(o.cxLook,o.pos)):null}
+  else if(o.state==='cx'){if(o.path.length&&!(o.cxPause>st.t)){sp=(o.cxSp||1.6)*ms;if(o.tgt)sp*=Math.max(S.stopShoot,typeof global!=='undefined'&&global.CXMF!=null?global.CXMF:.25);if(moveAlong(st,o,sp,false))o.path=[]}want=o.path.length&&!(o.cxPause>st.t)&&o.cxLook&&!o.cxDoor&&['retreat_guard','corridor_hold','watch'].includes(o.cxRole)&&!(typeof global!=='undefined'&&global.NOGLANCE)&&Math.floor(st.t/.8)%2&&Math.abs(wrap(ang(sub(o.cxLook,o.pos))-ang(sub(o.path[0],o.pos))))<1.75?ang(sub(o.cxLook,o.pos)):o.path.length&&!(o.cxPause>st.t)?(o.cxDoor&&len(sub(o.cxDoor,o.pos))<6?ang(sub(o.cxDoor,o.pos)):ang(sub(o.path[0],o.pos))):o.cxLook?ang(sub(o.cxLook,o.pos)):null;if(st.cxPhase==='home'&&o.path.length&&!(o.cxPause>st.t)&&o.cxRole&&o.cxRole.startsWith('home_')){const pd=ang(sub(o.path[0],o.pos));if(o.cxRole==='home_rear')want=pd+Math.PI;else if(o.cxRole==='home_mid')want=pd+((Math.floor(st.t/1.2)+o.i)%2?1.2:-1.2)}}
   else if(o.state==='clearing'){sp=1.5*ms;if(o.tgt)sp*=S.stopShoot;want=o.lookAt?ang(sub(o.lookAt,o.pos)):null;
     if(!o.path.length||moveAlong(st,o,sp,true)){o.state='cover';o.coverDir=o.lookAt?ang(sub(o.lookAt,o.pos)):o.face}}
   else if(o.state==='tohold'){const dw=doorWatch(st,o);sp=1.6*ms*(dw?.7:1);if(o.tgt)sp*=S.stopShoot;want=dw?ang(sub(F(dw,2.5,0),o.pos)):ang(sub(o.holdLook,o.pos));if(!o.path.length||moveAlong(st,o,sp,true))o.state='hold'}
