@@ -13,6 +13,9 @@
 | `Ace.run(level, opts)` | 1回まるごと回した結果・一定間隔の全員の位置・出来事の記録 | 動きを記録して再生・分析するとき |
 | `Ace.session(level, opts)` | 1コマずつ進める操作口 | 自分のゲームの画面にエースの動きを写すとき |
 | `Ace.evaluate(level, opts)` | 何回も回したときの倒れる割合と平均時間 | 地図や熟練度を比べるとき |
+| `Ace.explain(level, opts)` | だれが何をなぜしたかを、読んで分かる日本語で並べた説明（Markdown） | 動きの理由を人が読んで確かめるとき |
+| `Ace.conformance(level, opts)` | ドクトリンの決まりごとに、守れた割合 | 成績ではなく「意図どおりに動いたか」を確かめるとき |
+| `Ace.compare(level, {seed, other})` | 同じ場面で前の版と回し、判断が最初に分かれた所と守り具合の差 | 版を上げたときに何が変わったか確かめるとき |
 
 ## 置き場所
 
@@ -20,9 +23,12 @@
 - `game/ace-cli.js`：コマンドラインから使う入口
 - `game/ace-examples/minimal.js`：最小の使用例
 - `game/ace-examples/two-rooms.json`：自分の地図の見本（部屋2つ）
+- `game/world.js`：外のゲームの地図（World v1）をゲーム本体の地図に変える
+- `game/ace-examples/host-world.js`：外のゲームが敵を動かす使い方の見本
+- `game/reports/`：判断の説明の見本（`why` で書き出したもの）
 - `.claude/skills/ace-squad/SKILL.md`：Claude にこの窓口を使わせるときの手順
 
-`ace.js` は同じフォルダの `engine.js`・`levels.js`・`hazards.js`（妨害・車両・火砲などの追加要素）を使います。4つは一緒に置いてください。
+`ace.js` は同じフォルダの `engine.js`・`levels.js`・`hazards.js`（妨害・車両・火砲などの追加要素）・`world.js` を使います。一緒に置いてください。ブラウザでは `world.js` も `ace.js` より先に読みます。
 
 ## 呼び出し方
 
@@ -118,6 +124,101 @@ Ace.run('sq4', { seed: 1, hard: true });      // 高難度（敵が多い）
 ```
 
 コマンドラインでは `--base` で覚えた値を使わず、`--hard` で高難度になります。
+
+## 外のゲームとの窓口（World v1、1.2.0から）
+
+特定のステージや画面に頼らずに、外のゲームの地形・遮蔽・入口・隊員・敵を渡すための形です。`Ace.session`・`run`・`explain`・`conformance` は、ステージのキーやステージの形の代わりに、この形をそのまま受け取ります。
+
+```js
+const world = {
+  version: 1,
+  size: [14, 10],                                  // 幅・奥行き（メートル、y は下向き）
+  rooms: { R1: { name: '小屋', rect: [4, 1, 12, 7] } },   // 部屋は長方形 [x0, y0, x1, y1]
+  corridors: [[.5, .5, 4, 9.5], [.5, 7, 13.5, 9.5]],      // 部屋でない歩ける所。外壁は自動で作る
+  doors: { A: { at: [4, 4], into: 'R1' },                 // ドアは部屋の壁の上。向きは自動で決まる
+           B: { at: [9, 7], into: 'R1', from: 'corridor' } },
+  obstacles: [[10.3, 3.3, 11.0, 4.9]],                    // 家具・遮蔽物
+  squad: { start: [[1.4, 9], [2.1, 9], [1.4, 8.3], [2.1, 8.3]] },  // 隊員の出発点（2人ずつ組になる）
+  threats: [ { kind: 'guard', door: 'A' } ],              // こちらで動かす敵（省略可）
+  hostEnemies: false                                      // true なら敵は外のゲームが動かす
+};
+```
+
+| 項目 | 中身 |
+|---|---|
+| `size` | 地図の幅と奥行き（メートル） |
+| `rooms` | 部屋の長方形と名前 |
+| `corridors` | 部屋でない歩ける所（通路）の長方形。部屋とつながらない辺は自動で壁になる |
+| `walls` | 自動の壁で足りないときの壁（線分）。`autoWalls: false` なら自動の壁は作らない |
+| `doors` | `at`（ドアの真ん中）、`into`（入る部屋）、`from`（出てくる部屋。通路なら `corridor`）、`open: true`（扉のない入口）、`width` |
+| `obstacles` | 家具・遮蔽物の長方形 |
+| `squad.start` | 隊員の出発点。2人ずつ組になり、名前は 1α・1β・2α… |
+| `threats` | こちらで動かす敵。形はステージの `enemies` と同じ（guard / cover / patrol） |
+| `hostEnemies` | true なら、こちらは敵を動かさず、増援も出さない |
+
+`World.check(world)` で形の誤りを、`World.fromLevel(ステージ)` で入っているステージを World v1 の形に直したものを確かめられます。
+
+### 敵を外のゲームが動かすとき
+
+`hostEnemies: true` にすると、敵の位置・生死・当たり判定は外のゲームが持ちます。こちらは隊員の判断だけを返します。
+
+```js
+const S = Ace.session(world, { seed: 1 });
+function tick(dt) {
+  S.setEnemies(myEnemies.map(e => ({ id: e.id, pos: e.pos, alive: e.alive })));  // 敵の今の状態を入れる
+  S.step(dt);
+  for (const shot of S.shots()) myGame.resolveShot(shot);   // {by: 隊員, at: 敵のid, p: こちらの見立ての命中率}。当たったかは外のゲームが決める
+  for (const o of S.orders()) myGame.drive(o);              // {moveTo, dest, face, fireAt, role, roleLabel, why}
+}
+myGame.onMemberHit = id => S.hit(id);                       // 外のゲームで隊員が撃たれたら知らせる
+```
+
+`orders()` の `why` は、その隊員が今の動きをしている理由です（下の「判断の記録」と同じ文）。
+
+## 判断の記録（1.2.0から）
+
+`run` の `decisions`、`session` の `decisions()`（前に読んだ所から先）・`allDecisions()`（全部）で、だれが何をなぜしたかを返します。
+
+```
+0:00  1αは退路になった。来た道（帰り道）を確保し、後ろから来る増援を止めるため（チェーン1）
+0:00  1α（退路）は背中に壁を置き、増援の入口が見える所に立つ
+0:05  2βと2αがA1ドアからほぼ同時に部屋1へ入る
+0:13  1βは衛生から突入になった。部屋に最初に入り、入口から見えない隅を先に確かめるため（チェーン1）
+```
+
+ひとつずつは `{t, who, id, role, kind, text}` です。`kind` は 役・動き・向き・状態・出来事 のどれか。役が変わったとき、行き先が変わったとき、撤退や帰り道で見る向きが決まったとき、負傷・倒れたとき、それにゲーム本体の出来事（撤退の開始、道に迷った、手当てなど）を記録します。
+
+コマンドラインでは `node game/ace-cli.js why sq4 --seed 1` で Markdown の説明を出します。
+
+## ドクトリンどおりに動いたか（1.2.0から）
+
+成績（制圧できたか）ではなく、決まりを守れたかを数えます。`Ace.conformance(level, {runs, seed, skill})` は決まりごとに、確かめた回数・守れた回数・割合と、その平均（`score`）を返します。`Ace.checks()` で決まりの一覧が読めます。
+
+| 決まり | 守れたと数える条件 |
+|---|---|
+| 突入は2人で入る | 1人目が部屋に入ってから2.5秒以内に、2人目が同じ部屋に入る |
+| 部屋は中から見て確かめる | 部屋を片づけたと言うとき、部屋の9割以上を部屋の中から見ている |
+| 穂先は元気な隊員 | 突入・先端として部屋に入る隊員は、元気な隊員がいるかぎり負傷していない |
+| 突入中は戸口を押さえる | 2人が部屋の中にいる間、戸口役がそのドアから4m以内にいる |
+| 退路役は増援の来る方を見る | 止まっている退路役が、来た道か増援の入口の方を向いている |
+| 退路役は背中に壁 | 4人の組で、止まっている退路役の背中側に壁や遮蔽物がある |
+| 壁を抜けない | 隊員の歩いた区間が壁を横切らない |
+| 負傷者は槍から離さない | 攻めている間の負傷者が、穂先の4人から10m以内にいる |
+| 柄は穂先を支える | 攻めている間の予備が、穂先の4人から7m以内にいる |
+| 下がるときは後ろを見る | 撤退中・帰り道で、誰かが後ろを見ている |
+
+コマンドラインでは `node game/ace-cli.js check sq8 --runs 20`。
+
+## 同じ場面で前の版と比べる（1.2.0から）
+
+```js
+const Old = require('./old/game/ace.js');           // 前の版
+const r = Ace.compare('sq4', { seed: 1, other: Old });
+// r.splitAt = { t, before: '前の版の判断', now: '今の版の判断' }  判断が最初に分かれた所
+// r.doctrine = [{ name, before, now }]                              決まりごとの守れた割合の差
+```
+
+前の版が判断の記録を持たない（1.1.0以前）ときも、こちらの記録係を付けて比べます。コマンドラインでは `node game/ace-cli.js compare sq4 --seed 1 --old 前の版のgameフォルダ`。
 
 ## 入力
 
