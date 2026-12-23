@@ -150,7 +150,7 @@ function session(level,opts){opts=opts||{};const L=getLevel(level);const bad=val
     // 外のゲームが敵を動かすとき：敵の位置と生死を入れる（AIも射撃もこちらではしない）
     setEnemies(list){for(const h of list||[]){let e=st.en.find(x=>x.host&&x.hostId===h.id);if(!e){e={kind:h.kind||'guard',label:h.label||'敵',room:CQB.roomOf(st.L,h.pos),pos:h.pos.slice(),face:h.face||0,path:[],i:st.en.length,alive:h.alive!==false,alert:true,alertAt:0,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0,host:true,hostId:h.id};st.en.push(e)}e.pos=h.pos.slice();if(h.face!=null)e.face=h.face;e.alive=h.alive!==false;e.room=CQB.roomOf(st.L,e.pos)}return st.en.filter(e=>e.host).length},
     // 外のゲームの決まりで、隊員が少しの間戦えないとき（リロード・弾詰まり・戸口で挟まった等）。what を省けば撃てない・動けない・見られないの全部
-    disable(memberId,opt){opt=opt||{};const o=st.ops.find(u=>u.i===memberId);if(!o||!o.alive)return false;const w=opt.what||['fire','move','look'];o.inop={until:st.t+(opt.seconds==null?2:opt.seconds),fire:w.includes('fire'),move:w.includes('move'),look:w.includes('look'),why:opt.why||null};o.coveredBy=null;return true},
+    disable(memberId,opt){opt=opt||{};const o=st.ops.find(u=>u.i===memberId);if(!o||!o.alive)return false;CQB.stopOp(st,o,opt.seconds==null?2:opt.seconds,opt.what||['fire','move','look'],opt.why||null);return true},
     // 外のゲームで隊員が撃たれたとき
     hit(memberId,opt){const o=st.ops.find(u=>u.i===memberId);if(!o||!o.alive)return false;o.hp-=(opt&&opt.damage)||1;o.hitT=st.t;if(o.hp<=0){o.alive=false;o.tgt=null;st.logs.push({t:st.t,m:o.name+'が撃たれて倒れた','c':'bad'})}else st.logs.push({t:st.t,m:o.name+'が撃たれて負傷','c':'bad'});return true},
     // 隊員が外の敵へ撃った記録（当たったかは外のゲームが決める）
