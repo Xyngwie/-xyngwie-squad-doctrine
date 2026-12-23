@@ -64,6 +64,61 @@ node game/ace-cli.js run my-map.json --seed 1         自分の地図で回す
 node game/ace-cli.js eval sq8 --runs 30 --skill vet   中堅で30回回して比べる
 ```
 
+## 読み込み方：最新を追うか、版を固定するか
+
+エースは毎晩3:17の微調整で少しずつ動きが変わります。覚えた値は `exp.json` にあり、`ace.js` はそれを読んで動きます（Node は同じフォルダの `exp.json` を自動で読みます）。外のゲームから使うときは、次のどちらかを選んでください。
+
+| 読み方 | 置き場所 | 強さ | 向いている使い方 |
+|---|---|---|---|
+| 最新を追う | `@main` | 毎晩の微調整が入るたびに変わる | 遊びや見せ物で、いちばん新しいエースを見せたいとき |
+| 版を固定する | `@ace-v1.1.0` のような版の名前 | 変わらない | 自分のゲームの難易度を決めたあと、勝手に変わってほしくないとき |
+
+最新を追うと、こちらで呼び出し方や決まりを変えたときに、あなたのゲームが動かなくなることがあります。公開や配布の前には、版を固定してください。版の名前は、窓口の版（`Ace.version`）に合わせて `ace-v1.1.0` のように付けます。
+
+### ブラウザ（jsDelivr から読む）
+
+最新を追う：
+
+```html
+<script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/hazards.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/engine.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/levels.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/ace.js"></script>
+<script>
+  Ace.loadExp('https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/exp.json').then(info => {
+    console.log('覚えた値の日付', info.updated);
+    const S = Ace.session('sq4', { seed: 1 });
+    // ... 1コマずつ S.step() で進める
+  });
+</script>
+```
+
+版を固定する：上の `@main` を5か所とも `@ace-v1.1.0` に置き換えるだけです。
+
+- jsDelivr は `@main` をしばらく覚えておくので、毎晩の微調整が届くまで数時間〜半日ほど遅れることがあります。
+- `Ace.loadExp` を呼ばないと、覚えた値なし（`engine.js` の既定値）で動きます。先に `window.ACE_EXP` に値を入れてから `ace.js` を読んでも同じです。
+- 今どの値で動いているかは `Ace.expInfo()`（`{ loaded, updated, mode }`）で分かります。`Ace.run` の結果の `learned` にも同じものが入ります。
+
+### Node（git で取り込む）
+
+```
+# 最新を追う
+git clone https://github.com/Xyngwie/-xyngwie-squad-doctrine.git
+git -C -xyngwie-squad-doctrine pull        # 取り込み直すたびに最新になる
+
+# 版を固定する
+git clone --branch ace-v1.1.0 --depth 1 https://github.com/Xyngwie/-xyngwie-squad-doctrine.git
+```
+
+```js
+const Ace = require('./-xyngwie-squad-doctrine/game/ace.js');   // exp.json も自動で読む
+Ace.run('sq4', { seed: 1 });                  // 覚えた値で動かす
+Ace.run('sq4', { seed: 1, learned: false });  // 覚えた値を使わない
+Ace.run('sq4', { seed: 1, hard: true });      // 高難度（敵が多い）
+```
+
+コマンドラインでは `--base` で覚えた値を使わず、`--hard` で高難度になります。
+
 ## 入力
 
 ### level（ステージ）
