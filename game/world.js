@@ -55,7 +55,7 @@ function toLevel(w,opt){opt=opt||{};const bad=check(w);if(bad.length)throw new E
   const enemies=(w.threats||[]).map(e=>{const o=clone(e);if(o.at&&!o.pos)o.pos=o.at;delete o.at;return o});
   const extra=(w.walls||[]).map(s=>[s[0].slice(),s[1].slice()]).concat(w.autoWalls===false?[]:corridorWalls(w));
   const L={key:w.key||'world',name:w.name||'外の地図',sub:w.sub||'World v'+VERSION+'から読み込んだ地図',W:w.size[0],H:w.size[1],tmax:w.timeLimit||Math.max(60,Object.keys(rooms).length*45),
-    rooms,halls:(w.corridors||[]).map(c=>c.slice()),extra,doors,obst:(w.obstacles||[]).map(r=>r.slice()),teams,enemies};
+    rooms,halls:(w.corridors||[]).map(c=>c.slice()),extra,doors,obst:(w.obstacles||[]).map(r=>r.slice()),teams,enemies,rules:Object.assign({doorPass:true},w.rules||{})};
   if(opt.hostEnemies||w.hostEnemies){L.enemies=[];L.noReinf=true}else if(w.reinforcements===false)L.noReinf=true;
   return L}
 

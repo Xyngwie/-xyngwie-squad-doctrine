@@ -108,7 +108,8 @@ const CHECKS=[
   {key:'no_clip',name:'壁を抜けない',rule:'隊員の歩いた区間が壁を横切らない'},
   {key:'wounded_close',name:'負傷者は槍から離さない',rule:'攻めている間の負傷者が、穂先の4人から10m以内にいる'},
   {key:'shaft_close',name:'柄は穂先を支える',rule:'攻めている間の予備が、穂先の4人から7m以内にいる'},
-  {key:'rear_covered',name:'下がるときは後ろを見る',rule:'撤退中・帰り道で、誰かが後ろを見ている'}];
+  {key:'rear_covered',name:'下がるときは後ろを見る',rule:'撤退中・帰り道で、誰かが後ろを見ている'},
+  {key:'cover_inop',name:'戦えない仲間の向きを代わりに見る',rule:'少しの間戦えない隊員がいるとき、8m以内の仲間がその隊員の向いていた方を見ている（外のゲームから知らせが来たときだけ）'}];
 const TIP=['room_clear','doorway_watch','door_watch','corridor_hold','entry_member'];
 function auditor(st){const C={};for(const c of CHECKS)C[c.key]={ok:0,n:0};const add=(k,ok)=>{C[k].n++;if(ok)C[k].ok++};const prevPos=new Map(),prevRoom=new Map(),firstIn={},cleared={};let nextT=0;const wsAll=()=>st.wsND||(st.wsND=null);
   const ang=(a,b)=>{let d=Math.abs(((a-b)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);return d};
@@ -120,6 +121,7 @@ function auditor(st){const C={};for(const c of CHECKS)C[c.key]={ok:0,n:0};const 
     for(const rm in firstIn){const f=firstIn[rm];if(!f.done&&st.t-f.t>2.5){f.done=true;const alone=st.ops.filter(u=>u.alive&&!u.escort).length<2;if(!alone)add('pair_entry',false)}}
     for(const rm in (st.cleared||{})){if(cleared[rm])continue;cleared[rm]=1;const C2=st.L.cells.map((c,i)=>[c,i]).filter(([c])=>c.room===rm);if(!C2.length||!st.seenIn)continue;const sn=C2.filter(([c,i])=>st.seenIn[i]).length/C2.length;add('seen_inside',sn>=.9)}
     if(st.t<nextT)return;nextT=st.t+.5;
+    for(const o of st.ops){if(!o.alive||!o.inop||st.t>=o.inop.until)continue;const a=o.inop.face0!=null?o.inop.face0:(o.inop.face0=o.face);add('cover_inop',st.ops.some(u=>u!==o&&u.alive&&Math.hypot(u.pos[0]-o.pos[0],u.pos[1]-o.pos[1])<8&&ang(u.face,a)<Math.PI/4))}
     const tip=st.ops.filter(o=>o.alive&&TIP.includes(o.cxRole)),dTip=o=>tip.length?Math.min(...tip.map(t=>Math.hypot(t.pos[0]-o.pos[0],t.pos[1]-o.pos[1]))):0;
     if(!st.cxPhase){for(const X of st.cxs||[]){const inR=X.units.filter(u=>u.alive&&u.cxIn&&['room_clear','doorway_watch'].includes(u.cxRole));const dw=X.units.find(u=>u.alive&&u.cxRole==='door_watch');const tk=X.tasks&&X.tasks[X.ti],D=tk&&tk.door&&st.L.doors[tk.door];if(inR.length>=2&&dw&&D)add('door_guard',Math.hypot(dw.pos[0]-D.c[0],dw.pos[1]-D.c[1])<=4)}
       for(const o of st.ops){if(!o.alive||o.escort)continue;
@@ -147,12 +149,14 @@ function session(level,opts){opts=opts||{};const L=getLevel(level);const bad=val
     doctrine(){return A.report()},
     // 外のゲームが敵を動かすとき：敵の位置と生死を入れる（AIも射撃もこちらではしない）
     setEnemies(list){for(const h of list||[]){let e=st.en.find(x=>x.host&&x.hostId===h.id);if(!e){e={kind:h.kind||'guard',label:h.label||'敵',room:CQB.roomOf(st.L,h.pos),pos:h.pos.slice(),face:h.face||0,path:[],i:st.en.length,alive:h.alive!==false,alert:true,alertAt:0,apt:null,stun:0,tgt:null,react:0,cool:0,moving:false,seenBy:0,host:true,hostId:h.id};st.en.push(e)}e.pos=h.pos.slice();if(h.face!=null)e.face=h.face;e.alive=h.alive!==false;e.room=CQB.roomOf(st.L,e.pos)}return st.en.filter(e=>e.host).length},
+    // 外のゲームの決まりで、隊員が少しの間戦えないとき（リロード・弾詰まり・戸口で挟まった等）。what を省けば撃てない・動けない・見られないの全部
+    disable(memberId,opt){opt=opt||{};const o=st.ops.find(u=>u.i===memberId);if(!o||!o.alive)return false;const w=opt.what||['fire','move','look'];o.inop={until:st.t+(opt.seconds==null?2:opt.seconds),fire:w.includes('fire'),move:w.includes('move'),look:w.includes('look'),why:opt.why||null};o.coveredBy=null;return true},
     // 外のゲームで隊員が撃たれたとき
     hit(memberId,opt){const o=st.ops.find(u=>u.i===memberId);if(!o||!o.alive)return false;o.hp-=(opt&&opt.damage)||1;o.hitT=st.t;if(o.hp<=0){o.alive=false;o.tgt=null;st.logs.push({t:st.t,m:o.name+'が撃たれて倒れた','c':'bad'})}else st.logs.push({t:st.t,m:o.name+'が撃たれて負傷','c':'bad'});return true},
     // 隊員が外の敵へ撃った記録（当たったかは外のゲームが決める）
     shots(){const L2=st.hostShots||[],out=L2.slice(si);si=L2.length;return out},
     // 隊員ごとの、いまの動き（外のゲームの体に写すための指示）
-    orders(){const D=T.list();return st.ops.filter(o=>!o.escort).map(o=>{let why=null;for(let k=D.length-1;k>=0;k--)if(D[k].id===o.i){why=D[k].text;break}return{id:o.i,name:o.name,alive:o.alive,role:o.cxRole||null,roleLabel:ROLE_JA[o.cxRole]||null,pos:P2(o.pos),moveTo:o.path&&o.path.length?P2(o.path[0]):null,dest:o.path&&o.path.length?P2(o.path[o.path.length-1]):null,face:r3(o.face),fireAt:o.tgt&&o.tgt.alive?(o.tgt.host?o.tgt.hostId:st.en.indexOf(o.tgt)):null,why}})},
+    orders(){const D=T.list();return st.ops.filter(o=>!o.escort).map(o=>{let why=null;for(let k=D.length-1;k>=0;k--)if(D[k].id===o.i){why=D[k].text;break}return{id:o.i,name:o.name,alive:o.alive,role:o.cxRole||null,roleLabel:ROLE_JA[o.cxRole]||null,pos:P2(o.pos),moveTo:o.path&&o.path.length?P2(o.path[0]):null,dest:o.path&&o.path.length?P2(o.path[o.path.length-1]):null,face:r3(o.face),fireAt:o.tgt&&o.tgt.alive?(o.tgt.host?o.tgt.hostId:st.en.indexOf(o.tgt)):null,cannot:o.inop&&st.t<o.inop.until?{fire:o.inop.fire,move:o.inop.move,look:o.inop.look,until:r3(o.inop.until)}:null,coversFor:o.coverFor&&st.t<o.coverFor.until?o.coverFor.o.i:null,why}})},
     signal(){return CQB.signal(st)},ready(){return CQB.ready(st)},
     snapshot(){return snapshot(st)},
     events(){const out=st.logs.slice(li).map(l=>({t:r3(l.t),kind:l.c||'info',msg:l.m}));li=st.logs.length;return out},
