@@ -31,7 +31,7 @@ const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const ROLE_JA={room_clear:'突入',doorway_watch:'先端',door_watch:'戸口',corridor_hold:'通路',retreat_guard:'退路',reserve:'予備',watch:'見張り',forward_threat_watch:'見張り',entry_member:'突入',wounded:'負傷',medic:'手当て'};
 
 function runOne(C,LV,key,skill,seed){
-  const L0=LV.find(l=>l.key===key);const st=C.newGame(JSON.parse(JSON.stringify(L0)),{diff:'normal',skill:[skill],growth:{},cxSquad:true},mulberry(seed));
+  const L0=LV.find(l=>l.key===key);/* 毎回作り直す地図（make を持つステージ）は、そのまま渡して種から作らせる（JSONで写すと make が消えて固定のひな形になる。自動レビューの指摘） */const st=C.newGame(typeof L0.make==='function'?L0:JSON.parse(JSON.stringify(L0)),{diff:'normal',skill:[skill],growth:{},cxSquad:true},mulberry(seed));
   const L=st.L,ev=[],DT=1/60,tmax=(L.tmax||300)+240;
   const open=!!(L.field||L.open||L.defense||L.hz||L.outdoor);// 開けた場所のある地図は「地図の外」を見ない
   const walk=p=>(L.halls||[]).some(h=>inR(h,p,.35))||Object.values(L.rooms||{}).some(R=>inR(R.r,p,.4))||(L.yard||[]).some(h=>inR(h,p,.35));
@@ -53,7 +53,7 @@ function runOne(C,LV,key,skill,seed){
     for(const X of st.cxs||[]){if(X.status&&X.status!=='ACTIVE')continue;const U=X.units.filter(u=>u.alive);
       const ent=U.filter(u=>u.cxRole==='room_clear'&&!(u.inop&&t<u.inop.until));/* 止まっている隊員は役の名を持ったまま代わりが入るので数えない */if(ent.length>1){if(dupSince==null)dupSince=t;else if(t-dupSince>1)add('dupEntry',ent[1],ent.map(u=>u.name).join('と'))}else dupSince=null;
       const N=X.chain&&X.chain.nodes||[];
-      if(!['stack','open','clear'].includes(X.phase)||X.task5||st.cxPhase){mmSince.clear()}/* 撤退・帰り道では役を付け替えるのが正しいので見ない */else for(const nd of N){const u=nd.unit;if(!u||!u.alive||u.cxCas||u.cxRole==='wounded'||u.takeFor||u.cxLost){mmSince.delete(nd);continue}
+      if(!['stack','open','clear'].includes(X.phase)||X.task5||st.cxPhase){for(const nd of N)mmSince.delete(nd)/* このチェーンの分だけ消す（自動レビューの指摘） */}/* 撤退・帰り道では役を付け替えるのが正しいので見ない */else for(const nd of N){const u=nd.unit;if(!u||!u.alive||u.cxCas||u.cxRole==='wounded'||u.takeFor||u.cxLost){mmSince.delete(nd);continue}
         if(u.cxRole!==nd.role){if(!mmSince.has(nd))mmSince.set(nd,t);else if(t-mmSince.get(nd)>3)add('mismatch',u,'持ち場は'+(ROLE_JA[nd.role]||nd.role))}else mmSince.delete(nd)}
       if(['stack','open'].includes(X.phase))for(const r of['room_clear','doorway_watch']){const nd=N.find(m=>m.role===r);const bad=nd&&nd.state!=='VACATED_DRIFTED'&&(!nd.unit||!nd.unit.alive);
         const k=X.name+r;if(bad){if(!vacSince.has(k))vacSince.set(k,t);else if(t-vacSince.get(k)>5)add('vacant',null,(ROLE_JA[r])+'の持ち場（'+(X.name||'')+'）')}else vacSince.delete(k)}}
@@ -72,15 +72,15 @@ const LVnow=require(path.join(DIR,'levels.js'));
 const stages=(arg('stages',null)||LVnow.filter(l=>!l.drill).map(l=>l.key).join(',')).split(',');
 const now=audit(DIR,stages),base=BASE?audit(path.resolve(BASE),stages):null;
 const tot=R=>{const t={};for(const k in R)for(const kk in R[k].count)t[kk]=(t[kk]||0)+R[k].count[kk];return t};
-const T=tot(now),TB=base?tot(base):null;
+const T=tot(now),TB=base?tot(base):null,common=base?Object.keys(now).filter(k=>base[k]):null,pick=(R,ks)=>{const o={};for(const k of ks)o[k]=R[k];return o},TC=base?tot(pick(now,common)):null;
 console.log('おかしい動きの点検（'+SKILLS.join('・')+'、各'+RUNS+'場面）');
 for(const k of Object.keys(KINDS))console.log('- '+KINDS[k]+'：'+(T[k]||0)+'件'+(TB?'（前の版 '+(TB[k]||0)+'件）':''));
 console.log('\nステージごと（0件の所は省く）');
-for(const s in now){const c=now[s].count,cs=Object.keys(c);if(!cs.length&&!(base&&Object.keys(base[s].count).length))continue;
-  console.log('- '+s+'：'+cs.map(k=>KINDS[k]+c[k]).join('、')+(base?'（前の版：'+(Object.keys(base[s].count).map(k=>KINDS[k]+base[s].count[k]).join('、')||'なし')+'）':''))}
+for(const s in now){const c=now[s].count,cs=Object.keys(c),b=base&&base[s]?base[s].count:null;/* 前の版にないステージ（足した・名前を変えた）は「前の版になし」と出す（自動レビューの指摘） */if(!cs.length&&!(b&&Object.keys(b).length))continue;
+  console.log('- '+s+'：'+(cs.map(k=>KINDS[k]+c[k]).join('、')||'なし')+(base?(b?'（前の版：'+(Object.keys(b).map(k=>KINDS[k]+b[k]).join('、')||'なし')+'）':'（前の版にないステージ）'):''))}
 console.log('\n例（種類ごとに最大3件）');
 for(const k of Object.keys(KINDS)){let shown=0;for(const s in now)for(const r of now[s].runs)for(const e of r.ev){if(e.kind!==k||shown>=3)continue;shown++;
   console.log('- '+KINDS[k]+'：'+s+' 場面'+r.seed+' '+e.t+'秒 '+(e.who?e.who+'（'+(e.role||'')+(e.phase?'・'+e.phase:'')+'）':'')+(e.pos?' 位置'+e.pos.join(','):'')+(e.note?' '+e.note:''))}}
 if(arg('json',null))require('fs').writeFileSync(arg('json'),JSON.stringify({skills:SKILLS,runs:RUNS,now,base},null,1));
-let bad=false;if(base){for(const k of Object.keys(KINDS))if((T[k]||0)>(TB[k]||0))bad=true}else for(const k of HARD)if(T[k])bad=true;
+let bad=false;if(base){for(const k of Object.keys(KINDS))if((TC[k]||0)>(TB[k]||0))bad=true;/* 前の版にないステージは、壁抜け・NaN・止まったままがあれば失敗 */for(const k of Object.keys(now))if(!base[k])for(const h of HARD)if(now[k].count[h])bad=true}else for(const k of HARD)if(T[k])bad=true;
 process.exit(bad?1:0);
