@@ -100,6 +100,7 @@ th{font-size:12px;color:var(--mut)}
     <div class="row"><button id="again">次の回へ</button><button id="speed">速さ 1倍</button></div>
     <label class="chk"><input type="checkbox" id="auto" checked>自動で次の回へ（並んだら自動で合図）</label>
     <label class="chk"><input type="checkbox" id="chain" checked>1人ずつの補充（試し）：穴の空いた組には手前の組から1人を送り、負傷者は後ろへ下げる。外すと前の、組ごとの交代に戻る</label>
+    <label class="chk"><input type="checkbox" id="hard">高難度：敵が多い（12/22までの数。4人は味方の3.75倍、8人は5.25倍など）。外すと成功率50%前後に合わせた数</label>
     <label class="chk"><input type="checkbox" id="cxsq" checked>直列チェーンで回す：全ステージで4人1組のチェーン（人が足りなければ根元から役を外す）を並べて動かし、αβではなく役で色分けする（防衛訓練と比べる用の4人ペアは除く）。外すとペアとタクティカルリンクの形に戻る</label>
     <label class="chk"><input type="checkbox" id="geo" checked>タクティカルリンクを今いる位置で組む（試し）：スタート時の分隊（所属）にこだわらず、近くで手前を押さえている組を根元にする。外すと所属ごとの根元に戻る</label>
     <label class="chk"><input type="checkbox" id="reorg" checked>作戦の区切りで所属へ戻す（試し）：全部クリアして引き上げに入ったら点呼をとり、スタート時の分隊に組み直して所属リンクで下がる</label>
@@ -156,7 +157,7 @@ $('go').onclick=signal;
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();signal()}});
 $('again').onclick=()=>{st=null;newRound()};
 $('speed').onclick=()=>{speed=speed===1?.5:speed===.5?2:1;$('speed').textContent='速さ '+(speed===.5?'0.5':speed)+'倍'};
-$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('cxsq').checked=cfg.cxSquad!==false;cfg.cxSquad=cfg.cxSquad!==false;$('cxsq').onchange=e=>{cfg.cxSquad=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('reorg').checked=cfg.reorg!==false;cfg.reorg=cfg.reorg!==false;$('reorg').onchange=e=>{cfg.reorg=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
+$('chain').checked=cfg.chain!==false;cfg.chain=cfg.chain!==false;$('chain').onchange=e=>{cfg.chain=e.target.checked;newRound()};$('hard').checked=!!cfg.hard;$('hard').onchange=e=>{cfg.hard=e.target.checked;newRound()};$('cxsq').checked=cfg.cxSquad!==false;cfg.cxSquad=cfg.cxSquad!==false;$('cxsq').onchange=e=>{cfg.cxSquad=e.target.checked;newRound()};$('geo').checked=cfg.geo!==false;cfg.geo=cfg.geo!==false;$('geo').onchange=e=>{cfg.geo=e.target.checked;newRound()};$('reorg').checked=cfg.reorg!==false;cfg.reorg=cfg.reorg!==false;$('reorg').onchange=e=>{cfg.reorg=e.target.checked;newRound()};$('aff').checked=!!cfg.aff;$('aff').onchange=e=>{cfg.aff=e.target.checked};$('tree').checked=cfg.tree!==false;$('tree').onchange=e=>{cfg.tree=e.target.checked};$('auto').checked=auto;$('auto').onchange=e=>{auto=e.target.checked};
 
 const phaseText={move:'ドアへ移動中',stacked:'並んだ：合図を待つ',go:'突入中',inside:'死角をつぶしている',wait:'部屋クリア',clear:'クリア宣言',hold:'後方確保'};
 const isArea=x=>typeof x==='string'||x.door||x.bound,isDoor=x=>typeof x==='string'||x.door;
@@ -175,7 +176,7 @@ function frame(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
 
 function treeText(r){if(r.tipFresh==null)return'';let s='。先端の組の元気さ平均'+Math.round(r.tipFresh*100)+'%';if(r.rootRes!=null)s+='、引き上げ前に根元にいた予備'+r.rootRes+'人・負傷者や倒れた隊員'+(r.rootHurt||0)+'/'+(r.hurtAll||0)+'人';if(r.rot)s+='、先端の入れ替え'+r.rot+'回';if(r.chain)s+='、1人ずつの補充'+r.chain+'回';if(r.reorg)s+='、区切りで所属に組み直した組'+r.reorg;if(r.pair)s+='、組み直し'+r.pair+'回';return s}
 function resText(r){const x=resText0(r);if(r.kind!=='defense')x.s+=treeText(r);return x}
-function resText0(r){if(r.kind==='defense')return{t:r.win?'帰還':r.held?'守り切った':'全滅',s:(r.win?'応援のヘリで'+r.total+'人中'+r.saved+'人が帰還（元の32人のうち'+r.savedOrig+'人）、倒れた'+r.recovered+'人も運んだ。':'')+Math.round(r.t)+'秒耐えて'+r.k+'人を倒した（要請'+(r.called!=null?r.called+'秒':'できず')+'、弾の受け渡し'+r.share+'回、打って出た'+(r.sally||0)+'回、手榴弾で'+r.nadeK+'人、処置'+r.tr+'人）'};if(r.kind==='clear')return{t:'制圧',s:(r.d?r.d+'人倒れたが':r.w?'負傷者ありで':'無傷で')+'全部屋を確保'+(r.tr?'（'+r.tr+'人を処置）':'')};if(r.kind==='missed')return{t:'取り残し',s:'敵'+(r.n-r.k)+'人が残ったまま終了'};if(r.kind==='fail')return{t:'失敗',s:'全員倒れた（敵'+r.n+'人中'+r.k+'人を制圧）'};return{t:'時間切れ',s:'確保し切れなかった'}}
+function resText0(r){if(r.kind==='defense')return{t:r.win?'帰還':r.held?'守り切った':'全滅',s:(r.win?'応援のヘリで'+r.total+'人中'+r.saved+'人が帰還（元の32人のうち'+r.savedOrig+'人）、倒れた'+r.recovered+'人も運んだ。':'')+Math.round(r.t)+'秒耐えて'+r.k+'人を倒した（要請'+(r.called!=null?r.called+'秒':'できず')+'、弾の受け渡し'+r.share+'回、打って出た'+(r.sally||0)+'回、手榴弾で'+r.nadeK+'人、処置'+r.tr+'人）'};if(r.kind==='clear')return{t:'制圧',s:(r.d?r.d+'人倒れたが':r.w?'負傷者ありで':'無傷で')+'全部屋を確保'+(r.tr?'（'+r.tr+'人を処置）':'')};if(r.kind==='missed')return{t:'取り残し',s:'敵'+(r.n-r.k)+'人が残ったまま終了'};if(r.kind==='retreat')return{t:'撤退',s:r.d+'人倒れて撤退、残りは全員スタートラインに戻った（敵'+r.n+'人中'+r.k+'人を制圧）'};if(r.kind==='fail')return{t:'失敗',s:'全員倒れた（敵'+r.n+'人中'+r.k+'人を制圧）'};return{t:'時間切れ',s:'確保し切れなかった'}}
 function onEnd(){doneAt=performance.now();if(st.res&&st.res.kind==='defense'){cfg.best=cfg.best||{};const b=cfg.best.bhd||{t:0,k:0,n:0};b.n=(b.n||0)+1;if(st.res.win){b.win=(b.win||0)+1;b.saved=Math.max(b.saved||0,st.res.saved)}b.last={t:Math.round(st.res.t),k:st.res.k};if(st.res.t>b.t)b.t=Math.round(st.res.t);if(st.res.k>b.k)b.k=st.res.k;cfg.best.bhd=b;renderBest()}if(cfg.learn){CQB.learn(cfg.exp,st);}renderExp();const r=st.res,x=resText(r);$('banT').textContent=x.t+(r.kind==='clear'?'　'+r.t.toFixed(1)+'秒':'');$('banS').textContent=x.s+'。'+(auto?'次の回へ進みます':'「次の回へ」で敵の配置が変わります');$('ban').classList.add('on');
   coachEnd();round++;hist.unshift({n:round,stage:st.L.big?st.L.name+'の棟':st.L.name,skill:st.cfg.skill.slice(),kind:r.kind,t:r.t,d:r.d,w:r.w});hist=hist.slice(0,30);renderHist();renderChecks()}
 
@@ -216,7 +217,7 @@ function renderChecks(){const f=st?st.flags:null;if(!f){$('checks').innerHTML=''
   $('checks').innerHTML=items.map(([t,v])=>`<span class="${v===true?'ok':v===false?'ng':''}">${v===true?'✓ ':v===false?'× ':''}${t}</span>`).join('')}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function renderLog(){renderCoach();if(!st){$('log').innerHTML='';return}$('log').innerHTML=st.logs.slice().reverse().map(l=>`<li class="${l.c}"><span>${l.t.toFixed(1)}</span>${esc(l.m)}</li>`).join('');renderChecks()}
-function renderHist(){$('hist').innerHTML=hist.map(h=>`<tr><td>${h.n}</td><td>${esc(h.stage||'小屋1軒')}</td><td>${SK[h.skill[0]].name}・${SK[h.skill[1]].name}</td><td>${h.kind==='clear'?(h.d?'制圧（1人倒れる）':h.w?'制圧（負傷）':'制圧'):h.kind==='fail'?'失敗':h.kind==='missed'?'取り残し':'時間切れ'}</td><td>${h.kind==='clear'?h.t.toFixed(1)+'秒':'－'}</td></tr>`).join('')}
+function renderHist(){$('hist').innerHTML=hist.map(h=>`<tr><td>${h.n}</td><td>${esc(h.stage||'小屋1軒')}</td><td>${SK[h.skill[0]].name}・${SK[h.skill[1]].name}</td><td>${h.kind==='clear'?(h.d?'制圧（1人倒れる）':h.w?'制圧（負傷）':'制圧'):h.kind==='retreat'?'撤退':h.kind==='fail'?'失敗':h.kind==='missed'?'取り残し':'時間切れ'}</td><td>${h.kind==='clear'?h.t.toFixed(1)+'秒':'－'}</td></tr>`).join('')}
 
 // ---------- 描画 ----------
 const X=p=>p[0]*S,Y=p=>p[1]*S;
@@ -257,7 +258,7 @@ function draw(){hzUI();const w=cv.width,h=cv.height;S=w/W;cx.clearRect(0,0,w,h);
   cx.strokeStyle='#d9e1e4';cx.lineCap='round';cx.lineWidth=S*.14;
   L.walls.slice(0,L.walls.length-4*L.obst.length).forEach(([a,b])=>{cx.beginPath();cx.moveTo(X(a),Y(a));cx.lineTo(X(b),Y(b));cx.stroke()});
   // ドア
-  for(const id in L.doors)door(L.doors[id]);
+  for(const id in L.doors)door(L.doors[id]);for(const d of (st.exDoors||[]))door(d);
   // 閃光
   for(const b of st.bangs)if(!b.det){cx.fillStyle='#fff';cx.beginPath();cx.arc(X(b.p),Y(b.p),S*.1,0,7);cx.fill()}
   if(L.defense&&L.box){cx.fillStyle='#d9a441';cx.fillRect(X(L.box)-S*.45,Y(L.box)-S*.3,S*.9,S*.6);if(S>14){cx.fillStyle='#1b1b1b';cx.font=`700 ${Math.round(S*.4)}px "Noto Sans JP"`;cx.textAlign='center';cx.fillText('弾',X(L.box),Y(L.box)+S*.15)}}
