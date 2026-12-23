@@ -24,7 +24,7 @@ function check(w){const err=[];if(!w||typeof w!=='object')return['World がオ�
     else if(!w.rooms[d.into])err.push('ドア'+id+': into の部屋 '+d.into+' がない');
     else if(!edgeOf(w.rooms[d.into].rect,d.at))err.push('ドア'+id+': at が部屋 '+d.into+' の壁の上にない');
     if(d.from&&d.from!=='corridor'&&!w.rooms[d.from])err.push('ドア'+id+': from の部屋 '+d.from+' がない（通路なら corridor）')}
-  (w.threats||[]).forEach((e,i)=>{if(!e.kind)err.push('threats['+i+']: kind が要る（guard / cover / patrol）');if(e.door&&!w.doors[e.door])err.push('threats['+i+']: ドア '+e.door+' がない');if(e.room&&!w.rooms[e.room])err.push('threats['+i+']: 部屋 '+e.room+' がない')});
+  (w.threats||[]).forEach((e,i)=>{if(!e.kind)err.push('threats['+i+']: kind が要る（guard / cover / patrol）');if(e.door&&!w.doors[e.door])err.push('threats['+i+']: ドア '+e.door+' がない');if(e.room&&e.room!=='corridor'&&e.room!=='hall'&&!w.rooms[e.room])err.push('threats['+i+']: 部屋 '+e.room+' がない（通路なら corridor）')});
   return err}
 
 // ドアが部屋のどの壁にあるか：部屋の中へ向かう向きを返す
@@ -52,7 +52,7 @@ function toLevel(w,opt){opt=opt||{};const bad=check(w);if(bad.length)throw new E
     if(d.open)doors[id].leaf=false;if(d.width)doors[id].gap=d.width/2;if(d.watch)doors[id].watch=d.watch.slice()}
   const st=w.squad.start,teams=[];for(let i=0;i<st.length;i+=2){const sp=st.slice(i,i+2).map(p=>p.slice());if(sp.length<2)sp.push([sp[0][0]+.7,sp[0][1]]);teams.push({spawn:sp,plan:[],names:(w.squad.names||[]).slice(i,i+2).length===2?w.squad.names.slice(i,i+2):undefined})}
   teams.forEach((t,k)=>{if(!t.names)t.names=[(k+1)+'α',(k+1)+'β']});
-  const enemies=(w.threats||[]).map(e=>{const o=clone(e);if(o.at&&!o.pos)o.pos=o.at;delete o.at;return o});
+  const enemies=(w.threats||[]).map(e=>{const o=clone(e);if(o.at&&!o.pos)o.pos=o.at;delete o.at;if(o.room==='corridor')o.room='hall';return o});
   const extra=(w.walls||[]).map(s=>[s[0].slice(),s[1].slice()]).concat(w.autoWalls===false?[]:corridorWalls(w));
   const L={key:w.key||'world',name:w.name||'外の地図',sub:w.sub||'World v'+VERSION+'から読み込んだ地図',W:w.size[0],H:w.size[1],tmax:w.timeLimit||Math.max(60,Object.keys(rooms).length*45),
     rooms,halls:(w.corridors||[]).map(c=>c.slice()),extra,doors,obst:(w.obstacles||[]).map(r=>r.slice()),teams,enemies,rules:Object.assign({doorPass:true},w.rules||{})};
