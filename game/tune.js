@@ -10,8 +10,8 @@ const arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:
 const SCALE=+(arg('scale')||process.env.SCALE||1),ONLY=(arg('stages')||process.env.STAGES||'all'),RUN=process.env.GITHUB_RUN_ID||'local';
 const PLAN=JSON.parse(fs.readFileSync(path.join(DIR,'tune.json'),'utf8'));
 /* 2026-12-23 神宮さんの方針：自動で詰めるのは個人技としての位置取り。大枠の行き先・順番はドクトリンに従うので触らない。
-   1回の持ち時間（既定28分、GitHubの上限40分の内側）をステージの重みで分け、時間が来たらそのステージの比較をやめる */
-const BUDGET=+(arg('minutes')||process.env.TUNE_MIN||28)*60e3,T_START=Date.now();
+   1回の持ち時間（既定24分、GitHubの上限40分の内側）をステージの重みで分け、時間が来たらそのステージの比較をやめる */
+const BUDGET=+(arg('minutes')||process.env.TUNE_MIN||24)*60e3,T_START=Date.now();
 const expPath=path.join(DIR,'exp.json'),exp=fs.existsSync(expPath)?JSON.parse(fs.readFileSync(expPath,'utf8')):{d:{},m:{},rounds:{}};
 // 2026-12-21 直列チェーンを既定にしたので、統計と学習はここから新しく始める（神宮さんのOK）。ペアの形で積んだ値は exp.pairArchive に残す
 const DAY0=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
