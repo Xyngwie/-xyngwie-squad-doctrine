@@ -1,6 +1,6 @@
 // 隊員の微調整を回数で積む（毎日の自動アクションから動く）
-// 1. 今の経験（exp.json）から始めて、各ステージを何回も回し、ドアごとの選び方を結果から選び直す
-// 2. 隊員ごとの調整値（我慢強さ・止まって撃つ・並ぶ位置のずれ）を少しだけ動かした候補を作る
+// 1. 今の覚えた値（exp.json）から始める。大枠の行き先・役の割り振りはドクトリン（engine.js）のままで触らない
+// 2. 位置取りの個人技（射界の探し方・位置をずらす幅・背中の守りの重み、退路役・通路役の立ち位置）を少しだけ動かした候補を作る
 // 3. 同じ乱数の場面を今の経験と候補で回して比べ、倒れる割合・取り残し・失敗・全体の損失のどれも悪くならなかったステージだけ候補を採用する
 // 4. 結果を history.jsonl に1行ずつ足し、HISTORY.md を書き直す
 'use strict';
@@ -65,7 +65,7 @@ fs.appendFileSync(path.join(DIR,'history.jsonl'),rows.map(r=>JSON.stringify(r)).
 // HISTORY.md：ステージごとの最新と推移
 const all=fs.readFileSync(path.join(DIR,'history.jsonl'),'utf8').trim().split('\n').filter(Boolean).map(l=>JSON.parse(l));
 const by={};for(const r of all)if(r.mode==='chain')(by[r.stage]=by[r.stage]||[]).push(r);
-let md='# 隊員の微調整の記録\n\n毎日の自動アクションが、各ステージを回してドアごとの選び方と隊員ごとの調整値を学び、同じ場面で今の値と比べて悪くならなかったときだけ採用します。数字は中堅の隊員での「倒れる割合」です。墜落機の防衛（負け前提）だけは「耐えた秒数・倒した人数・帰還できた割合」で、帰還の割合が上がったとき、または帰還の割合を落とさずに秒数も人数も下がらなかったときに採用します。\n\n';
+let md='# 隊員の微調整の記録\n\n毎日の自動アクションが、各ステージで位置取りの個人技（射界の探し方・位置をずらす幅・背中の守りの重み、退路役・通路役の立ち位置）を少しだけ動かし、同じ場面で今の値と比べて悪くならなかったときだけ採用します。大枠の行き先はドクトリンのままです。数字は中堅の隊員での「倒れる割合」です。墜落機の防衛（負け前提）だけは「耐えた秒数・倒した人数・帰還できた割合」で、帰還の割合が上がったとき、または帰還の割合を落とさずに秒数も人数も下がらなかったときに採用します。\n\n';
 md+='| ステージ | 学んだ回数 | 最新の倒れる割合 | 取り残し | 先端の元気さ | 根元の予備・負傷者 | 採用した日の数 / 回した日の数 |\n|---|---|---|---|---|---|---|\n';
 for(const k of Object.keys(by)){const R=by[k],last=R[R.length-1],best=last.adopted?last.after:last.before;if(best.t!=null&&best.k!=null&&best.dead===1&&best.fail===1){md+=`| ${last.name} | ${last.rounds} | 耐えた ${best.t.toFixed(0)}秒・倒した ${best.k.toFixed(0)}人・帰還 ${pct(best.win||0)} | － | － | － | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`;continue}md+=`| ${last.name} | ${last.rounds} | ${pct(best.dead)} | ${pct(best.missed)} | ${best.tipFresh!=null?pct(best.tipFresh):'－'} | ${best.rootRes!=null&&best.tipFresh!=null?best.rootRes+'人・'+best.rootHurt+'人':'－'} | ${R.filter(r=>r.adopted).length} / ${R.length} |\n`}
 md+='\n## 日ごとの推移\n\n2026-12-21 から直列チェーンの隊員で回し、統計と学習をそこから新しく始めました。それより前の行はペアの形の記録で、参考に残しています（値は exp.json の pairArchive）。\n\n| 日付 | 形 | ステージ | 今の値 | 候補 | 採用 |\n|---|---|---|---|---|---|\n';

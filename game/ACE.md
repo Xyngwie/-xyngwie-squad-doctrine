@@ -79,7 +79,7 @@ node game/ace-cli.js eval sq8 --runs 30 --skill vet   中堅で30回回して比
 | 最新を追う | `@main` | 毎晩の微調整が入るたびに変わる | 遊びや見せ物で、いちばん新しいエースを見せたいとき |
 | 版を固定する | `@ace-v1.1.0` のような版の名前 | 変わらない | 自分のゲームの難易度を決めたあと、勝手に変わってほしくないとき |
 
-最新を追うと、こちらで呼び出し方や決まりを変えたときに、あなたのゲームが動かなくなることがあります。公開や配布の前には、版を固定してください。版の名前は、窓口の版（`Ace.version`）に合わせて `ace-v1.1.0` のように付けます。
+最新を追うと、こちらで呼び出し方や決まりを変えたときに、あなたのゲームが動かなくなることがあります。公開や配布の前には、版を固定してください。版の名前は、窓口の版（`Ace.version`）に合わせて `ace-v1.1.0` のように付けます。版の名前は、持ち主がリポジトリに付けたものだけがあります。今ある版の名前は GitHub の Tags の一覧で確かめてください。
 
 ### ブラウザ（jsDelivr から読む）
 
@@ -89,6 +89,7 @@ node game/ace-cli.js eval sq8 --runs 30 --skill vet   中堅で30回回して比
 <script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/hazards.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/engine.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/levels.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/world.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/ace.js"></script>
 <script>
   Ace.loadExp('https://cdn.jsdelivr.net/gh/Xyngwie/-xyngwie-squad-doctrine@main/game/exp.json').then(info => {
@@ -99,7 +100,7 @@ node game/ace-cli.js eval sq8 --runs 30 --skill vet   中堅で30回回して比
 </script>
 ```
 
-版を固定する：上の `@main` を5か所とも `@ace-v1.1.0` に置き換えるだけです。
+版を固定する：上の `@main` を6か所とも `@ace-v1.1.0` のような版の名前に置き換えるだけです。
 
 - jsDelivr は `@main` をしばらく覚えておくので、毎晩の微調整が届くまで数時間〜半日ほど遅れることがあります。
 - `Ace.loadExp` を呼ばないと、覚えた値なし（`engine.js` の既定値）で動きます。先に `window.ACE_EXP` に値を入れてから `ace.js` を読んでも同じです。
@@ -320,7 +321,7 @@ node game/ace-examples/minimal.js
 
 ドクトリンの値、4人の役、自分の地図での1回、`sq4` を1コマずつ進めたときの隊員の位置と役が出ます。
 
-## エースと中堅の違い（2026-12-21、同じ場面で比べた倒れる割合）
+## エースと中堅の違い（2026-12-21に同じ場面で比べた倒れる割合。その後の決まりの追加と敵の数の見直しで今の数字は違う。今の数字は `node game/ace-cli.js eval <ステージ> --skill ace` で測れる）
 
 | ステージ | エース | 中堅 |
 |---|---|---|
@@ -335,6 +336,7 @@ node game/ace-examples/minimal.js
 ## 注意
 
 - 返る動きはゲーム本体の決まりそのままです。ゲームの決まりを直すと、窓口の動きも同じように変わります。
-- 自分のゲームの敵を、1コマごとに外から差し込む口はまだありません。地図と敵の配置はステージの形で渡し、敵の動きもゲーム本体が決めます。
-- 毎晩の自動の微調整（`exp.json`）は、窓口では使いません（`learn: false`）。決まりどおりのエースの動きが返ります。
+- 敵を外のゲームが動かすときは、World v1 の `hostEnemies: true` と `setEnemies`・`shots`・`hit` を使います（上の「敵を外のゲームが動かすとき」）。
+- Node では同じフォルダの `exp.json`（毎晩の位置取りの微調整で覚えた値）を自動で読みます。使わないときは `learned: false`（コマンドラインでは `--base`）です。
 - `Ace.version` が窓口の版です。出力の形を変えるときは版を上げます。
+- 決まりを直したときに、おかしい動きが増えていないかは `node game/audit.js --base <前の版>` で確かめます（[README の「おかしい動きの点検」](README.md#おかしい動きの点検)）。

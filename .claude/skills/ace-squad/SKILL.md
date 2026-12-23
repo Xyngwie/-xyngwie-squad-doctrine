@@ -19,6 +19,8 @@ description: ゲーム「ツーマンセル突入」のエース隊員の動き�
 3. 地図を渡されたら、先に `node game/ace-cli.js validate <地図のJSON>` で形を確かめる。誤りが出たら、`game/ace-examples/two-rooms.json` を見本に直す。
 4. 自分のゲームに写したいと言われたら、`Ace.session()` を1コマずつ進めて `members` の `pos`・`face`・`role` を使う例を書く（`game/ACE.md` の「ブラウザ」の例）。
 5. 比べるときは `--seed` を同じにして、熟練度や地図だけを変える。結果は倒れる割合（`downRate`）と平均時間（`avgSeconds`）で伝える。
+6. 外のゲームの地図は World v1 の形で渡せる（`game/ACE.md` の「外のゲームとの窓口」）。敵を外のゲームが動かすときは `hostEnemies: true`。
+7. 動きの理由を知りたいと言われたら `node game/ace-cli.js why <ステージ>`、決まりの守り具合は `check <ステージ>`、前の版との違いは `compare <ステージ> --old <フォルダ>` を使う。
 
 ## 守ること
 
