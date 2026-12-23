@@ -9,6 +9,9 @@ const DIR=__dirname,C=require(path.join(DIR,'engine.js')),LEVELS=require(path.jo
 const arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:null};
 const SCALE=+(arg('scale')||process.env.SCALE||1),ONLY=(arg('stages')||process.env.STAGES||'all'),RUN=process.env.GITHUB_RUN_ID||'local';
 const PLAN=JSON.parse(fs.readFileSync(path.join(DIR,'tune.json'),'utf8'));
+/* 2026-12-23 神宮さんの方針：自動で詰めるのは個人技としての位置取り。大枠の行き先・順番はドクトリンに従うので触らない。
+   1回の持ち時間（既定28分、GitHubの上限40分の内側）をステージの重みで分け、時間が来たらそのステージの比較をやめる */
+const BUDGET=+(arg('minutes')||process.env.TUNE_MIN||28)*60e3,T_START=Date.now();
 const expPath=path.join(DIR,'exp.json'),exp=fs.existsSync(expPath)?JSON.parse(fs.readFileSync(expPath,'utf8')):{d:{},m:{},rounds:{}};
 // 2026-12-21 直列チェーンを既定にしたので、統計と学習はここから新しく始める（神宮さんのOK）。ペアの形で積んだ値は exp.pairArchive に残す
 const DAY0=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -19,39 +22,44 @@ function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^
 const clone=o=>JSON.parse(JSON.stringify(o));
 function play(L,e,learn,seed){const st=C.newGame(L,{skill:PLAN.skill||['vet','vet'],growth:{},exp:e,learn,cxSquad:true},seed==null?null:rng(seed));let n=0;while(!st.res&&n<60*600){C.step(st);n++;if(C.ready(st))C.signal(st)}if(!st.res)st.res={kind:'timeout',d:0,w:0};return st}
 function score(L,e,seeds){if(L.defense){let T=0,K=0,Wn=0,Sv=0;for(const s of seeds){const st=play(L,e,'eval',s);T+=st.res.t;K+=st.res.k;if(st.res.win){Wn++;Sv+=st.res.saved}}const N=seeds.length;return{t:T/N,k:K/N,win:Wn/N,saved:Sv/N,dead:1,hurt:0,clear:0,missed:0,fail:1,loss:-(T/N)/300-(K/N)/600-Wn/N*2-Sv/N/8}}
-  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,t=0,tf=0,tfn=0,rr=0,rh=0;const kd={};for(const s of seeds){const st=play(L,e,'eval',s);let dd=0;for(const o of st.ops){ops++;if(!o.alive){dead++;dd++}else if(o.hp<2)hurt++}
+  let dead=0,hurt=0,ops=0,clear=0,missed=0,fail=0,ret=0,t=0,tf=0,tfn=0,rr=0,rh=0;const kd={};for(const s of seeds){const st=play(L,e,'eval',s);let dd=0;for(const o of st.ops){ops++;if(!o.alive){dead++;dd++}else if(o.hp<2)hurt++}
     // 妨害などの入るステージ：状況カード（または混ざった要素）ごとに倒れる割合を積む（いちばん悪いものを「床」として見る）
-    if(st.hz)for(const k of(st.hz.card?['card:'+st.hz.card]:st.hz.kinds)){const x=kd[k]=kd[k]||{d:0,n:0};x.d+=dd;x.n+=st.ops.length}/* 状況カードのステージはカードごと */const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else fail++;t+=st.res.t||0;if(st.res.tipFresh!=null){tf+=st.res.tipFresh;tfn++}rr+=st.res.rootRes||0;rh+=st.res.rootHurt||0}
+    if(st.hz)for(const k of(st.hz.card?['card:'+st.hz.card]:st.hz.kinds)){const x=kd[k]=kd[k]||{d:0,n:0};x.d+=dd;x.n+=st.ops.length}/* 状況カードのステージはカードごと */const k=st.res.kind;if(k==='clear')clear++;else if(k==='missed')missed++;else if(k==='retreat')ret++;else fail++;t+=st.res.t||0;if(st.res.tipFresh!=null){tf+=st.res.tipFresh;tfn++}rr+=st.res.rootRes||0;rh+=st.res.rootHurt||0}
   const N=seeds.length,kinds={};let worst=null;for(const k in kd){kinds[k]=+(kd[k].d/kd[k].n).toFixed(3);if(worst==null||kinds[k]>worst)worst=kinds[k]}
-  return{kinds,worst,dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,tipFresh:tfn?+(tf/tfn).toFixed(3):null,rootRes:+(rr/N).toFixed(2),rootHurt:+(rh/N).toFixed(2),loss:dead/ops+.4*hurt/ops+.6*missed/N+1*fail/N}}
+  return{kinds,worst,dead:dead/ops,hurt:hurt/ops,clear:clear/N,missed:missed/N,fail:fail/N,t:t/N,tipFresh:tfn?+(tf/tfn).toFixed(3):null,rootRes:+(rr/N).toFixed(2),rootHurt:+(rh/N).toFixed(2),retreat:ret/N,loss:dead/ops+.4*hurt/ops+.6*missed/N+.8*ret/N+1*fail/N}}
 const pct=x=>(x*100).toFixed(1)+'%';
 const rows=[];const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
-for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const L=LEVELS.find(l=>l.key===P.key);if(!L){console.log('ステージが見つからない',P.key);continue}
+for(const P of PLAN.stages){if(ONLY!=='all'&&!ONLY.split(',').includes(P.key))continue;const L=LEVELS.find(l=>l.key===P.key);if(!L){console.log('ステージが見つからない',P.key);continue}if(L.defense&&!P.force){console.log(L.key,'防衛訓練は位置取りの課題の対象外（飛ばす）');continue}
   const chain=C.cxWant?C.cxWant(L,{cxSquad:true}):!L.defense;const t0=Date.now(),train=chain?0:Math.max(1,Math.round(P.train*SCALE)),evalN=Math.max(4,Math.round(P.eval*SCALE));
   // 候補：今の経験の写しから始める
-  const cand=clone(exp);cand.m[L.key]=cand.m[L.key]||{};const base0={pat:0,stop:0,lat:0,res:0,nr:0,dly:0,spd:0,hzr:0,hzd:0,hzs:0};if(exp.obs[L.key])cand.d[L.key]=clone(exp.obs[L.key]);
+  const cand=clone(exp);cand.m[L.key]=cand.m[L.key]||{};const base0={pat:0,stop:0,lat:0,res:0,nr:0,dly:0,spd:0,hzr:0,hzd:0,hzs:0,fo:0,mv:0,wb:0};if(exp.obs[L.key])cand.d[L.key]=clone(exp.obs[L.key]);
   // 隊員ごとの調整値を少し動かす（1回に半分ほどの隊員だけ、小さく）
   const r0=rng((Date.now()&0xffffff)^0x5bd1e995);
-  L.teams.forEach((T,ti)=>T.spawn.forEach((_,j)=>{if(r0()<.5)return;const k=ti+':'+j,m=cand.m[L.key][k]=Object.assign({},base0,cand.m[L.key][k]||{});
+  L.teams.forEach((T,ti)=>T.spawn.forEach((_,j)=>{if(L.drill||r0()<.5)return;const k=ti+':'+j,m=cand.m[L.key][k]=Object.assign({},base0,cand.m[L.key][k]||{});
     // 妨害などの入るステージでは、警報への反応（hzr）・避ける距離の余裕（hzd）・煙幕を置く位置（hzs）も動かす
-    const keys=L.defense?['stop','res','nr']:L.hz?['stop','dly','spd','hzr','hzd','hzs']:chain?['stop','dly','spd']:['pat','stop','lat'],which=keys[r0()*keys.length|0],step={pat:.05,stop:.05,lat:.06,res:10,nr:1,dly:.05,spd:.15,hzr:.05,hzd:.5,hzs:.05}[which],lim={pat:.3,stop:.3,lat:.25,res:40,nr:3,dly:.15,spd:.45,hzr:.3,hzd:4,hzs:.2}[which];m[which]=Math.max(-lim,Math.min(lim,+(m[which]+(r0()<.5?-step:step)).toFixed(3)))}));
+    const keys=L.hz?['fo','mv','wb','hzd','hzs']:chain?['fo','mv','wb']:['lat'],which=keys[r0()*keys.length|0],step={pat:.05,stop:.05,lat:.06,res:10,nr:1,dly:.05,spd:.15,hzr:.05,hzd:.5,hzs:.05,fo:.05,mv:.1,wb:.05}[which],lim={pat:.3,stop:.3,lat:.25,res:40,nr:3,dly:.15,spd:.45,hzr:.3,hzd:4,hzs:.2,fo:.15,mv:.5,wb:.1}[which];m[which]=Math.max(-lim,Math.min(lim,+(m[which]+(r0()<.5?-step:step)).toFixed(3)))}));
   // 建物の形ごとの入り方（2人目の間・入る速さ・確認にかける時間）も少しずつ動かす。形の学びはステージをまたいで使う（2026-12-22 ランダム配置にしたので、ドアの名前ではなく形で覚える）
   exp.s=exp.s||{};cand.s=cand.s||{};const shapeKeys=[];
-  if(chain&&!L.defense&&!L.hz&&C.shapeSig){const sigs={};for(const sd of[11,23,37,51]){const g=C.newGame(L,{skill:['vet','vet'],growth:{},cxSquad:true},rng(sd+(Date.now()%9973)));for(const id in g.L.doors){const k=C.shapeSig(g.L,g.L.doors[id]);if(k)sigs[k]=1}}
+  if(false&&chain&&!L.defense&&!L.hz&&C.shapeSig){const sigs={};for(const sd of[11,23,37,51]){const g=C.newGame(L,{skill:['vet','vet'],growth:{},cxSquad:true},rng(sd+(Date.now()%9973)));for(const id in g.L.doors){const k=C.shapeSig(g.L,g.L.doors[id]);if(k)sigs[k]=1}}
     const ks=Object.keys(sigs);for(let i=0;i<Math.min(4,ks.length);i++){const k=ks[r0()*ks.length|0],which=['dly','spd','sr'][r0()*3|0],step={dly:.05,spd:.15,sr:2}[which],lim={dly:.15,spd:.45,sr:6}[which],v=cand.s[k]=Object.assign({dly:0,spd:0,sr:0},cand.s[k]||{});v[which]=Math.max(-lim,Math.min(lim,+(v[which]+(r0()<.5?-step:step)).toFixed(3)));shapeKeys.push(k)}}
   // 退路役・通路役の立ち位置（来た道を戻る距離・曲がり角を探す範囲・通路役がドアから離れる距離）も動かす。ステージをまたいで使う
   exp.p=exp.p||{};cand.p=Object.assign({rgBack:5,rgMax:9,chOut:1.3},cand.p||{});let posKey=null;
-  if(chain&&!L.defense&&!L.hz&&r0()<.6){posKey=['rgBack','rgMax','chOut'][r0()*3|0];const st0={rgBack:1,rgMax:1.5,chOut:.3}[posKey],lm={rgBack:[2,9],rgMax:[4,14],chOut:[.8,3]}[posKey];cand.p[posKey]=Math.max(lm[0],Math.min(lm[1],+(cand.p[posKey]+(r0()<.5?-st0:st0)).toFixed(2)))}
+  if(chain&&!L.defense&&!L.hz&&!L.drill&&r0()<.6){posKey=['rgBack','rgMax','chOut'][r0()*3|0];const st0={rgBack:1,rgMax:1.5,chOut:.3}[posKey],lm={rgBack:[2,9],rgMax:[4,14],chOut:[.8,3]}[posKey];cand.p[posKey]=Math.max(lm[0],Math.min(lm[1],+(cand.p[posKey]+(r0()<.5?-st0:st0)).toFixed(2)))}
+  // 持ち場の対戦：熟練度ごとの位置取り（射界のしきい値・位置をずらす幅・背中の守りの重み）を2つ動かす。覚えた値は全ステージで使う
+  let ppKey=null;if(L.drill){exp.pp=exp.pp||{};cand.pp=clone(exp.pp);for(let i=0;i<2;i++){const sk=['rookie','vet','ace'][r0()*3|0],k=['fo','mv','wb'][r0()*3|0],stp={fo:.05,mv:.1,wb:.05}[k],lm={fo:.2,mv:.6,wb:.15}[k],v=cand.pp[sk]=Object.assign({fo:0,mv:0,wb:0},cand.pp[sk]||{});v[k]=Math.max(-lm,Math.min(lm,+(v[k]+(r0()<.5?-stp:stp)).toFixed(3)));ppKey=(ppKey?ppKey+',':'')+sk+'.'+k+'='+v[k]}}
   // 回数を重ねて、ドアごとの選び方を候補の上で学ぶ
   for(let r=0;r<train;r++){const st=play(L,cand,true,null);C.learn(cand,st)}
   // 同じ場面で比べる
-  const seeds=Array.from({length:evalN},(_,i)=>(Date.now()%100000)*131+i*7919);
+  const seeds0=Array.from({length:evalN},(_,i)=>(Date.now()%100000)*131+i*7919);
+  const wsum=PLAN.stages.filter(q=>ONLY==='all'||ONLY.split(',').includes(q.key)).reduce((a,q)=>a+(q.w||1),0),left=BUDGET-(Date.now()-T_START),stEnd=Date.now()+Math.max(30e3,Math.min(left,BUDGET*(P.w||1)/wsum));
+  /* 1場面を今の値と候補で1回ずつ回して時間を測り、ステージの持ち時間に収まる数だけ比べる（最低2場面） */
+  const ts=Date.now();score(L,exp,[seeds0[0]]);score(L,cand,[seeds0[0]]);const pairT=Math.max(1,Date.now()-ts),fit=Math.max(2,Math.floor((stEnd-Date.now())/pairT)),seeds=seeds0.slice(0,Math.min(seeds0.length,fit));
   const cur=score(L,exp,seeds),nw=score(L,cand,seeds),eps=1e-9,adopt=L.defense?(nw.win>cur.win+eps||nw.win>=cur.win-eps&&nw.t>=cur.t-eps&&nw.k>=cur.k-eps):nw.loss<=cur.loss+eps&&nw.dead<=cur.dead+eps&&nw.missed<=cur.missed+eps&&nw.fail<=cur.fail+eps&&(nw.worst==null||cur.worst==null||nw.worst<=cur.worst+.02);// 妨害ありは、いちばん悪い要素の倒れる割合も2ポイント以上は悪くしない
   exp.obs[L.key]=cand.d[L.key];exp.rounds[L.key]=cand.rounds[L.key];
-  if(adopt){exp.d[L.key]=cand.d[L.key];exp.m[L.key]=cand.m[L.key];for(const k of new Set(shapeKeys))exp.s[k]=cand.s[k];if(posKey)exp.p=Object.assign({},exp.p,{[posKey]:cand.p[posKey]})}
-  const row={day,run:RUN,mode:'chain',stage:L.key,name:L.name||L.key,train,evalN,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,shapes:[...new Set(shapeKeys)],pos:posKey?{[posKey]:cand.p[posKey]}:null,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
+  if(adopt){exp.d[L.key]=cand.d[L.key];exp.m[L.key]=cand.m[L.key];for(const k of new Set(shapeKeys))exp.s[k]=cand.s[k];if(posKey)exp.p=Object.assign({},exp.p,{[posKey]:cand.p[posKey]});if(ppKey)exp.pp=cand.pp}
+  const row={day,run:RUN,mode:'chain',task:'位置取り',stage:L.key,name:L.name||L.key,train,evalN:seeds.length,before:cur,after:nw,adopted:adopt,rounds:exp.rounds[L.key]||0,shapes:[...new Set(shapeKeys)],pos:posKey?{[posKey]:cand.p[posKey]}:null,pp:ppKey,sec:Math.round((Date.now()-t0)/1000)};rows.push(row);
   if(L.defense)console.log(L.key,'回した回数',train,'比べた場面',evalN,'耐えた秒数',cur.t.toFixed(0),'→',nw.t.toFixed(0),'倒した人数',cur.k.toFixed(0),'→',nw.k.toFixed(0),'帰還',pct(cur.win),'→',pct(nw.win),adopt?'採用':'不採用（今のまま）',row.sec+'秒');
-  else console.log(L.key,L.hz&&nw.worst!=null?'いちばん悪いカード '+pct(cur.worst)+' → '+pct(nw.worst):'','回した回数',train,'比べた場面',evalN,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
+  else console.log(L.key,L.hz&&nw.worst!=null?'いちばん悪いカード '+pct(cur.worst)+' → '+pct(nw.worst):'','回した回数',train,'比べた場面',seeds.length,'倒れる割合',pct(cur.dead),'→',pct(nw.dead),'取り残し',pct(cur.missed),'→',pct(nw.missed),adopt?'採用':'不採用（今のまま）',row.sec+'秒')}
 exp.updated=day;fs.writeFileSync(expPath,JSON.stringify(exp));
 fs.appendFileSync(path.join(DIR,'history.jsonl'),rows.map(r=>JSON.stringify(r)).join('\n')+(rows.length?'\n':''));
 // HISTORY.md：ステージごとの最新と推移

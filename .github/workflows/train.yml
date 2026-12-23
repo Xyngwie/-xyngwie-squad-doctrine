@@ -13,7 +13,7 @@ on:
         description: '回すステージ（game/tune.json の key をカンマ区切り。all で全部）'
         default: 'all'
       scale:
-        description: '回す回数の倍率（1 で全部合わせて約6分）'
+        description: '回す回数の倍率（1回は持ち時間28分で区切る）'
         default: '1'
 
 permissions:
