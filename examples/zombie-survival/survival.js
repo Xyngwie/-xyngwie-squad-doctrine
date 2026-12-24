@@ -222,7 +222,10 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function marchSpot(C){const M=g.snap.members.filter(m=>m.alive);let best=C[0],bs=-1e9;for(const c of C){const D=M.map(m=>dist(m.pos,c)),see=M.some((m,i)=>D[i]<11&&g.G.los(m.pos,c));const s2=(see?100:0)+Math.min(5.2,...D)*10-dist(c,[11,12])*.5;if(s2>bs){bs=s2;best=c}}return best}
   function script(){if(g.block.zombies&&!g.waveDone&&g.blockT>=g.waveAt){g.waveDone=true;for(const z of g.block.zombies)if(!z.dormant){addZombie(z.at,'hunt');const n=g.zombies[g.zombies.length-1];if(z.lure)n.lure=z.lure;if(z.hp)n.hp=z.hp}}
     const S2=(g.block.tutorial?(g.gateOpen?g.block.afterGate:null):g.block.script)||[];while(g.scriptI<S2.length&&g.blockT>=S2[g.scriptI].t){const w=S2[g.scriptI++];for(let k=0;k<w.n;k++){addZombie([w.at[0]+(rnd()-.5)*2.4,w.at[1]+(rnd()-.5)*(w.march?1.4:2.4)],'hunt');if(w.march){const z=g.zombies[g.zombies.length-1];if(k===0)g.marchTo=marchSpot(w.march);z.march=g.marchTo;z.marchT=6}}}}
-  const bubble=(who,text,sec,pri,o)=>{o=o||{};g.bubbles=g.bubbles.filter(b=>b.who!==who);let ja=nm(text);const a=g.who[who];if(a&&a.f)ja=ja.replace(/俺/g,'私');
+  const bubble=(who,text,sec,pri,o)=>{o=o||{};let ja=nm(text);const a=g.who[who];if(a&&a.f)ja=ja.replace(/俺/g,'私');
+    // 同じ言葉がもう出ていれば（止まる理由として分隊モジュールから戻ってきたときなど）、出し直さずに残す
+    const same=g.bubbles.find(b=>b.who===who&&b.ja===ja);if(same){same.t=Math.max(same.t,sec||2.2);return}
+    g.bubbles=g.bubbles.filter(b=>b.who!==who);
     const intent=o.intent||(Voice?Voice.classify(text):'ok'),said=Voice&&a&&a.lang?Voice.line(a,intent):ja,at=o.at||aimOf(who,intent);
     g.bubbles.push({who,text:said,ja,intent,lang:a&&a.lang||'ja',at,t:sec||2.2,age:0,pri:pri||3});
     const lh=g.heard[g.heard.length-1];if(!(lh&&lh.who===who&&lh.text===said&&g.t-lh.t<1))g.heard.push({who,text:said,ja,intent,lang:a&&a.lang||'ja',t:g.t,pri:pri||3});if(g.heard.length>300)g.heard.splice(0,100)};
