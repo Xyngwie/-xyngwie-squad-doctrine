@@ -1,14 +1,14 @@
 // ゾンビ・サバイバルの区画（World v1 の形）。隊員の出発点は3つ（AI隊員3人）、player はゲーム側だけが使う。
 (function(root,factory){if(typeof module!=='undefined'&&module.exports)module.exports=factory();else root.BLOCKS=factory()})(typeof self!=='undefined'?self:this,function(){
 
-// 最初の30秒：小部屋で仲間が勝手に撃つのを見せ、自分だけが細い通路を抜けて扉を内側から開ける
-const P=[2,2,10,9],W=[3.6,9,8.4,10],Y=[2,10,24,16],E=[18,2,24,9],C=[19,9,24,10],K1=[8,1.4,9,2],K2=[8,.6,20,1.4],K3=[19.2,1.4,20,2];
+// 最初の30秒：触った瞬間に窓のゾンビを撃つ → 3秒で右上の細い通路へ → 通路で自分の1体 → 扉を内側から開ける → 仲間が敵をまとめて吹き飛ばす
+const P=[2,2,10,9],W=[3.6,9,8.4,10],Y=[2,10,24,16],E=[18,2,24,9],C=[19,9,24,10],K1=[8,1.4,9,2],K2=[8,.6,13.5,1.4],K3=[12.7,1.4,13.5,2];
 const ROOMS={S:{name:'倉庫',rect:[10,2,18,9]},R2:{name:'管理棟',rect:[8,16,18,22]}};
 const START=[[3.5,4],[4.5,4],[4,5.2]];
 const tutorial={key:'zs0',name:'避難所',tutorial:true,
   // 画面と当たり判定に使う地図（細い通路も入っている）
   world:{version:1,key:'zs0',name:'避難所',size:[26,23],rooms:ROOMS,corridors:[P,W,Y,E,C,K1,K2,K3],
-    doors:{D1:{at:[10,5.5],into:'S'},D2:{at:[18,6],into:'S'},D3:{at:[13,16],into:'R2'}},
+    doors:{D1:{at:[10,5.5],into:'S'},D2:{at:[18,6],into:'S'},D3:{at:[13,16],into:'R2'},D4:{at:[13.1,2],into:'S'}},
     obstacles:[[3,7,5,8.2],[12,4.5,13.2,6.5],[19,13,21.4,14.2],[10,18,12.5,19]],squad:{start:START},player:[6.6,6.4]},
   // 分隊に渡す地図は2段。1段目は倉庫への扉が閉まっていて、細い通路は大人が通れないので渡さない
   phases:[
@@ -16,14 +16,16 @@ const tutorial={key:'zs0',name:'避難所',tutorial:true,
       obstacles:[[3,7,5,8.2],[12,4.5,13.2,6.5],[19,13,21.4,14.2]],squad:{start:START}},
     {version:1,key:'zs0b',name:'避難所（扉が開いた）',size:[26,23],hostEnemies:true,timeLimit:1500,rooms:ROOMS,corridors:[P,E,C,Y],
       doors:{D1:{at:[10,5.5],into:'S'},D2:{at:[18,6],into:'S'},D3:{at:[13,16],into:'R2'}},obstacles:[[3,7,5,8.2],[12,4.5,13.2,6.5],[19,13,21.4,14.2],[10,18,12.5,19]],squad:{start:START}}],
-  areas:[{rect:P,name:'小部屋',floor:'room'},{rect:[8,.6,20,2],name:'細い通路',floor:'crawl'}],
-  fences:[{id:'window',seg:[[3.6,9.5],[8.4,9.5]],label:'窓の鉄格子'},{id:'gate',seg:[[10,4.9],[10,6.1]],until:'D1',label:'閉ざされた扉'},{id:'yardgate',seg:[[19,9.5],[24,9.5]],until:'D1',label:'柵'}],
+  areas:[{rect:P,name:'小部屋',floor:'room'},{rect:K1,floor:'crawl'},{rect:K2,name:'細い通路',floor:'crawl'},{rect:K3,floor:'crawl'}],
+  fences:[{id:'window',seg:[[3.6,9.5],[8.4,9.5]],label:'窓の鉄格子'},{id:'gate',seg:[[10,4.9],[10,6.1]],until:'D1',label:'閉ざされた扉',solid:true},{id:'yardgate',seg:[[19,9.5],[24,9.5]],until:'D1',label:'柵'}],
   gate:{id:'D1',at:[10,5.5],label:'倉庫の扉'},lure:[6,10.5],
-  zombies:[{at:[9,12],lure:[4.6,10.4],hp:2},{at:[11,13],lure:[6,10.4],hp:2},{at:[12.5,11.5],lure:[7.4,10.4],hp:2},{at:[14,3.8],dormant:true},{at:[15.6,7.4],dormant:true},{at:[21.5,5],dormant:true},{at:[11,20],dormant:true},{at:[15,20.5],dormant:true}],
-  zombiesAt:.6,
-  loot:[{at:[14,1],kind:'ammo'},{at:[12.2,3.4],kind:'res'},{at:[16.6,8.2],kind:'ammo'},{at:[16,21],kind:'med'},{at:[9.5,21],kind:'res'}],
+  zombies:[{at:[9,12],lure:[4.6,10.4],hp:2},{at:[11,13],lure:[6,10.4],hp:2},{at:[12.5,11.5],lure:[7.4,10.4],hp:2},{at:[16.4,4],dormant:true},{at:[15.6,7.4],dormant:true},{at:[21.5,5],dormant:true},{at:[11,20],dormant:true},{at:[15,20.5],dormant:true}],
+  zombiesAt:0,
+  crawlZombie:{at:[13.1,1.7],hp:2},  // 自分が通路に入った時に、前から1体
+  envFrom:3.2,                        // 庭の敵が見えてから、周りの物を使う判断を仲間に聞き始める（秒）
+  loot:[{at:[11,1],kind:'ammo'},{at:[12.2,3.4],kind:'res'},{at:[16.6,8.2],kind:'ammo'},{at:[16,21],kind:'med'},{at:[9.5,21],kind:'res'}],
   devices:[{kind:'car',rect:[19,13,21.4,14.2]}],
-  afterGate:[{t:4,n:5,at:[23,13]}],
+  afterGate:[{t:.2,n:7,at:[11,14.7],march:[[9.6,12],[12,12.2],[14.2,12.2],[16.4,12.2]]}],
   spawns:[[23.5,13]]};
 
 const B=[
