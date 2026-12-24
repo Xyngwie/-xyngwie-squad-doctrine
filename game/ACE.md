@@ -234,6 +234,22 @@ const r = Ace.compare('sq4', { seed: 1, other: Old });
 
 前の版が判断の記録を持たない（1.1.0以前）ときも、こちらの記録係を付けて比べます。コマンドラインでは `node game/ace-cli.js compare sq4 --seed 1 --old 前の版のgameフォルダ`。
 
+## 周りの物を使う判断（案、`env-tactics.js`）
+
+敵が多すぎる・弾が少ないなど押されているときに、銃のかわりに周りの物（爆弾・車・シャンデリア・外階段など）を使うかを決める窓口の案です。`engine.js` には触れず、外のゲームが数コマごとに呼びます。物は名前や見た目ではなく「効果範囲（半径）」と「使い方（撃つ・投げる・近づいて使う）」だけで渡します。
+
+```js
+const Env = EnvTactics.create();                 // しきい値は create({ pressure, minHit, lowAmmo, ... }) で変えられる
+const D = Env.decide({ t, members, friends, enemies, devices, carried, ammo, los });
+// D = [{ memberId, label, use, at, radius, hits, why }]   なければ空。実行（爆発・巻き込み）は外のゲームの決まりで
+```
+
+- 押されている：近くの敵が4体以上、撃てる隊員1人あたり2体以上、または予備の弾が15発未満
+- 使う物：敵を3体以上（弾が少なければ2体以上）巻き込めて、味方（プレイヤーも渡す）が全員その範囲の外にいる物
+- `why` は「1βは車を撃ってまとめて倒す。近くに敵が5体いて、銃だけでは押し切られそう。その車の半径3.5mに敵が3体まとまっていて、味方は全員その外にいる」のような説明です
+
+使っている例は `examples/zombie-survival/` です。
+
 ## 入力
 
 ### level（ステージ）
