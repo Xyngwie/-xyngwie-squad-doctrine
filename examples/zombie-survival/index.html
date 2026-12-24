@@ -3018,14 +3018,13 @@ function draw(){const L=g.Lg;setView();ctx.setTransform(1,0,0,1,-Math.round(cam.
   const fences=()=>{for(const f of g.fences){const[a,b]=f.seg;ctx.strokeStyle=f.until?'#8a5a2b':'#9aa3ab';ctx.lineWidth=f.until?7:3;ctx.setLineDash(f.until?[]:[4,4]);ctx.beginPath();ctx.moveTo(a[0]*PX,a[1]*PX);ctx.lineTo(b[0]*PX,b[1]*PX);ctx.stroke();ctx.setLineDash([])}};
   // キャラ（奥から手前へ）
   const P=g.player,people=[];
-  for(const z of g.zombies)if(z.alive)people.push({y:z.pos[1],f:()=>Sprites.draw(ctx,SH.zombie,Sprites.DIR(z.face),z.state==='hunt'?(Math.floor(z.step)%2?1:2):0,z.pos[0]*PX,z.pos[1]*PX+8,SC)});
-  for(const m of g.squadView())if(m.alive&&m.pos){const sh=SHEET[m.name];people.push({y:m.pos[1],f:()=>{Sprites.draw(ctx,sh,Sprites.DIR(m.face),m.moving?(Math.floor(g.t*6)%2?1:2):0,m.pos[0]*PX,m.pos[1]*PX+8,SC);ctx.font='12px DotGothic16';ctx.fillStyle=TAG[m.name];ctx.textAlign='center';ctx.fillText(m.name,m.pos[0]*PX,m.pos[1]*PX+20)}})}
-  if(P.alive)people.push({y:P.pos[1],f:()=>Sprites.draw(ctx,SH.player,Sprites.DIR(P.face),P.moving?(Math.floor(P.step)%2?1:2):0,P.pos[0]*PX,P.pos[1]*PX+8,SC)});
-  people.sort((a,b)=>a.y-b.y);for(const p of people)p.f();
-  // 弾・投げた物・爆発
-  for(const fx of g.shotsFx){ctx.strokeStyle=fx.ai?'#ffe08a':'#fff2c2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx.a[0]*PX,fx.a[1]*PX-14);ctx.lineTo(fx.b[0]*PX,fx.b[1]*PX-10);ctx.stroke()}
-  for(const th of g.throws){const k=th.t/th.dur,x=(th.a[0]+(th.b[0]-th.a[0])*k)*PX,y=(th.a[1]+(th.b[1]-th.a[1])*k)*PX-Math.sin(k*Math.PI)*40;ctx.fillStyle='#2b3b22';ctx.fillRect(x-4,y-4,8,8);ctx.fillStyle='#ffde59';ctx.fillRect(x-1,y-6,2,2)}
-  for(const b of g.booms){const k=b.t/b.dur,r=b.r*PX*(.4+.6*k);ctx.globalAlpha=1-k;ctx.fillStyle='#ff7a2f';ctx.beginPath();ctx.arc(b.pos[0]*PX,b.pos[1]*PX,r,0,7);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(b.pos[0]*PX,b.pos[1]*PX,r*.55,0,7);ctx.fill();ctx.globalAlpha=1}
+  for(const z of g.zombies)if(z.alive)people.push({y:z.pos[1],x:z.pos[0],f:()=>Sprites.draw(ctx,SH.zombie,Sprites.DIR(z.face),z.state==='hunt'?(Math.floor(z.step)%2?1:2):0,z.pos[0]*PX,z.pos[1]*PX+8,SC)});
+  for(const m of g.squadView())if(m.alive&&m.pos){const sh=SHEET[m.name];people.push({y:m.pos[1],x:m.pos[0],f:()=>{Sprites.draw(ctx,sh,Sprites.DIR(m.face),m.moving?(Math.floor(g.t*6)%2?1:2):0,m.pos[0]*PX,m.pos[1]*PX+8,SC);ctx.font='12px DotGothic16';ctx.fillStyle=TAG[m.name];ctx.textAlign='center';ctx.fillText(m.name,m.pos[0]*PX,m.pos[1]*PX+20)}})}
+  if(P.alive)people.push({y:P.pos[1],x:P.pos[0],f:()=>Sprites.draw(ctx,SH.player,Sprites.DIR(P.face),P.moving?(Math.floor(P.step)%2?1:2):0,P.pos[0]*PX,P.pos[1]*PX+8,SC)});
+  people.sort((a,b)=>a.y-b.y);
+  // 屋根の下にいる者は屋根より先に描き、屋根の外にいる者は屋根のあとで描く（建物の南側に立ったとき頭が屋根に隠れないように）
+  const under=p=>{const id=g.G.roomAt([p.x,p.y]);return id&&(roofA[id]==null||roofA[id]>.02)};
+  for(const p of people)if(under(p))p.f();
   // 天井：自分かAI隊員が入るまで、建物の中は見えない
   for(const id in L.rooms){const want=g.revealed(id)?0:1;const a=roofA[id]==null?want:roofA[id]+(want-roofA[id])*.15;roofA[id]=a;if(a<.02)continue;
     const r=L.rooms[id].r,[x0,y0,x1,y1]=r.map(v=>v*PX);ctx.globalAlpha=a;ctx.fillStyle='#7a3b2f';ctx.fillRect(x0-3,y0-3,x1-x0+6,y1-y0+6);
@@ -3035,6 +3034,16 @@ function draw(){const L=g.Lg;setView();ctx.setTransform(1,0,0,1,-Math.round(cam.
   fences();
   // 次に行く所の矢印（チュートリアル）
   if(g.hintAt){const x=g.hintAt[0]*PX,y=g.hintAt[1]*PX-26-Math.abs(Math.sin(g.t*5))*8;ctx.fillStyle='#ffb547';ctx.beginPath();ctx.moveTo(x-10,y-12);ctx.lineTo(x+10,y-12);ctx.lineTo(x,y+2);ctx.fill();ctx.strokeStyle='#1a1206';ctx.lineWidth=2;ctx.stroke()}
+  for(const p of people)if(!under(p))p.f();
+  // 弾・投げた物・爆発
+  for(const fx of g.shotsFx){ctx.strokeStyle=fx.ai?'#ffe08a':'#fff2c2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx.a[0]*PX,fx.a[1]*PX-14);ctx.lineTo(fx.b[0]*PX,fx.b[1]*PX-10);ctx.stroke()}
+  for(const th of g.throws){const k=th.t/th.dur,x=(th.a[0]+(th.b[0]-th.a[0])*k)*PX,y=(th.a[1]+(th.b[1]-th.a[1])*k)*PX-Math.sin(k*Math.PI)*40;ctx.fillStyle='#2b3b22';ctx.fillRect(x-4,y-4,8,8);ctx.fillStyle='#ffde59';ctx.fillRect(x-1,y-6,2,2)}
+  // 爆発：ドットの火の玉と、外へ飛ぶ火の粉・煙
+  for(const b of g.booms){const k=b.t/b.dur,R=b.r*PX*(.45+.55*k),cx=b.pos[0]*PX,cy=b.pos[1]*PX,s=6;
+    for(let yy=-R;yy<=R;yy+=s)for(let xx=-R;xx<=R;xx+=s){const d=Math.hypot(xx,yy)/R,n=noise(xx+b.pos[0]*7,yy+b.pos[1]*7);if(d>1-n*.25)continue;
+      ctx.fillStyle=k>.6&&d>.4?'#4a4440':d<.35-k*.2?'#fff4c2':d<.6?'#ffd166':d<.85?'#ff7a2f':'#c8412b';ctx.globalAlpha=Math.min(1,1.6-k*1.4);ctx.fillRect(Math.round((cx+xx)/s)*s,Math.round((cy+yy)/s)*s,s,s)}
+    for(let i=0;i<14;i++){const a=i*2.4+b.pos[0],dd=R*(.8+k*.9)*(0.6+noise(i,b.pos[1])*.6);ctx.fillStyle=i%3?'#ffb547':'#6b625a';ctx.fillRect(Math.round(cx+Math.cos(a)*dd),Math.round(cy+Math.sin(a)*dd),4,4)}
+    ctx.globalAlpha=1}
   // 天井の下のシャンデリアは、天井が開いているときだけ
   for(const d of g.devices)if(d.kind==='chandelier'){const id=g.G.roomAt(d.pos);if(!id||(roofA[id]||0)<.5)prop(d)}
   // 吹き出し
