@@ -10,6 +10,9 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 function segX(a,b,c,d){const r=[b[0]-a[0],b[1]-a[1]],s=[d[0]-c[0],d[1]-c[1]],den=r[0]*s[1]-r[1]*s[0];if(Math.abs(den)<1e-9)return null;const q=[c[0]-a[0],c[1]-a[1]],t=(q[0]*s[1]-q[1]*s[0])/den,u=(q[0]*r[1]-q[1]*r[0])/den;return t>=0&&t<=1&&u>=0&&u<=1?t:null}
 function rayRect(a,b,r){let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];for(let k=0;k<2;k++){const lo=r[k],hi=r[k+2];if(Math.abs(d[k])<1e-9){if(a[k]<lo||a[k]>hi)return null;continue}let ta=(lo-a[k])/d[k],tb=(hi-a[k])/d[k];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return null}return t0}
 const SQUAD_COLORS={'1α':'blue','1β':'teal','2α':'purple'};
+// 仲間の言葉（voices.js）と、各国語を話す役者の候補（cast.js）。ブラウザでは先に読んだ Voice・CAST、Node では require
+const Voice=typeof self!=='undefined'&&self.Voice||(typeof require!=='undefined'?require('./voices.js'):null);
+const CASTS=typeof self!=='undefined'&&self.CAST||(typeof require!=='undefined'?require('./cast.js'):[]);
 
 // ---------- 地図：壁・歩ける所・ゾンビの道しるべ ----------
 function geometry(w,L,fences){
@@ -58,9 +61,16 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     pool:150,res:0,meds:1,
     player:{pos:[0,0],face:0,hp:6,max:6,mag:15,magMax:15,reload:0,cool:0,alive:true,step:0,moving:false},
     roster:[{name:'1α',hp:2,mag:30,alive:true},{name:'1β',hp:2,mag:30,alive:true},{name:'2α',hp:2,mag:30,alive:true}],
-    shop:null,shotsFx:[],corpses:[],gaps:{},booms:[],throws:[],bubbles:[],pending:[]};
+    shop:null,shotsFx:[],corpses:[],gaps:{},booms:[],throws:[],bubbles:[],pending:[],heard:[],tactics:[]};
   // 隊員の名前は役者名鑑から。分隊モジュールの中では記号（1α など）のまま扱い、画面に出すときだけ置き換える
-  g.who={};g.cast=[];const castFor=k=>{const L=ACTORS.filter(a=>!g.cast.includes(a.id)),a=(L.length?L:ACTORS)[Math.floor(Math.random()*(L.length||ACTORS.length))];g.cast.push(a.id);g.who[k]=a;return a};for(const m of g.roster)castFor(m.name);
+  g.who={};g.cast=[];
+  // 裏テーマ「CQBも共通語」：仲間3人は別々の国の言葉を話す役者から選ぶ（言葉が重ならないように）。opt.cast で役者の id を決めてもよい
+  const actor=c=>{const a=ACTORS.find(x=>x.id===c.id)||{};return Object.assign({},a,{id:c.id,call:c.call,name:c.name||a.name,f:c.f!=null?c.f:a.f,face:c.face||a.face,lang:c.lang,lines:c.lines})};
+  const castFor=k=>{let L=CASTS.filter(c=>!g.cast.includes(c.id));const used=new Set(Object.entries(g.who).filter(([n])=>n!==k&&g.roster.find(r=>r.name===n&&r.alive)).map(([,a])=>Voice?Voice.base(a.lang):a.lang));
+    const fresh=L.filter(c=>!used.has(Voice?Voice.base(c.lang):c.lang)&&(c.face||ACTORS.some(a=>a.id===c.id)));if(fresh.length)L=fresh;if(!L.length)L=CASTS;
+    const want=opt.cast&&opt.cast[g.cast.length]&&CASTS.find(c=>c.id===opt.cast[g.cast.length]);const c=want||L[Math.floor(Math.random()*L.length)];
+    const a=c?actor(c):ACTORS[Math.floor(Math.random()*ACTORS.length)];g.cast.push(a.id);g.who[k]=a;return a};
+  for(const m of g.roster)castFor(m.name);
   const nm=t=>String(t).replace(/1α|1β|2α/g,k=>g.who[k].call);g.nm=nm;
   const say=(msg,kind)=>{msg=nm(msg);g.log.push({t:g.t,kind:kind||'info',msg});if(g.log.length>200)g.log.splice(0,g.log.length-200)};
   // 窓口が足りなかった所は、ゲーム側で無理に埋めずに数えて残す（README の「足りない窓口」）
@@ -160,7 +170,10 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function talk(w,lines,pri,delay,not){const who=speaker(w,not);if(!who)return null;const V=g.voice,fresh=lines.filter(x=>!(V.line[x]>g.t-25)),L=fresh.length?fresh:lines,text=L[Math.floor(rnd()*L.length)];V.line[text]=g.t;V.queue.push({who,text,pri:pri||1,at:g.t+(delay||0),until:g.t+(delay||0)+2.5});return who}
   const cd={};function every(k,sec){if(g.t<(cd[k]||0))return false;cd[k]=g.t+sec;return true}
   const CHAT=[['腹が減ったな','終わったら缶詰で乾杯だ'],['静かすぎる、嫌な感じだ','油断するな'],['朝まであとどれくらいだ？','時計は見るな、長くなる'],['この町、前に来たことがある','こんなに混んでなかっただろ'],['足は大丈夫か？','お前より速い'],['弾、足りるかな','無駄撃ちするなよ'],['新入り、なかなかやるな','聞こえてるぞ、たぶん'],['今の音、聞いたか？','風だ。……たぶん'],['帰ったら何する？','寝る。三日寝る'],['車、使えそうだな','ああ、吹き飛ばすのにな']];
+  if(Voice)Voice.setChat(CHAT);
   function voices(dt){const V=g.voice;
+    // 最初の小部屋：窓の外にゾンビが見えたら、3人がそれぞれの言葉で叫んで指さす（言葉は違っても、指す先は同じ）
+    if(g.block.tutorial&&!g.gateOpen&&!g.tutCall&&g.zombies.some(z=>z.alive&&z.lure&&z.state==='hunt')){g.tutCall=true;alive().forEach((m,i)=>talk(m.name,['ゾンビ、窓の外だ！'],3,.15+i*.55))}
     const B=g.S.state&&g.S.state.bubbles||[];for(const b of B){if(said.has(b))continue;said.add(b);if(!b.o||/撃ってきた|撃たれ|閃光|銃口|被弾|敵兵|降伏/.test(b.text))continue;let x=b.text,p=1;
       const e=x.match(/^敵、(.+?)[！!]?$/);if(e){if(!every('spot',2.6))continue;x='ゾンビ、'+e[1]+'！'}else if(/射線|どけ/.test(x)){if(!every('ff',6))continue}else if(V.line[x]>g.t-6)continue;else p=2;
       V.line[x]=g.t;V.queue.push({who:b.o.name,text:x,pri:p,at:g.t,until:g.t+1})}
@@ -186,7 +199,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     g.Lg=Ace.world.toLevel(w);g.fences=(b.fences||[]).map(f=>Object.assign({},f));g.G=geometry(w,g.Lg,g.fences);g.gateOpen=!b.gate;
     g.phaseI=0;if(b.phases)startSession(b.phases[0],b.phases[0].squad.start);else{g.player.pos=w.player.slice();beginMissions(b,null,b.squad.start,true)}
     g.player.pos=w.player.slice();g.player.face=0;g.player.alive=g.player.hp>0;
-    g.env=ET?ET.create():null;g.envT=0;for(const m of g.roster)m.bomb=2;g.booms=[];g.throws=[];g.bubbles=[];g.pending=[];g.marks=[];g.crawlDone=false;g.told=false;g.scriptI=0;g.hint=null;g.hintT=0;
+    g.env=ET?ET.create():null;g.envT=0;for(const m of g.roster)m.bomb=2;g.booms=[];g.throws=[];g.bubbles=[];g.pending=[];g.marks=[];g.heard=[];g.tactics=[];g.crawlDone=false;g.told=false;g.scriptI=0;g.hint=null;g.hintT=0;
     g.devices=(b.devices||[]).map((d,i)=>{const pos=d.pos||[(d.rect[0]+d.rect[2])/2,(d.rect[1]+d.rect[3])/2];return Object.assign({id:'d'+i,pos,ready:true,hp:d.kind==='car'?4:1,label:{car:'車',chandelier:'シャンデリア',stairs:'外階段'}[d.kind],radius:{car:3.5,chandelier:2.2,stairs:2.6}[d.kind],use:'shoot'},d,{pos})});
     g.zombies=[];g.loot=[];g.zid=0;g.spawnT=b.tutorial?1e9:20;g.hordeT=14;g.flowT=0;g.flowD=null;g.corpses=[];g.shotsFx=[];g.seen={};g.phase='play';g.blockT=0;g.waveDone=!b.zombies;
     if(b.zombies){g.waveAt=b.zombiesAt||0;for(const z of b.zombies)if(z.dormant)addZombie(z.at,'dormant');for(const it of b.loot||[])addLoot(it.at.slice(),it.kind)}
@@ -203,21 +216,34 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     gap('mapChange','任務の途中で地図を変えられない（扉を開ける・バリケードを外す）。新しい地図で任務を渡し直した');
     const pos=g.roster.filter(m=>m.alive).map(m=>{const s2=g.snap.members.find(x=>x.name===m.name);return s2?s2.pos.slice():b.phases[1].squad.start[0]});
     g.phaseI=1;beginMissions(b.phases[1],'S',pos,true);g.scriptI=0;g.blockT=0;g.spawnT=8;
-    say('あなたが'+b.gate.label+'を開けた。仲間が通れる','good');bubble('1α','扉が開いた、行くぞ！',2.2);g.hint='扉が開いた！ 下からゾンビの群れが来る！';g.hintT=3.2;g.canInteract=false;g.tutDone=true}
+    say('あなたが'+b.gate.label+'を開けた。仲間が通れる','good');bubble('1α','扉が開いた、行くぞ！',2.2,3,{intent:'move'});g.hint='扉が開いた！ 下からゾンビの群れが来る！';g.hintT=3.2;g.canInteract=false;g.tutDone=true}
   function addZombie(p,state){const runner=!g.tut&&g.lv>=2&&rnd()<.18;g.zombies.push({id:'z'+(g.zid++),pos:p.slice(),hp:runner?2:2+Math.floor((g.lv+1)/2),speed:runner?2.1:.85+rnd()*.35+g.lv*.05,state,atk:0,face:rnd()*6.28,step:rnd()*4,alive:true,runner,tgt:null})}
   // 群れが集まる場所：仲間から見えて、近すぎない所（近すぎると、仲間は巻き込みを避けて爆弾を控える）
   function marchSpot(C){const M=g.snap.members.filter(m=>m.alive);let best=C[0],bs=-1e9;for(const c of C){const D=M.map(m=>dist(m.pos,c)),see=M.some((m,i)=>D[i]<11&&g.G.los(m.pos,c));const s2=(see?100:0)+Math.min(5.2,...D)*10-dist(c,[11,12])*.5;if(s2>bs){bs=s2;best=c}}return best}
   function script(){if(g.block.zombies&&!g.waveDone&&g.blockT>=g.waveAt){g.waveDone=true;for(const z of g.block.zombies)if(!z.dormant){addZombie(z.at,'hunt');const n=g.zombies[g.zombies.length-1];if(z.lure)n.lure=z.lure;if(z.hp)n.hp=z.hp}}
     const S2=(g.block.tutorial?(g.gateOpen?g.block.afterGate:null):g.block.script)||[];while(g.scriptI<S2.length&&g.blockT>=S2[g.scriptI].t){const w=S2[g.scriptI++];for(let k=0;k<w.n;k++){addZombie([w.at[0]+(rnd()-.5)*2.4,w.at[1]+(rnd()-.5)*(w.march?1.4:2.4)],'hunt');if(w.march){const z=g.zombies[g.zombies.length-1];if(k===0)g.marchTo=marchSpot(w.march);z.march=g.marchTo;z.marchT=6}}}}
-  const bubble=(who,text,sec,pri)=>{g.bubbles=g.bubbles.filter(b=>b.who!==who);text=nm(text);if(g.who[who]&&g.who[who].f)text=text.replace(/俺/g,'私');g.bubbles.push({who,text,t:sec||2.2,age:0,pri:pri||3})};
+  const bubble=(who,text,sec,pri,o)=>{o=o||{};g.bubbles=g.bubbles.filter(b=>b.who!==who);let ja=nm(text);const a=g.who[who];if(a&&a.f)ja=ja.replace(/俺/g,'私');
+    const intent=o.intent||(Voice?Voice.classify(text):'ok'),said=Voice&&a&&a.lang?Voice.line(a,intent):ja,at=o.at||aimOf(who,intent);
+    g.bubbles.push({who,text:said,ja,intent,lang:a&&a.lang||'ja',at,t:sec||2.2,age:0,pri:pri||3});
+    const lh=g.heard[g.heard.length-1];if(!(lh&&lh.who===who&&lh.text===said&&g.t-lh.t<1))g.heard.push({who,text:said,ja,intent,lang:a&&a.lang||'ja',t:g.t,pri:pri||3});if(g.heard.length>300)g.heard.splice(0,100)};
+  // 言葉の代わりに指さす先：敵・扉・通路・爆発させる物・プレイヤー（ゲームの画面で印を出す）
+  function aimOf(who,intent){const m=g.snap&&g.snap.members.find(x=>x.name===who);if(!m||!m.pos)return null;
+    if(intent==='contact'||intent==='horde'){let best=null,bd=1e9;for(const z of g.zombies){if(!z.alive||z.state!=='hunt')continue;const d=dist(z.pos,m.pos)+(g.G.los(m.pos,z.pos)?0:6);if(d<bd&&d<18){bd=d;best=z}}return best?{z:best.id}:null}
+    if(intent==='entry'){const d=g.doorAt||(g.cur&&!g.cur.clear&&doorOf(g.cur,m.pos));return d?{p:d.slice()}:null}
+    if(intent==='open_door')return g.block.gate&&!g.gateOpen?{p:g.block.gate.at.slice()}:null;
+    if(intent==='you_go')return g.block.tutorial&&!g.gateOpen?{p:[8.5,1.9]}:null;
+    if(intent==='move'&&g.block.tutorial&&g.gateOpen)return {p:[13,12.5]};
+    if(intent==='concern'||intent==='heal'||intent==='praise')return g.player.alive?{player:true}:null;
+    if(intent==='defend'&&g.flag)return {p:g.flag.pos.slice()};
+    return null}
   // 押されているとき、周りの物を使うかを窓口の案（game/env-tactics.js）に決めてもらい、ゲームの決まりで実行する
   function envTactics(dt){if(!g.env||g.phase!=='play'||g.block.tutorial&&(!g.gateOpen||g.blockT<(g.block.envFrom||0)))return;g.envT-=dt;if(g.envT>0)return;g.envT=.25;
     const O=g.S.orders();const members=g.snap.members.filter(m=>m.alive).map(m=>{const r=g.roster.find(x=>x.name===m.name),o=O.find(x=>x.id===m.id);return{id:m.id,name:m.name,pos:m.pos,alive:true,canFire:!!r&&r.mag>0&&!g.reloadAI[m.name]&&!(o&&o.cannot&&o.cannot.fire),carry:{bomb:r?r.bomb:0}}});
     const D=g.env.decide({t:g.t,members,friends:g.player.alive?[{pos:g.player.pos,name:'あなた'}]:[],enemies:g.zombies.filter(z=>z.alive&&z.state==='hunt').map(z=>({id:z.id,pos:z.pos,alive:true})),
       devices:g.devices.filter(d=>d.ready),carried:{bomb:{label:'爆弾',radius:3}},ammo:g.pool,los:(a,b)=>g.G.los(a,b)});
     for(const d of D){const m=g.snap.members.find(x=>x.id===d.memberId);if(!m)continue;
-      const short=d.use==='throw'?'爆弾を投げる！':d.label+'を撃つ！ 下がれ！';g.S.disable(d.memberId,{seconds:.8*(g.rate||1),what:['fire'],why:short});bubble(m.name,short,2.4);say(d.why,'tactic');g.marks.push({pos:d.at.slice(),r:d.radius,t:1.3});
-      if(g.block.tutorial&&!g.told){g.told=true;g.hint=m.name+'の判断：'+d.hits+'体を'+(d.use==='throw'?'爆弾で':d.label+'の爆発で')+'一掃！';g.hintT=4.5;g.hintNext='仲間は自分で考えて動く。ついて行こう'}
+      const short=d.use==='throw'?'爆弾を投げる！':d.label+'を撃つ！ 下がれ！';g.S.disable(d.memberId,{seconds:.8*(g.rate||1),what:['fire'],why:short});bubble(m.name,short,2.4,3,{intent:d.use==='throw'?'bomb':(/car/.test(String((g.devices.find(x=>x.id===d.deviceId)||{}).kind))?'shoot_car':'shoot_obj'),at:{p:d.at.slice()}});say(d.why,'tactic');g.tactics.push({who:m.name,ja:nm(d.why),t:g.t});g.marks.push({pos:d.at.slice(),r:d.radius,t:1.3});
+      if(g.block.tutorial&&!g.told){g.told=true;g.hint=m.name+'の判断：'+d.hits+'体を'+(d.use==='throw'?'爆弾で':d.label+'の爆発で')+'一掃！';g.hintT=4.5;g.hintNext='言葉は分からなくても、やることで通じる。ついて行こう'}
       if(d.use==='throw'){const r=g.roster.find(x=>x.name===m.name);if(r)r.bomb--;g.throws.push({a:m.pos.slice(),b:d.at.slice(),t:0,dur:.7})}
       else{const dv=g.devices.find(x=>x.id===d.deviceId);g.shotsFx.push({a:m.pos.slice(),b:dv.pos.slice(),t:.12,ai:true});g.pending.push({t:.15,dev:dv})}}}
   function trigger(dv,by){if(!dv.ready)return;dv.ready=false;dv.broken=true;explode(dv.pos,dv.radius,dv.kind);if(by)say(by+'が'+dv.label+'を'+(dv.kind==='car'?'爆発させた':'落とした'),'tactic');
