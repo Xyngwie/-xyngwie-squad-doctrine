@@ -165,8 +165,9 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function killZombie(z,by){z.alive=false;g.kills++;g.corpses.push({pos:z.pos.slice(),face:z.face,kind:'zombie'});if(rnd()<.18)addLoot(z.pos.slice(),rnd()<.6?'ammo':'res')}
 
   function playerUpdate(dt,inp){const P=g.player;if(!P.alive)return;
-    let mx=(inp.right?1:0)-(inp.left?1:0),my=(inp.down?1:0)-(inp.up?1:0);const l=Math.hypot(mx,my);P.moving=l>0;
-    if(l>0){const sp=3.6*dt;P.pos[0]+=mx/l*sp;P.pos[1]+=my/l*sp;collide(g.G,P.pos,PR);P.step+=dt*8}
+    // 移動：キー（上下左右）か、スティックの向きと倒し具合（inp.move = [x, y]、長さ1まで）
+    let mx=(inp.right?1:0)-(inp.left?1:0),my=(inp.down?1:0)-(inp.up?1:0);if(inp.move){mx=inp.move[0];my=inp.move[1]}const l=Math.hypot(mx,my);P.moving=l>.05;
+    if(P.moving){const sp=3.6*dt*Math.min(1,inp.move?l:1);P.pos[0]+=mx/l*sp;P.pos[1]+=my/l*sp;collide(g.G,P.pos,PR);P.step+=dt*8}
     if(inp.aim)P.face=Math.atan2(inp.aim[1]-P.pos[1],inp.aim[0]-P.pos[0]);
     P.cool-=dt;if(P.reload>0){P.reload-=dt;if(P.reload<=0){const fill=Math.min(P.magMax-P.mag,g.pool);P.mag+=fill;g.pool-=fill}}
     if(inp.reload&&P.reload<=0&&P.mag<P.magMax&&g.pool>0)P.reload=1.4;
@@ -203,10 +204,10 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     if(g.S.done&&g.phase==='play'&&lastPhase){const r=g.S.result();if(g.zombies.some(z=>z.alive&&z.state==='hunt'))gap('idleAfter','任務が終わると隊員は撃たず動かない（終わったあとの警戒・待機の任務がない）。ゲーム側は夜明けにして区切った');
       say(r.kind==='clear'?'区画の建物をすべて確かめた。夜明けだ':'分隊の任務が終わった（'+r.kind+'）。夜明けだ','good');openShop()}}
 
-  function tutorialHint(dt,inp){const b=g.block;if(g.hintT>0){g.hintAt=null;g.hintT-=dt;if(g.hintT<=0)g.hint=null;return}if(g.gateOpen)return;
+  function tutorialHint(dt,inp){const b=g.block;g.canInteract=false;if(g.hintT>0){g.hintAt=null;g.hintT-=dt;if(g.hintT<=0)g.hint=null;return}if(g.gateOpen)return;
     const P=g.player,near=dist(P.pos,b.gate.at)<1.5,inS=inRect(P.pos,g.Lg.rooms.S.r),inK=P.pos[1]<2&&P.pos[0]>8;
     const window=g.zombies.filter(z=>z.alive&&z.lure).length;
-    g.hintAt=null;
+    g.hintAt=null;g.canInteract=near&&inS;
     if(near&&inS){g.hint='Eキーで扉を開ける';g.hintAt=b.gate.at;if(inp.interact)openGate();return}
     if(!g.waveDone||window>0&&!g.S.done){g.hint='仲間は自分で敵を見つけて撃つ。まずは見ていよう';return}
     if(window>0){g.hint='窓の外の残りは自分で撃とう（マウスで狙って左クリック）';return}
