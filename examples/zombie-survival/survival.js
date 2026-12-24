@@ -76,7 +76,8 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     // 区画をまたいだ負傷は、外から撃たれた扱いで引き継ぐ（手当ての口はないので、区画の合間の手当てだけゲーム側で行う）
     const snap=g.S.snapshot();g.ids={};
     for(const m of snap.members){g.ids[m.name]=m.id;const r=g.roster.find(x=>x.name===m.name);if(r&&r.hp<2)g.S.hit(m.id)}
-    g.S.events();g.S.decisions();g.snap=g.S.snapshot();g.reloadAI={}}
+    g.S.events();g.S.decisions();g.snap=g.S.snapshot();g.reloadAI={};
+    if(alive.length===1){gap('soloSquad','隊員が1人だけだと、分隊は任務を始めずにすぐ「全部終わった」とする（建物に入らない）');say(alive[0].name+'だけでは、分隊は建物に入らない（1人では任務を始めない）。夜明けに資源8で仲間を呼べる','bad')}}
   function startBlock(){
     const b=g.tut?BLOCKS.tutorial:BLOCKS[g.lv%BLOCKS.length];g.block=b;const w=b.world||b;g.world=w;g.night=g.tut?0:g.lv+1;
     g.Lg=Ace.world.toLevel(w);g.fences=(b.fences||[]).map(f=>Object.assign({},f));g.G=geometry(w,g.Lg,g.fences);g.gateOpen=!b.gate;

@@ -81,9 +81,18 @@ function placeName(st,p){const r=CQB.roomOf(st.L,p);if(r!=='hall'&&st.L.rooms[r]
 const PLAIN=[[/リンク：根元から剥離/g,'リンク：人が足りないので、根元の役（退路側）から外した'],[/中間の支え（補給・バックアップ）/g,'中継の場所（弾の受け渡しと控えの集まる所）'],[/リンク：直列1本/g,'リンク：1本の列（槍）で進む'],[/チェーン：/g,'役の並び（根元→穂先）：']];
 function plain(m){for(const[a,b]of PLAIN)m=m.replace(a,b);return m}
 function chainOf(st,o){return (st.cxs||[]).find(X=>X.units.includes(o))}
-function tracker(st){const prev=new Map(),out=[];let li=0,nextT=0;const rec=(o,kind,text)=>out.push({t:r3(st.t),who:o?o.name:null,id:o?o.i:null,role:o?(ROLE_JA[o.cxRole]||null):null,kind,text});
+// その場で待っている理由（チェーンの段階ごと）。動きの記録（「◯◯へ動く」）のあと3秒以上止まったら、なぜ待っているかを残す
+const WAIT_WHY={stack:'ドアの前で、組の仲間が並び終えるのを待つ。そろってから一緒に入るため',open:'閃光弾が炸裂するのを待つ。炸裂の直後に入るため',clear:'部屋の確認が終わるのを待つ。中の仲間の受け持ちを邪魔しないため',medic:'負傷者の手当てが終わるのを待つ。手当て中の仲間を守るため'};
+function tracker(st){const prev=new Map(),out=[];let li=0,nextT=0,idle=null;const still=new Map();const rec=(o,kind,text)=>out.push({t:r3(st.t),who:o?o.name:null,id:o?o.i:null,role:o?(ROLE_JA[o.cxRole]||null):null,kind,text});
   function tick(){/* ゲーム本体が書いた出来事（撤退・負傷・道に迷った等）もそのまま入れる */for(;li<st.logs.length;li++){const l=st.logs[li];if(/閃光弾が炸裂/.test(l.m))continue;out.push({t:r3(l.t),who:null,id:null,role:null,kind:'出来事',text:plain(l.m)})}
     if(st.t<nextT)return;nextT=st.t+.25;
+    /* 手の空いたチェーンばかりで、見つけた敵がまだ生きているとき、ゲーム本体は最大15秒その場で待ってから引き上げる（cxIdle）。動かない理由を残す */
+    if(st.cxIdle!=null&&idle==null&&!st.res){for(const o of st.ops)if(!o.escort&&o.alive)rec(o,'動き',o.name+'はその場で待つ。今は受け持つ部屋がなく、見つけた敵がまだ倒れていないので、出てくるのを最大15秒待ってから引き上げるため')}
+    idle=st.cxIdle;
+    if(st.cxIdle==null&&!st.res)for(const o of st.ops){if(o.escort||!o.alive)continue;const w=still.get(o);
+      if(!w||Math.hypot(o.pos[0]-w.p[0],o.pos[1]-w.p[1])>.15){still.set(o,{p:o.pos.slice(),t:st.t,done:false});continue}
+      if(w.done||st.t-w.t<3||o.inop&&st.t<o.inop.until)continue;const X=chainOf(st,o),why=X&&WAIT_WHY[X.phase];if(!why)continue;
+      w.done=true;rec(o,'動き',o.name+'（'+(ROLE_JA[o.cxRole]||'')+'）は'+why)}
     for(const o of st.ops){if(o.escort)continue;const P=prev.get(o),dest=o.path&&o.path.length?o.path[o.path.length-1]:null,dk=dest?dest.map(v=>Math.round(v)).join(','):'-';
       const cur={role:o.cxRole||null,alive:o.alive,hp:o.hp,dk,look:o.lookSec||null,pk:!!o.rgPk,lost:!!o.cxLost};prev.set(o,cur);if(!P){if(cur.role){const X=chainOf(st,o);rec(o,'役',o.name+'は'+(ROLE_JA[cur.role]||cur.role)+'になった。'+(ROLE_WHY[cur.role]||'')+(X?'（'+X.name+'）':''))}continue}
       if(P.alive&&!o.alive){rec(o,'状態',o.name+'が倒れた（'+placeName(st,o.pos)+'）');continue}
