@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゾンビの町で4人</title>
+<meta name="claude:search" content="真上から見たピクセルアートのゾンビ・サバイバルのアクションゲーム。自分は1人を操作し、AI隊員3人は自分で判断して建物を確かめ、ゾンビを撃ち、押されると爆弾や車の爆発を使う。物資と弾薬を拾って夜を生き延びる。トップダウンシューター、分隊AIの見本。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1316;--band:#172025;--panel:#1d282e;--line:#2c3a41;--ink:#eef2ee;--mute:#a9b6b2;--acc:#ffb547;--hot:#ff6b3d;--z:#9fd46a;--blue:#4f86ea;--teal:#33b8aa;--purple:#9a6ae6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+h1,.px{font-family:"DotGothic16",system-ui,sans-serif;font-weight:400}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:14px 16px 8px;max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0;color:var(--acc)}
+header p{margin:0;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;max-width:1240px;margin:auto;padding:0 16px 16px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:#07090a;border:2px solid var(--line);border-radius:6px;overflow:hidden;align-self:start}
+canvas#cv{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:4px 16px;padding:6px 10px;background:linear-gradient(#000c,#0000);font-family:"DotGothic16",sans-serif;font-size:16px;pointer-events:none;text-shadow:0 1px 0 #000}
+#hud b{color:var(--acc);font-weight:400}
+#hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:92%;background:#000d;border:2px solid var(--acc);color:#fff;padding:6px 14px;border-radius:4px;font-family:"DotGothic16",sans-serif;font-size:17px;text-align:center;pointer-events:none}
+#hint:empty{display:none}
+.over{position:absolute;inset:0;display:grid;place-items:center;background:#000b;text-align:center;padding:16px}
+.over[hidden]{display:none}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:18px 20px;max-width:460px}
+.card h2{font-family:"DotGothic16",sans-serif;font-weight:400;font-size:28px;margin:0 0 6px;color:var(--acc);line-height:1.1}
+.card p{margin:6px 0;color:var(--ink)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;margin:10px auto;width:max-content;max-width:100%;color:var(--mute)}
+.keys b{color:var(--ink);font-family:"DotGothic16",sans-serif;font-weight:400}
+button{font:inherit;font-family:"DotGothic16",sans-serif;font-size:18px;min-height:44px;padding:6px 18px;border-radius:4px;border:2px solid var(--acc);background:var(--acc);color:#1a1206;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.shop{display:grid;gap:6px;margin:10px 0}
+.shop button{display:flex;justify-content:space-between;gap:10px;width:100%;font-size:16px;background:var(--band);color:var(--ink);border-color:var(--line)}
+aside{display:flex;flex-direction:column;gap:10px}
+.box{background:var(--band);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.box h3{margin:0 0 6px;font:16px "DotGothic16",sans-serif;color:var(--mute)}
+.mem{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+.mem:first-of-type{border-top:0}
+.mem .nm{font:20px "DotGothic16",sans-serif;grid-row:span 3;align-self:start}
+.mem .role{color:var(--acc)}
+.mem .why{grid-column:2;color:var(--mute);font-size:13px;line-height:1.45}
+.mem.down{opacity:.45}
+#log{height:240px;overflow-y:auto;font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:3px}
+#log div{color:var(--mute)}
+#log .good{color:#bfe3a0}#log .bad{color:#ff9d86}#log .tactic{color:var(--acc)}#log .why{color:#8ea4b0}
+#log .t{color:#5f7076;margin-right:6px;font-variant-numeric:tabular-nums}
+section.more{max-width:1240px;margin:auto;padding:0 16px 30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+section.more h2{font:22px "DotGothic16",sans-serif;margin:0 0 6px;color:var(--acc)}
+section.more p,section.more li{color:var(--mute)}
+#sheets{display:flex;flex-wrap:wrap;gap:12px}
+#sheets figure{margin:0;text-align:center}
+#sheets canvas{image-rendering:pixelated;width:144px;height:auto;background:#2a3338;border-radius:4px}
+#sheets figcaption{font-size:13px;color:var(--mute)}
+.dirs{display:grid;grid-template-columns:repeat(8,1fr);font-size:11px;color:var(--mute);text-align:center}
+#gaps li b{color:var(--ink);font-weight:500}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>ゾンビの町で4人</h1><p>あなたとAI隊員3人で、ゾンビの夜を生き延びる。隊員は自分で考えて動き、撃ち、理由を話す。</p></header>
+<main>
+  <div id="stage">
+    <canvas id="cv" width="960" height="720" aria-label="ゲーム画面"></canvas>
+    <div id="hud"></div>
+    <div id="hint"></div>
+    <div class="over" id="start"><div class="card">
+      <h2>ゾンビの町で4人</h2>
+      <p>あなたとAI隊員3人。物資と弾薬を拾い、夜を越える。</p>
+      <div class="keys"><b>WASD・矢印</b><span>動く</span><b>マウス＋左クリック</b><span>狙って撃つ（押しっぱなしで連射）</span><b>R</b><span>リロード</span><b>E</b><span>扉を開ける</span><b>F</b><span>救急キット</span><b>P</b><span>一時停止</span></div>
+      <button id="go">はじめる</button>
+    </div></div>
+    <div class="over" id="pause" hidden><div class="card"><h2>一時停止</h2><button id="resume">つづける</button></div></div>
+    <div class="over" id="shop" hidden><div class="card"><h2 id="shopT">夜明け</h2><p id="shopP"></p><div class="shop" id="shopL"></div><button id="next">次の夜へ</button></div></div>
+    <div class="over" id="over" hidden><div class="card"><h2>ゲームオーバー</h2><p id="overP"></p><button id="again">もう一度</button></div></div>
+  </div>
+  <aside>
+    <div class="box"><h3>隊員（判断はモジュールが返したもの）</h3><div id="squad"></div></div>
+    <div class="box"><h3>記録</h3><div id="log" aria-live="polite"></div></div>
+  </aside>
+</main>
+<section class="more">
+  <div>
+    <h2>キャラの8方向</h2>
+    <p>16×18ドット、歩き3コマ。顔と目、背中のリュック、銃口や腕の向きで、どちらを向いているか分かります。</p>
+    <div class="dirs"><span>右</span><span>右下</span><span>下</span><span>左下</span><span>左</span><span>左上</span><span>上</span><span>右上</span></div>
+    <div id="sheets"></div>
+  </div>
+  <div>
+    <h2>分隊モジュールの使い方</h2>
+    <p>隊員3人は <code>game/ace.js</code> の窓口だけで動いています。地図は World v1 で渡し、ゾンビの位置と生死は毎コマ <code>setEnemies</code> で知らせ、隊員が撃った弾は <code>shots()</code> で受け取って当たりをこのゲームが決めます。かまれたら <code>hit</code>、リロードや弾切れは <code>disable</code> で知らせます。押されたときに爆弾・車・シャンデリア・外階段を使うかは、窓口の案 <code>game/env-tactics.js</code> が効果範囲と使い方だけで決めます。</p>
+  </div>
+  <div>
+    <h2>窓口が足りなかった所</h2>
+    <p>このゲームで実際に出会った数です。ゲーム側で無理に埋めず、記録しています。</p>
+    <ul id="gaps"><li>まだありません</li></ul>
+  </div>
+</section>
+<script>/*LIBS*/</script>
+<script>
+{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const PX=24,SC=2;            // 1mのドット数、キャラの倍率
+const $=id=>document.getElementById(id);
+const SH=Sprites.makeSheets(document);
+const SHEET={'1α':SH.blue,'1β':SH.teal,'2α':SH.purple};
+const TAG={'1α':'#4f86ea','1β':'#33b8aa','2α':'#9a6ae6'};
+let g=null,running=false,paused=false,last=0,acc=0,ground=null,roofA={},logN=0;
+const keys={},mouse={x:0,y:0,down:false,in:false};
+
+function newGame(){g=Survival.create(Ace,BLOCKS,{EnvTactics});prepBlock();logN=0;$('log').textContent='';$('over').hidden=true;$('shop').hidden=true}
+function prepBlock(){const L=g.Lg;cv.width=Math.round(L.W*PX);cv.height=Math.round(L.H*PX);ctx.imageSmoothingEnabled=false;ground=paintGround();roofA={};g._blk=g.block}
+
+// ---------- 地面（区画ごとに1回描く） ----------
+function noise(x,y){const s=Math.sin(x*127.1+y*311.7)*43758.5;return s-Math.floor(s)}
+function paintGround(){const L=g.Lg,c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');
+  x.fillStyle='#101416';x.fillRect(0,0,c.width,c.height);
+  for(let i=0;i<c.width;i+=4)for(let j=0;j<c.height;j+=4)if(noise(i,j)>.93){x.fillStyle='#1a2124';x.fillRect(i,j,4,4)}
+  const R=r=>[r[0]*PX,r[1]*PX,(r[2]-r[0])*PX,(r[3]-r[1])*PX];
+  for(const h of L.halls){const[a,b,w,hh]=R(h);x.fillStyle='#454a4f';x.fillRect(a,b,w,hh);
+    for(let i=a;i<a+w;i+=4)for(let j=b;j<b+hh;j+=4){const n=noise(i,j);if(n>.8){x.fillStyle=n>.95?'#5a6066':'#3d4247';x.fillRect(i,j,4,4)}}}
+  for(const ar of g.block.areas||[]){const[a,b,w,hh]=R(ar.rect);x.fillStyle=ar.floor==='crawl'?'#2f2a25':'#6e5a42';x.fillRect(a,b,w,hh);
+    if(ar.floor==='crawl')for(let i=a;i<a+w;i+=8){x.fillStyle='#3a332c';x.fillRect(i,b,4,hh)}else for(let j=b;j<b+hh;j+=12){x.fillStyle='#5f4d38';x.fillRect(a,j,w,2)}}
+  for(const id in L.rooms){const[a,b,w,hh]=R(L.rooms[id].r);x.fillStyle='#7d5f41';x.fillRect(a,b,w,hh);for(let j=b;j<b+hh;j+=12){x.fillStyle='#6b5037';x.fillRect(a,j,w,2);for(let i=a+((j/12)%2)*20;i<a+w;i+=40)x.fillRect(i,j,2,12)}}
+  // 出発地点の印
+  const st=g.world.player;x.fillStyle='#2f7d4a88';x.fillRect(st[0]*PX-28,st[1]*PX-28,56,56);
+  return c}
+
+// ---------- ドット絵の小物 ----------
+function icon(kind,x,y){const s=3;const P=(i,j,c)=>{ctx.fillStyle=c;ctx.fillRect(x+i*s-12,y+j*s-12,s,s)};
+  if(kind==='ammo'){for(let i=1;i<7;i++)for(let j=3;j<7;j++)P(i,j,'#5c6b36');for(let i=1;i<7;i++)P(i,3,'#77874a');for(const i of[2,4,6]){P(i,1,'#e6c14a');P(i,2,'#c99a2e')}}
+  else if(kind==='res'){for(let i=1;i<7;i++)for(let j=2;j<7;j++)P(i,j,(i+j)%3?'#7f8fa0':'#5d6b7a');P(2,3,'#c9d4de');P(5,5,'#c9d4de')}
+  else{for(let i=1;i<7;i++)for(let j=2;j<7;j++)P(i,j,'#f0f0ea');for(let i=3;i<5;i++)for(let j=3;j<6;j++)P(i,j,'#d33');P(2,4,'#d33');P(5,4,'#d33')}}
+function car(d){const[x0,y0,x1,y1]=d.rect.map(v=>v*PX),w=x1-x0,h=y1-y0;const body=d.broken?'#1d1b1a':['#b8473b','#3f6fb0','#d9d6cc'][d.id.charCodeAt(1)%3];
+  ctx.fillStyle='#0008';ctx.fillRect(x0+3,y0+4,w,h);ctx.fillStyle=body;ctx.fillRect(x0,y0,w,h);
+  ctx.fillStyle=d.broken?'#2a2624':'#9cc3d6';const hz=w>h;if(hz){ctx.fillRect(x0+w*.22,y0+3,w*.16,h-6);ctx.fillRect(x0+w*.62,y0+3,w*.14,h-6)}else{ctx.fillRect(x0+3,y0+h*.22,w-6,h*.16);ctx.fillRect(x0+3,y0+h*.62,w-6,h*.14)}
+  if(d.broken){ctx.fillStyle='#ff7a2f';for(let k=0;k<4;k++)if(noise(k,g.t*6|0)>.4)ctx.fillRect(x0+noise(k,1)*w,y0+noise(1,k)*h,4,4)}
+  ctx.strokeStyle='#0c0c0c';ctx.lineWidth=2;ctx.strokeRect(x0+1,y0+1,w-2,h-2)}
+function prop(d){const x=d.pos[0]*PX,y=d.pos[1]*PX;
+  if(d.kind==='chandelier'){if(d.broken){ctx.fillStyle='#6d5a2a';for(let k=0;k<6;k++)ctx.fillRect(x-14+noise(k,3)*28,y-10+noise(3,k)*20,5,5);return}
+    ctx.strokeStyle='#e7c45a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke();ctx.fillStyle='#fff3b0';for(let k=0;k<6;k++){const a=k/6*6.28;ctx.fillRect(x+Math.cos(a)*13-2,y+Math.sin(a)*13-2,4,4)}ctx.fillStyle='#e7c45a';ctx.fillRect(x-3,y-3,6,6)}
+  if(d.kind==='stairs'){const[x0,y0,x1,y1]=d.rect.map(v=>v*PX);if(d.broken){ctx.fillStyle='#3b3f44';for(let k=0;k<8;k++)ctx.fillRect(x0+noise(k,7)*(x1-x0),y0+noise(7,k)*(y1-y0),8,5);return}
+    ctx.fillStyle='#5b6168';ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.fillStyle='#868d95';const hz=x1-x0>y1-y0;if(hz)for(let i=x0;i<x1;i+=8)ctx.fillRect(i,y0,3,y1-y0);else for(let j=y0;j<y1;j+=8)ctx.fillRect(x0,j,x1-x0,3);ctx.strokeStyle='#c9ced4';ctx.lineWidth=2;ctx.strokeRect(x0,y0,x1-x0,y1-y0)}}
+
+function draw(){const L=g.Lg;ctx.drawImage(ground,0,0);
+  // 家具・遮蔽物（車以外）
+  const cars=new Set(g.devices.filter(d=>d.kind==='car').map(d=>d.rect.join()));
+  for(const o of L.obst){if(cars.has(o.join()))continue;const[x0,y0,x1,y1]=o.map(v=>v*PX);ctx.fillStyle='#4a3626';ctx.fillRect(x0,y0,x1-x0,y1-y0);ctx.fillStyle='#5e4632';ctx.fillRect(x0+3,y0+3,x1-x0-6,4)}
+  for(const d of g.devices)if(d.kind==='car')car(d);else if(d.kind==='stairs')prop(d);
+  for(const it of g.loot)icon(it.kind,it.pos[0]*PX,it.pos[1]*PX);
+  for(const c of g.corpses){const sh=c.kind==='zombie'?SH.zombie:SHEET[c.name];if(sh)Sprites.drawCorpse(ctx,sh,c.pos[0]*PX,c.pos[1]*PX,SC)}
+  // 壁
+  ctx.lineCap='square';for(const s of g.G.segs){ctx.strokeStyle='#0b0d0e';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(s[0][0]*PX,s[0][1]*PX);ctx.lineTo(s[1][0]*PX,s[1][1]*PX);ctx.stroke();ctx.strokeStyle='#c9c1ad';ctx.lineWidth=5;ctx.stroke()}
+  const fences=()=>{for(const f of g.fences){const[a,b]=f.seg;ctx.strokeStyle=f.until?'#8a5a2b':'#9aa3ab';ctx.lineWidth=f.until?7:3;ctx.setLineDash(f.until?[]:[4,4]);ctx.beginPath();ctx.moveTo(a[0]*PX,a[1]*PX);ctx.lineTo(b[0]*PX,b[1]*PX);ctx.stroke();ctx.setLineDash([])}};
+  // キャラ（奥から手前へ）
+  const P=g.player,people=[];
+  for(const z of g.zombies)if(z.alive)people.push({y:z.pos[1],f:()=>Sprites.draw(ctx,SH.zombie,Sprites.DIR(z.face),z.state==='hunt'?(Math.floor(z.step)%2?1:2):0,z.pos[0]*PX,z.pos[1]*PX+8,SC)});
+  for(const m of g.squadView())if(m.alive&&m.pos){const sh=SHEET[m.name];people.push({y:m.pos[1],f:()=>{Sprites.draw(ctx,sh,Sprites.DIR(m.face),m.moving?(Math.floor(g.t*6)%2?1:2):0,m.pos[0]*PX,m.pos[1]*PX+8,SC);ctx.font='12px DotGothic16';ctx.fillStyle=TAG[m.name];ctx.textAlign='center';ctx.fillText(m.name,m.pos[0]*PX,m.pos[1]*PX+20)}})}
+  if(P.alive)people.push({y:P.pos[1],f:()=>Sprites.draw(ctx,SH.player,Sprites.DIR(P.face),P.moving?(Math.floor(P.step)%2?1:2):0,P.pos[0]*PX,P.pos[1]*PX+8,SC)});
+  people.sort((a,b)=>a.y-b.y);for(const p of people)p.f();
+  // 弾・投げた物・爆発
+  for(const fx of g.shotsFx){ctx.strokeStyle=fx.ai?'#ffe08a':'#fff2c2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(fx.a[0]*PX,fx.a[1]*PX-14);ctx.lineTo(fx.b[0]*PX,fx.b[1]*PX-10);ctx.stroke()}
+  for(const th of g.throws){const k=th.t/th.dur,x=(th.a[0]+(th.b[0]-th.a[0])*k)*PX,y=(th.a[1]+(th.b[1]-th.a[1])*k)*PX-Math.sin(k*Math.PI)*40;ctx.fillStyle='#2b3b22';ctx.fillRect(x-4,y-4,8,8);ctx.fillStyle='#ffde59';ctx.fillRect(x-1,y-6,2,2)}
+  for(const b of g.booms){const k=b.t/b.dur,r=b.r*PX*(.4+.6*k);ctx.globalAlpha=1-k;ctx.fillStyle='#ff7a2f';ctx.beginPath();ctx.arc(b.pos[0]*PX,b.pos[1]*PX,r,0,7);ctx.fill();ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(b.pos[0]*PX,b.pos[1]*PX,r*.55,0,7);ctx.fill();ctx.globalAlpha=1}
+  // 天井：自分かAI隊員が入るまで、建物の中は見えない
+  for(const id in L.rooms){const want=g.revealed(id)?0:1;const a=roofA[id]==null?want:roofA[id]+(want-roofA[id])*.15;roofA[id]=a;if(a<.02)continue;
+    const r=L.rooms[id].r,[x0,y0,x1,y1]=r.map(v=>v*PX);ctx.globalAlpha=a;ctx.fillStyle='#7a3b2f';ctx.fillRect(x0-3,y0-3,x1-x0+6,y1-y0+6);
+    ctx.fillStyle='#8f4a3a';for(let j=y0;j<y1;j+=10)for(let i=x0+((j-y0)/10%2)*9;i<x1;i+=18)ctx.fillRect(i,j,12,6);
+    ctx.fillStyle='#5e2c23';ctx.fillRect(x0-3,(y0+y1)/2-2,x1-x0+6,4);
+    ctx.font='16px DotGothic16';ctx.textAlign='center';ctx.fillStyle='#000a';ctx.fillText(L.rooms[id].name,(x0+x1)/2+1,(y0+y1)/2-7);ctx.fillStyle='#ffe9d6';ctx.fillText(L.rooms[id].name,(x0+x1)/2,(y0+y1)/2-8);ctx.globalAlpha=1}
+  fences();
+  // 次に行く所の矢印（チュートリアル）
+  if(g.hintAt){const x=g.hintAt[0]*PX,y=g.hintAt[1]*PX-26-Math.abs(Math.sin(g.t*5))*8;ctx.fillStyle='#ffb547';ctx.beginPath();ctx.moveTo(x-10,y-12);ctx.lineTo(x+10,y-12);ctx.lineTo(x,y+2);ctx.fill();ctx.strokeStyle='#1a1206';ctx.lineWidth=2;ctx.stroke()}
+  // 天井の下のシャンデリアは、天井が開いているときだけ
+  for(const d of g.devices)if(d.kind==='chandelier'){const id=g.G.roomAt(d.pos);if(!id||(roofA[id]||0)<.5)prop(d)}
+  // 吹き出し
+  ctx.font='13px DotGothic16';for(const b of g.bubbles){const m=g.snap.members.find(x=>x.name===b.who);if(!m||!m.alive)continue;const x=m.pos[0]*PX,y=m.pos[1]*PX-44,w=ctx.measureText(b.text).width+12;
+    const bx=Math.max(2,Math.min(cv.width-w-2,x-w/2));ctx.fillStyle='#fffdf3';ctx.fillRect(bx,y-16,w,20);ctx.fillRect(x-3,y+4,6,4);ctx.fillStyle='#17191d';ctx.textAlign='left';ctx.fillText(b.text,bx+6,y-1)}
+  // 照準
+  if(mouse.in&&P.alive){const a=toWorld(mouse.x,mouse.y);ctx.strokeStyle='#fff8';ctx.lineWidth=1;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(P.pos[0]*PX,P.pos[1]*PX-12);ctx.lineTo(a[0]*PX,a[1]*PX);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffb547';ctx.strokeRect(a[0]*PX-6,a[1]*PX-6,12,12)}}
+
+function toWorld(cx,cy){const r=cv.getBoundingClientRect();return[(cx-r.left)/r.width*cv.width/PX,(cy-r.top)/r.height*cv.height/PX]}
+
+// ---------- 画面の文字 ----------
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let hudT=0;
+function ui(dt){hudT-=dt;$('hint').textContent=g.hint||'';if(hudT>0)return;hudT=.15;const P=g.player;
+  $('hud').innerHTML=`<span>${g.block.tutorial?'避難所':'夜'+g.night+'　'+esc(g.world.name)}</span><span>体力 <b>${'■'.repeat(Math.max(0,P.hp))}${'□'.repeat(Math.max(0,P.max-P.hp))}</b></span><span>弾 <b>${P.reload>0?'リロード中':P.mag+'/'+P.magMax}</b>　予備 <b>${g.pool}</b></span><span>資源 <b>${g.res}</b></span><span>救急 <b>${g.meds}</b></span><span>倒した <b>${g.kills}</b></span>`;
+  $('squad').innerHTML=g.squadView().map(m=>`<div class="mem${m.alive?'':' down'}"><span class="nm" style="color:${TAG[m.name]}">${m.name}</span><span><span class="role">${m.alive?esc(m.role||'待機'):'倒れた'}</span>　体力${'■'.repeat(m.alive?m.hp:0)}　弾${m.reloading?'リロード中':m.mag}</span><span class="why">${m.alive?esc(m.why||''):''}</span></div>`).join('');
+  const L=g.log;if(L.length<logN)logN=0;const box=$('log');for(;logN<L.length;logN++){const l=L[logN],d=document.createElement('div');d.className=l.kind;const t=document.createElement('span');t.className='t';const s=Math.floor(l.t);t.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');d.append(t,document.createTextNode(l.msg));box.append(d)}
+  while(box.children.length>160)box.firstChild.remove();box.scrollTop=box.scrollHeight;
+  const G=Object.values(g.gaps);if(G.length)$('gaps').innerHTML=G.map(x=>`<li><b>${esc(x.msg)}</b>（${x.count}回）</li>`).join('')}
+
+function showShop(){const o=$('shop');o.hidden=false;$('shopT').textContent=g.block.tutorial?'避難所を確保した':'夜'+g.night+'を生き延びた';
+  $('shopP').textContent='資源 '+g.res+'　予備の弾 '+g.pool+'　救急 '+g.meds;
+  $('shopL').innerHTML=g.shop.items.map(it=>`<button data-k="${it.key}" ${!it.ok||g.res<it.cost?'disabled':''}><span>${esc(it.label)}</span><span>資源${it.cost}</span></button>`).join('');}
+
+// ---------- 進める ----------
+function frame(ts){if(!running)return;const dt=Math.max(0,Math.min(.05,(ts-last)/1000||0));last=ts;
+  if(!paused&&g.phase!=='shop'&&g.phase!=='over'){acc+=dt;let n=0;while(acc>=1/60&&n<4){const inp={up:keys.KeyW||keys.ArrowUp,down:keys.KeyS||keys.ArrowDown,left:keys.KeyA||keys.ArrowLeft,right:keys.KeyD||keys.ArrowRight,fire:mouse.down,reload:keys.KeyR,heal:keys.KeyF,interact:keys.KeyE,aim:toWorld(mouse.x,mouse.y)};
+      g.step(1/60,inp);keys.KeyF=false;acc-=1/60;n++}
+    if(g.phase==='shop')showShop();if(g.phase==='over'){$('over').hidden=false;$('overP').textContent=g.overWhy+'。夜'+Math.max(1,g.night)+'まで、ゾンビ'+g.kills+'体を倒した'}}
+  if(g.block!==g._blk)prepBlock();draw();ui(dt);requestAnimationFrame(frame)}
+
+addEventListener('keydown',e=>{if(e.code==='KeyP'||e.code==='Escape'){if(running&&g.phase==='play'||g.phase==='cleared'){paused=!paused;$('pause').hidden=!paused}return}keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&running)e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=false});
+cv.addEventListener('pointermove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true});
+cv.addEventListener('pointerleave',()=>{mouse.in=false});
+cv.addEventListener('pointerdown',e=>{mouse.x=e.clientX;mouse.y=e.clientY;mouse.in=true;if(e.button===0)mouse.down=true;cv.setPointerCapture?.(e.pointerId)});
+addEventListener('pointerup',()=>{mouse.down=false});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+$('go').onclick=()=>{$('start').hidden=true;running=true;last=performance.now();requestAnimationFrame(frame)};
+$('resume').onclick=()=>{paused=false;$('pause').hidden=true};
+$('shopL').onclick=e=>{const b=e.target.closest('button');if(b&&g.buy(b.dataset.k))showShop()};
+$('next').onclick=()=>{$('shop').hidden=true;g.nextNight()};
+$('again').onclick=()=>{newGame()};
+
+// キャラの8方向の見本
+for(const[k,name]of[['player','あなた'],['blue','1α'],['teal','1β'],['purple','2α'],['zombie','ゾンビ']]){const f=document.createElement('figure'),c=document.createElement('canvas');const sh=SH[k];c.width=Sprites.W*8;c.height=Sprites.H;
+  const x=c.getContext('2d');for(let d=0;d<8;d++)x.drawImage(sh,0,d*Sprites.H,Sprites.W,Sprites.H,d*Sprites.W,0,Sprites.W,Sprites.H);c.style.width='100%';f.style.width='100%';f.append(c);const cap=document.createElement('figcaption');cap.textContent=name;f.append(cap);$('sheets').append(f)}
+
+newGame();draw();ui(1);
+}
+</script>
+</body>
+</html>
