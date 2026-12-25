@@ -72,7 +72,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     const a=c?actor(c):ACTORS[Math.floor(Math.random()*ACTORS.length)];g.cast.push(a.id);g.who[k]=a;return a};
   for(const m of g.roster)castFor(m.name);
   const nm=t=>String(t).replace(/1α|1β|2α/g,k=>g.who[k].call);g.nm=nm;
-  const say=(msg,kind)=>{msg=nm(msg);g.log.push({t:g.t,kind:kind||'info',msg});if(g.log.length>200)g.log.splice(0,g.log.length-200)};
+  const say=(msg,kind)=>{msg=nm(msg);g.log.push({t:g.t,kind:kind||'info',msg,n:g.logSeq=(g.logSeq||0)+1});if(g.log.length>200)g.log.splice(0,g.log.length-200)};
   // 窓口が足りなかった所は、ゲーム側で無理に埋めずに数えて残す（README の「足りない窓口」）
   const gap=(k,msg)=>{if(!g.gaps[k]){g.gaps[k]={count:0,msg};}g.gaps[k].count++};
   g.say=say;
@@ -92,7 +92,10 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     // 区画をまたいだ負傷は、外から撃たれた扱いで引き継ぐ（手当ての口はないので、区画の合間の手当てだけゲーム側で行う）
     const snap=g.S.snapshot();g.ids={};
     for(const m of snap.members){g.ids[m.name]=m.id;const r=g.roster.find(x=>x.name===m.name);if(r&&r.hp<2)g.S.hit(m.id)}
-    g.S.events();g.S.decisions();g.snap=g.S.snapshot();g.reloadAI={};
+    g.S.events();g.S.decisions();g.snap=g.S.snapshot();g.sentEn=new Map();
+    // リロード中・弾切れ中の隊員は、新しい任務でも撃てないまま残す（取っておいた弾倉を捨てない）。もういない隊員の分は予備の弾へ戻す
+    const keep=g.reloadAI||{};g.reloadAI={};for(const n in keep){const r=keep[n],id=g.ids[n],m=g.roster.find(x=>x.name===n);
+      if(id!=null&&m&&m.alive){g.reloadAI[n]=r;g.S.disable(id,{seconds:Math.max(.1,r.t)*(g.rate||1),what:['fire'],why:r.kind==='reload'?'リロード！':'弾切れ。弾薬を拾ってくれ'})}else if(r.kind==='reload')g.pool+=r.fill}
     if(alive.length===1&&!posts){gap('soloSquad','隊員が1人だけだと、分隊は任務を始めずにすぐ「全部終わった」とする（建物に入らない）');say(alive[0].name+'だけでは、分隊は建物に入らない（1人では任務を始めない）。夜明けに資源8で仲間を呼べる','bad')}}
   // ---- 任務の割り当て：建物を1軒ずつ分隊に渡す。どの建物かは、プレイヤーに近い所から選ぶ ----
   // 片付けた建物は「扉の開いた部屋」のまま渡し、確認済みの印を付けるので、分隊は中を通り抜けられて、同じ所を確かめ直さない
@@ -329,7 +332,11 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
 
   function step(dt,inp){inp=inp||{};if(g.phase==='shop'||g.phase==='over')return;g.t+=dt;g.blockT+=dt;
     // 外のゲームが持つ敵（ゾンビ）の今の位置と生死を、分隊へ渡す
-    g.S.setEnemies(g.zombies.filter(z=>{if(!g.gateOpen)return z.lure;const id=g.G.roomAt(z.pos);return!id||!g.bld||g.bld.some(b=>(b.clear||b===g.cur)&&b.rooms.includes(id))}).map(z=>({id:z.id,pos:z.pos,face:z.face,alive:z.alive,label:'ゾンビ'})));
+    {const inc=g.zombies.filter(z=>{if(!g.gateOpen)return z.lure;const id=g.G.roomAt(z.pos);return!id||!g.bld||g.bld.some(b=>(b.clear||b===g.cur)&&b.rooms.includes(id))});
+     const send=inc.map(z=>({id:z.id,pos:z.pos,face:z.face,alive:z.alive,label:'ゾンビ'})),now=new Map(inc.map(z=>[z.id,z.pos.slice()]));
+     // 前に渡したのに今回は渡さないゾンビ（任務の外の建物へ入った・いなくなった）は、倒れたものとして伝えて外す。また任務の中へ戻れば、生きているものとして渡し直す
+     if(g.sentEn)for(const[id,pos]of g.sentEn)if(!now.has(id))send.push({id,pos,alive:false,label:'ゾンビ'});
+     g.S.setEnemies(send);g.sentEn=now;if(send.length>inc.length)gap('retire','setEnemies は渡さなかった敵を消さない。任務の外へ出たゾンビは「倒れた」として伝えて外した')}
     // 分隊の歩く速さは約1.7m/秒で、プレイヤー（3.6m/秒）の半分しかない。速さを変える口がないので、時間を速く進めて合わせる。撃つ量は resolveShots で元の速さに戻す
     g.rate=!g.gateOpen?1:g.S.orders().some(o=>o.fireAt!=null)?1.7:2.2;if(g.gateOpen)gap('speed','隊員の歩く速さをゲームに合わせて変えられない。分隊の時間を速く進めて代わりにした');
     g.tickAcc+=dt*g.rate*60;const ticks=Math.floor(g.tickAcc+1e-6);g.tickAcc-=ticks;
