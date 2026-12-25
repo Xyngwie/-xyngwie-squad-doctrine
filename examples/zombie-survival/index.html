@@ -3091,7 +3091,10 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     if(g.spawnT<=0){g.spawnT=Math.max(2.5,8-g.lv*.8)*(.7+rnd()*.6);if(alive<cap){const SP=g.block.spawns||g.world.spawns;const sp=SP[Math.floor(rnd()*SP.length)];addZombie([sp[0]+(rnd()-.5),sp[1]+(rnd()-.5)],'hunt')}}}
 
   // AI隊員の弾：撃った数だけ減らし、空になったらリロード（外のゲームの決まりなので disable で知らせる）
-  function aiAmmo(dt){for(const name in g.reloadAI){const r=g.reloadAI[name];r.t-=dt;if(r.t<=0){const m=g.roster.find(x=>x.name===name);if(r.kind==='reload'&&m)m.mag=r.fill;delete g.reloadAI[name]}}
+  function aiAmmo(dt){for(const name in g.reloadAI){const r=g.reloadAI[name];
+    // 倒れた隊員のリロードは取りやめ、取っておいた弾を予備へ戻す（あとで同じ名前の新しい仲間に引き継がない）
+    if(!(g.roster.find(x=>x.name===name)||{}).alive){if(r.kind==='reload')g.pool+=r.fill;delete g.reloadAI[name];continue}
+    r.t-=dt;if(r.t<=0){const m=g.roster.find(x=>x.name===name);if(r.kind==='reload'&&m)m.mag=r.fill;delete g.reloadAI[name]}}
     for(const m of g.roster){if(!m.alive||g.reloadAI[m.name]||m.mag>0)continue;const id=g.ids[m.name];if(id==null)continue;
       if(g.pool>0){const fill=Math.min(30,g.pool);g.pool-=fill;g.reloadAI[m.name]={t:2.2,kind:'reload',fill};g.S.disable(id,{seconds:2.2*(g.rate||1),what:['fire'],why:'リロード！'})}
       else{g.reloadAI[m.name]={t:4,kind:'empty'};g.S.disable(id,{seconds:4*(g.rate||1),what:['fire'],why:'弾切れ。弾薬を拾ってくれ'});if(rnd()<.3)say(m.name+'：「弾切れだ、弾薬を頼む！」','bad')}}}
@@ -3169,7 +3172,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     say(g.block.tutorial?'避難所を確保した。資源で支度をして、夜の町へ':'夜'+g.night+'を生き延びた。資源で支度をして次の夜へ','good')}
   function buy(key){const it=g.shop&&g.shop.items.find(x=>x.key===key);if(!it||!it.ok||g.res<it.cost)return false;g.res-=it.cost;
     if(key==='heal'){for(const m of g.roster)if(m.alive)m.hp=2;it.ok=false}
-    if(key==='revive'){const m=g.roster.find(x=>!x.alive);m.alive=true;m.hp=2;m.mag=30;const a=castFor(m.name);g.newcomer=m.name;say('新しい仲間、'+a.name+'が加わった','good');it.ok=g.roster.some(x=>!x.alive)}
+    if(key==='revive'){const m=g.roster.find(x=>!x.alive);{const r=g.reloadAI&&g.reloadAI[m.name];if(r){if(r.kind==='reload')g.pool+=r.fill;delete g.reloadAI[m.name]}}m.alive=true;m.hp=2;m.mag=30;const a=castFor(m.name);g.newcomer=m.name;say('新しい仲間、'+a.name+'が加わった','good');it.ok=g.roster.some(x=>!x.alive)}
     if(key==='ammo')g.pool+=40;if(key==='med')g.meds++;return true}
   function nextNight(){if(g.tut)g.tut=false;else g.lv++;startBlock();talk('near',['行こう、夜は長いぞ','離れるなよ、相棒','今夜も全員で帰るぞ'],2,.4);if(g.newcomer){talk(g.newcomer,['新入りの'+g.who[g.newcomer].call+'だ、よろしく頼む！'],3,1.5);g.newcomer=null}if(!g.toldDoor){g.toldDoor=true;g.hint='地面を長押しすると、仲間に旗で指示できる';g.hintT=7}}
 
