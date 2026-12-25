@@ -1,7 +1,7 @@
 // 画面なしで回して、壊れていないか・どれくらい生き延びるかを見る：node examples/zombie-survival/headless.js [夜の数] [種]
 const path=require('path');const Ace=require(path.join(__dirname,'..','..','game','ace.js'));const B=require('./blocks.js');const Survival=require('./survival.js');const EnvTactics=require(path.join(__dirname,'..','..','game','env-tactics.js'));
 const nights=+(process.argv[2]||3),seed=+(process.argv[3]||1);
-const g=Survival.create(Ace,B,{seed,EnvTactics,tutorial:false});
+const g=Survival.create(Ace,B,{seed,EnvTactics,tutorial:false,story:false});
 // 簡単な自動プレイヤー：隊員の近くにいて、近いゾンビを撃つ
 function bot(){const P=g.player;const zs=g.zombies.filter(z=>z.alive&&z.state==='hunt');let near=null,nd=1e9;for(const z of zs){const d=Math.hypot(z.pos[0]-P.pos[0],z.pos[1]-P.pos[1]);if(d<nd&&g.G.los(P.pos,z.pos)){nd=d;near=z}}
  const lead=g.squadView().find(m=>m.alive&&m.pos);let goal=g.phase==='cleared'?g.world.player:lead?lead.pos:P.pos;const it=g.loot.find(l=>Math.hypot(l.pos[0]-P.pos[0],l.pos[1]-P.pos[1])<5&&g.G.los(P.pos,l.pos));if(it&&g.phase!=='cleared')goal=it.pos;

@@ -28,6 +28,27 @@ const T={
  zh:['发现敌人！','换弹！','这边交给我。','我打车，快躲开！','我打那个，快躲开！','手雷！','走，走！','从这里进去！','安全！','别散开！','它们来了！','我中招了！','你没事吧？','快治疗！','好枪法！','这里有弹药！','这里有急救包！','后撤！','收到！','太安静了……','别松懈。','你好，我是新来的！','你钻得过去，从那里走！','把门打开！','在这里守住！'],
  hi:['दुश्मन!','रीलोड कर रहा हूँ!','यह तरफ़ मैं संभालूँगा।','गाड़ी पर गोली चला रहा हूँ, हट जाओ!','उस पर गोली चला रहा हूँ, हट जाओ!','ग्रेनेड!','चलो, चलो!','यहाँ से अंदर चलो!','साफ़ है!','साथ रहो!','वे आ रहे हैं!','मुझे लग गई!','ठीक हो?','पट्टी कर लो!','बढ़िया निशाना!','यहाँ गोलियाँ हैं!','यहाँ दवा की किट है!','पीछे हटो!','समझ गया!','बहुत सन्नाटा है...','चौकन्ने रहो।','नमस्ते, मैं नया हूँ!','तुम निकल सकते हो, वहाँ से जाओ!','दरवाज़ा खोलो!','यहीं रोकेंगे!'],
  he:['מגע!','מחליף מחסנית!','את הצד הזה אני לוקח.','יורה על המכונית, תתרחקו!','יורה על זה, תתרחקו!','רימון!','קדימה, קדימה!','נכנסים מפה!','נקי!','תישארו ביחד!','הם באים!','נפגעתי!','אתה בסדר?','תטפל בעצמך!','יריה יפה!','יש פה תחמושת!','יש פה ערכת עזרה ראשונה!','לסגת!','קיבלתי!','שקט מדי...','תישאר ערני.','שלום, אני חדש!','אתה עובר שם, לך!','תפתח את הדלת!','מחזיקים פה!']};
+// 物語の会話で使うせりふ（幕間と、踏み台・分断の場面）。話し手や相手の性別が出ない言い方を選んだ。ネイティブ未確認
+const K2=['atlast','shoelace','gohome','notthere','hungry','hurtq','yours','cold','soon','welcome','anyone','boost','safe'];
+Object.assign(MEANING,{atlast:'やっとだ！',shoelace:'くつひも、ほどけてるよ',gohome:'いっしょに帰ろう',notthere:'そっちじゃないよ',hungry:'おなかすいた',hurtq:'けがはない？',yours:'これは、あなたの分',cold:'寒くない？',soon:'もうすぐだよ',welcome:'おかえり！',anyone:'だれか、いますか？',boost:'背中に乗って！',safe:'こっちは大丈夫、行って！'});
+const T2={
+ en:["At last!","Your shoelace is untied.","Let's go home together.","Not that way.","I'm hungry.","Are you hurt?","This one's for you.","Aren't you cold?","Almost there.","Welcome home!","Is anybody there?","Step on my back!","We're fine! Go on!"],
+ fr:["Enfin !","Ton lacet est défait.","Rentrons ensemble.","Pas par là.","J'ai faim.","Pas de blessure ?","C'est pour toi.","Tu n'as pas froid ?","On y est presque.","Bienvenue à la maison !","Il y a quelqu'un ?","Grimpe sur mon dos !","On va bien ! Vas-y !"],
+ de:["Endlich!","Dein Schnürsenkel ist offen.","Lass uns zusammen nach Hause gehen.","Nicht da lang.","Ich hab Hunger.","Bist du verletzt?","Das ist für dich.","Ist dir nicht kalt?","Wir sind gleich da.","Willkommen zu Hause!","Ist da jemand?","Steig auf meinen Rücken!","Uns geht's gut! Geh weiter!"],
+ it:["Finalmente!","Hai una scarpa slacciata.","Torniamo a casa insieme.","Non di là.","Ho fame.","Niente ferite?","Questo è per te.","Non hai freddo?","Ci siamo quasi.","Bentornati a casa!","C'è qualcuno?","Sali sulla mia schiena!","Noi stiamo bene! Vai!"],
+ es:["¡Por fin!","Tienes un cordón desatado.","Vámonos a casa.","Por ahí no.","Tengo hambre.","¿Alguna herida?","Esto es para ti.","¿No tienes frío?","Ya casi llegamos.","¡Bienvenidos a casa!","¿Hay alguien ahí?","¡Súbete a mi espalda!","¡Estamos bien! ¡Sigue!"],
+ nl:["Eindelijk!","Je veter zit los.","Laten we samen naar huis gaan.","Niet die kant op.","Ik heb honger.","Ben je gewond?","Dit is voor jou.","Heb je het niet koud?","We zijn er bijna.","Welkom thuis!","Is daar iemand?","Klim op mijn rug!","Met ons gaat het goed! Ga!"],
+ sv:["Äntligen!","Ditt skosnöre har gått upp.","Nu går vi hem tillsammans.","Inte ditåt.","Jag är hungrig.","Är du skadad?","Den här är till dig.","Fryser du inte?","Vi är snart framme.","Välkommen hem!","Är det någon där?","Kliv upp på min rygg!","Vi klarar oss! Gå!"],
+ no:["Endelig!","Skolissen din har gått opp.","Nå går vi hjem sammen.","Ikke den veien.","Jeg er sulten.","Er du skadet?","Denne er til deg.","Fryser du ikke?","Vi er snart framme.","Velkommen hjem!","Er det noen der?","Klatre opp på ryggen min!","Vi klarer oss! Gå!"],
+ fi:["Vihdoinkin!","Kengännauhasi on auki.","Mennään yhdessä kotiin.","Ei sinne päin.","Minulla on nälkä.","Sattuiko sinuun?","Tämä on sinulle.","Eikö sinulla ole kylmä?","Ollaan melkein perillä.","Tervetuloa kotiin!","Onko siellä ketään?","Nouse selkäni päälle!","Me pärjäämme! Mene!"],
+ pl:["Nareszcie!","Masz rozwiązane sznurowadło.","Wracajmy razem do domu.","Nie tędy.","Chce mi się jeść.","Nic ci nie jest?","To dla ciebie.","Nie zimno ci?","Już prawie jesteśmy.","Witajcie w domu!","Czy ktoś tam jest?","Właź na moje plecy!","Nic nam nie jest! Idź!"],
+ cs:["Konečně!","Máš rozvázanou tkaničku.","Pojďme spolu domů.","Tudy ne.","Mám hlad.","Nestalo se ti nic?","Tohle je pro tebe.","Není ti zima?","Už tam skoro jsme.","Vítejte doma!","Je tam někdo?","Vylez mi na záda!","Jsme v pořádku! Běž!"],
+ ru:["Наконец-то!","У тебя шнурок развязался.","Пойдём вместе домой.","Не туда.","Есть хочется.","Раны есть?","Это тебе.","Тебе не холодно?","Уже почти пришли.","С возвращением!","Есть кто-нибудь?","Залезай мне на спину!","Мы целы! Иди!"],
+ fil:["Sa wakas!","Nakalas ang sintas mo.","Sabay-sabay tayong umuwi.","Hindi diyan.","Gutom na ako.","May sugat ka ba?","Para sa iyo ito.","Hindi ka ba giniginaw?","Malapit na tayo.","Maligayang pag-uwi!","May tao ba riyan?","Tumuntong ka sa likod ko!","Ayos lang kami! Sige na!"],
+ ko:["드디어!","신발 끈 풀렸어.","같이 집에 가자.","그쪽 아니야.","배고프다.","다친 데 없어?","이건 네 거야.","안 추워?","거의 다 왔어.","어서 와!","거기 누구 있어요?","내 등을 밟고 올라가!","우린 괜찮아! 가!"],
+ zh:["终于！","你鞋带松了。","一起回家吧。","不是那边。","肚子饿了。","没受伤吧？","这是给你的。","你不冷吗？","就快到了。","欢迎回家！","有人吗？","踩着我的背上去！","我们没事！快走！"],
+ hi:["आख़िरकार!","तुम्हारे जूते का फ़ीता खुला है।","चलो, साथ घर चलें।","उधर नहीं।","भूख लगी है।","चोट तो नहीं लगी?","यह तुम्हारे लिए है।","ठंड तो नहीं लग रही?","बस पहुँचने वाले हैं।","घर में स्वागत है!","कोई है?","मेरी पीठ पर चढ़ो!","हम ठीक हैं! तुम जाओ!"],
+ he:["סוף סוף!","השרוך שלך פתוח.","בואו נחזור הביתה ביחד.","לא לשם.","בא לי לאכול.","אין פציעות?","זה בשבילך.","לא קר לך?","כמעט הגענו.","ברוכים הבאים הביתה!","יש שם מישהו?","תעלו לי על הגב!","אנחנו בסדר! תמשיכו!"]};
 const LANG={en:'英語',fr:'フランス語',de:'ドイツ語',it:'イタリア語',es:'スペイン語',nl:'オランダ語',sv:'スウェーデン語',no:'ノルウェー語',fi:'フィンランド語',pl:'ポーランド語',cs:'チェコ語',ru:'ロシア語',fil:'フィリピノ語',ko:'韓国語',zh:'中国語',hi:'ヒンディー語',he:'ヘブライ語'};
 const base=l=>String(l||'').toLowerCase().split('-')[0];
 const rtl=l=>/^(he|ar|fa|ur)$/.test(base(l));
@@ -51,6 +72,6 @@ let CHAT=null;
 function classify(ja){const s=String(ja||'');if(CHAT){if(CHAT.a.has(s))return 'chat';if(CHAT.b.has(s))return 'chat2'}for(const[k,re]of RULES)if(re.test(s))return k;return 'ok'}
 function setChat(pairs){CHAT={a:new Set(pairs.map(p=>p[0])),b:new Set(pairs.map(p=>p[1]))}}
 // 話す人（役者）の言葉で、その種類のせりふ。役者の候補一覧にせりふがあればそれを使う
-function line(actor,intent){const L=base(actor&&actor.lang),own=actor&&actor.lines&&actor.lines[intent];if(own)return own;const t=T[L];const i=K.indexOf(intent);return t&&i>=0?t[i]:MEANING[intent]||''}
-return {MEANING,K,T,LANG,classify,setChat,line,rtl,base,langName:l=>LANG[base(l)]||l};
+function line(actor,intent){const L=base(actor&&actor.lang),own=actor&&actor.lines&&actor.lines[intent];if(own)return own;const t=T[L];const j=K2.indexOf(intent);if(j>=0)return T2[L]?T2[L][j]:MEANING[intent];const i=K.indexOf(intent);return t&&i>=0?t[i]:MEANING[intent]||''}
+return {MEANING,K,T,K2,T2,LANG,classify,setChat,line,rtl,base,langName:l=>LANG[base(l)]||l};
 });
