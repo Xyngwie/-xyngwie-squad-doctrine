@@ -3629,7 +3629,7 @@ const PICT=(()=>{const C={R:'#e8402f',W:'#fffdf3',G:'#56b84a',Y:'#ffc93c',B:'#4f
   P.boost=['...G...','..GGG..','.GGGGG.','...G...','...G...','YYYYYYY','YYYYYYY'];P.safe=P.ok;P.shoot_obj=P.shoot_car;P.med=P.heal;P.chat2=P.chat;
   return (ctx,kind,x,y,s)=>{const g=P[kind]||P.ok;ctx.fillStyle='#0b0f11';ctx.fillRect(x-1,y-1,7*s+2,7*s+2);for(let j=0;j<7;j++)for(let i=0;i<7;i++){const c=C[g[j][i]];if(c){ctx.fillStyle=c;ctx.fillRect(x+i*s,y+j*s,s,s)}}}})();
 // その人の言葉で書く。ヘブライ語などは右から左
-function ltext(str,x,y,lang){if(Voice.rtl(lang)){ctx.save();ctx.direction='rtl';ctx.textAlign='right';ctx.fillText(str,x+ctx.measureText(str).width,y);ctx.restore()}else{ctx.textAlign='left';ctx.fillText(str,x,y)}}
+function ltext(str,x,y,lang,edge){if(edge){ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=edge}const put=(x,y)=>{if(edge)ctx.strokeText(str,x,y);ctx.fillText(str,x,y)};if(Voice.rtl(lang)){ctx.save();ctx.direction='rtl';ctx.textAlign='right';put(x+ctx.measureText(str).width,y);ctx.restore()}else{ctx.textAlign='left';put(x,y)}}
 let TR=false;
 const inRoom=p=>{const R=g.Lg.rooms.S.r;return p[0]>R[0]&&p[0]<R[2]&&p[1]>R[1]&&p[1]<R[3]};
 const segHit=(a,b,s)=>{const c=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return c(a,b,s[0])*c(a,b,s[1])<0&&c(s[0],s[1],a)*c(s[0],s[1],b)<0};
@@ -3708,7 +3708,7 @@ function draw(){const L=g.Lg;setView();ctx.setTransform(RS,0,0,RS,-Math.round(ca
     ctx.globalAlpha=1}
   for(const{b,m}of L2){const x=m.pos[0]*PX,fw=H,pw=H-4,w=ctx.measureText(b.text).width+14+fw+pw,lx=cam.x*PX+3,rx=cam.x*PX+VW-3,ty=cam.y*PX+3,by=cam.y*PX+VH-H-3;
     const bx=Math.max(lx,Math.min(rx-w,x-w/2));let y=Math.max(ty,Math.min(by,m.pos[1]*PX-44-H+6));const hit=()=>put.find(q=>bx<q[2]&&bx+w>q[0]&&y<q[3]&&y+H>q[1]);let q,up=true,n=0;while((q=hit())&&n++<8){y=up?q[1]-H-3:q[3]+3;if(y<ty){up=false;y=q[3]+3}}put.push([bx,y,bx+w,y+H]);
-    ctx.fillStyle=TAG[m.name];ctx.fillRect(bx-2,y-2,w+4,H+4);ctx.fillStyle='#fffdf3';ctx.fillRect(bx,y,w,H);const tx=Math.max(bx+6,Math.min(bx+w-6,x));if(y+H<m.pos[1]*PX-20){ctx.fillStyle=TAG[m.name];ctx.fillRect(tx-3,y+H,6,6)}const fi=face(g.who[m.name]);if(fi)ctx.drawImage(fi,bx,y,H,H);PICT(ctx,b.intent,bx+fw+5,y+(H-7*Math.floor((H-6)/7))/2,Math.floor((H-6)/7));ctx.fillStyle='#17191d';ltext(b.text,bx+7+fw+pw,y+F,b.lang)}}
+    /* 後ろのゾンビや味方が見えるように、下地は半透明。文字は白にふち取りで、どんな床の上でも読める */ctx.globalAlpha=.2;ctx.fillStyle='#0b0f11';ctx.fillRect(bx,y,w,H);ctx.globalAlpha=.65;ctx.strokeStyle=TAG[m.name];ctx.lineWidth=2;ctx.strokeRect(bx-1,y-1,w+2,H+2);const tx=Math.max(bx+6,Math.min(bx+w-6,x));if(y+H<m.pos[1]*PX-20){ctx.fillStyle=TAG[m.name];ctx.fillRect(tx-3,y+H,6,6)}const fi=face(g.who[m.name]);if(fi)ctx.drawImage(fi,bx,y,H,H);PICT(ctx,b.intent,bx+fw+5,y+(H-7*Math.floor((H-6)/7))/2,Math.floor((H-6)/7));ctx.globalAlpha=1;ctx.fillStyle='#fff';ltext(b.text,bx+7+fw+pw,y+F,b.lang,'#0b0f11')}}
   storyTop();
   // 照準
   if(mouse.in&&P.alive){const a=toWorld(mouse.x,mouse.y);ctx.strokeStyle='#fff8';ctx.lineWidth=1;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(P.pos[0]*PX,P.pos[1]*PX-12);ctx.lineTo(a[0]*PX,a[1]*PX);ctx.stroke();ctx.setLineDash([]);ctx.strokeStyle='#ffb547';ctx.strokeRect(a[0]*PX-6,a[1]*PX-6,12,12)}
