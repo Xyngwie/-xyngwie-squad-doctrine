@@ -100,7 +100,7 @@ function sheet(doc,kind,accent){const c=doc.createElement('canvas');c.width=W*3;
   for(let d=0;d<8;d++)for(let f=0;f<3;f++){const px=pixels(kind,d,f,accent);for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++)if(px[yy][xx]){x.fillStyle=px[yy][xx];x.fillRect(f*W+xx,d*H+yy,1,1)}}
   const cp=corpse(kind,accent);x.globalAlpha=.85;for(let yy=0;yy<W;yy++)for(let xx=0;xx<H;xx++)if(cp[yy][xx]){x.fillStyle=cp[yy][xx];x.fillRect(xx,H*8+yy-W/2+W/2,1,1)}
   return c}
-function makeSheets(doc){return {player:sheet(doc,'player','orange'),blue:sheet(doc,'trooper','blue'),teal:sheet(doc,'trooper','teal'),purple:sheet(doc,'trooper','purple'),zombie:sheet(doc,'zombie')}}
+function makeSheets(doc){return {player:sheet(doc,'player','orange'),blue:sheet(doc,'trooper','blue'),teal:sheet(doc,'trooper','teal'),purple:sheet(doc,'trooper','purple'),zombie:sheet(doc,'zombie'),guest:sheet(doc,'trooper','#ff9ec4')}}
 // 足もとを (x, y) に合わせて描く。scale はドットの倍率
 function draw(ctx,sh,dir,frame,x,y,scale){ctx.drawImage(sh,frame*W,dir*H,W,H,Math.round(x-W*scale/2),Math.round(y-(H-1)*scale),W*scale,H*scale)}
 function drawCorpse(ctx,sh,x,y,scale){ctx.drawImage(sh,0,H*8,H,W,Math.round(x-H*scale/2),Math.round(y-W*scale*.7),H*scale,W*scale)}

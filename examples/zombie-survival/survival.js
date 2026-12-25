@@ -12,6 +12,8 @@ function rayRect(a,b,r){let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];for(let k=0;
 const SQUAD_COLORS={'1α':'blue','1β':'teal','2α':'purple'};
 // 仲間の言葉（voices.js）と、各国語を話す役者の候補（cast.js）。ブラウザでは先に読んだ Voice・CAST、Node では require
 const Voice=typeof self!=='undefined'&&self.Voice||(typeof require!=='undefined'?require('./voices.js'):null);
+// 物語の3つの面（stages.js）
+const STG=typeof self!=='undefined'&&self.STAGES||(typeof require!=='undefined'?require('./stages.js'):null);
 const CASTS=typeof self!=='undefined'&&self.CAST||(typeof require!=='undefined'?require('./cast.js'):[]);
 
 // ---------- 地図：壁・歩ける所・ゾンビの道しるべ ----------
@@ -61,6 +63,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     pool:150,res:0,meds:1,
     player:{pos:[0,0],face:0,hp:6,max:6,mag:15,magMax:15,reload:0,cool:0,alive:true,step:0,moving:false},
     roster:[{name:'1α',hp:2,mag:30,alive:true},{name:'1β',hp:2,mag:30,alive:true},{name:'2α',hp:2,mag:30,alive:true}],
+    story:opt.story!==false&&!!STG,ch:-1,free:false,found:0,
     shop:null,shotsFx:[],corpses:[],gaps:{},booms:[],throws:[],bubbles:[],pending:[],heard:[],tactics:[]};
   // 隊員の名前は役者名鑑から。分隊モジュールの中では記号（1α など）のまま扱い、画面に出すときだけ置き換える
   g.who={};g.cast=[];
@@ -70,6 +73,8 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     const fresh=L.filter(c=>!used.has(Voice?Voice.base(c.lang):c.lang)&&(c.face||ACTORS.some(a=>a.id===c.id)));if(fresh.length)L=fresh;if(!L.length)L=CASTS;
     const want=opt.cast&&opt.cast[g.cast.length]&&CASTS.find(c=>c.id===opt.cast[g.cast.length]);const c=want||L[Math.floor(Math.random()*L.length)];
     const a=c?actor(c):ACTORS[Math.floor(Math.random()*ACTORS.length)];g.cast.push(a.id);g.who[k]=a;return a};
+  // 前に進んだ所から始める（ページが保存した章・仲間・物資）
+  if(g.story&&opt.load){const q=opt.load;g.tut=false;g.ch=Math.max(0,Math.min(3,q.ch|0));g.free=!!q.free;g.lv=g.free?Math.max(1,q.lv|0):g.ch;for(const k of ['res','pool','meds','kills','found'])if(q[k]>=0)g[k]=q[k]|0;g.pool=Math.max(120,g.pool);if(q.cast)opt=Object.assign({},opt,{cast:q.cast})}
   for(const m of g.roster)castFor(m.name);
   const nm=t=>String(t).replace(/1α|1β|2α/g,k=>g.who[k].call);g.nm=nm;
   const say=(msg,kind)=>{msg=nm(msg);g.log.push({t:g.t,kind:kind||'info',msg,n:g.logSeq=(g.logSeq||0)+1});if(g.log.length>200)g.log.splice(0,g.log.length-200)};
@@ -81,7 +86,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function startSession(ew,starts,posts){const L=Ace.world.toLevel(ew);
     // 出発点が渡す地図の歩ける所から外れていたら（窓ぎわなど）、いちばん近い歩ける所へ寄せる
     const A=Object.values(L.rooms).map(r=>r.r).concat(L.halls||[]);
-    starts=starts.map(p=>{if(A.some(r=>inRect(p,r,.3)))return p;let best=null,bd=1e9;for(const r of A){const q=[Math.max(r[0]+.5,Math.min(r[2]-.5,p[0])),Math.max(r[1]+.5,Math.min(r[3]-.5,p[1]))],d=dist(p,q);if(d<bd){bd=d;best=q}}return best||p});
+    if(ew.nodes)L.nodes=ew.nodes;starts=starts.map(p=>{if(A.some(r=>inRect(p,r,.3)))return p;let best=null,bd=1e9;for(const r of A){const q=[Math.max(r[0]+.5,Math.min(r[2]-.5,p[0])),Math.max(r[1]+.5,Math.min(r[3]-.5,p[1]))],d=dist(p,q);if(d<bd){bd=d;best=q}}return best||p});
     // World v1 は隊員の出発点が奇数だと1人足して2人組にそろえる。AI 3人にするため、ステージの形（公開の入力形式）で組を作り直す
     const alive=g.roster.filter(m=>m.alive),teams=[];
     for(let i=0;i<alive.length;i+=2){const two=alive.slice(i,i+2);teams.push({spawn:two.map((m,k)=>(starts[i+k]||starts[0]).slice()),plan:[],names:two.map(m=>m.name)})}
@@ -95,8 +100,8 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     g.S.events();g.S.decisions();g.snap=g.S.snapshot();g.sentEn=new Map();
     // リロード中・弾切れ中の隊員は、新しい任務でも撃てないまま残す（取っておいた弾倉を捨てない）。もういない隊員の分は予備の弾へ戻す
     const keep=g.reloadAI||{};g.reloadAI={};for(const n in keep){const r=keep[n],id=g.ids[n],m=g.roster.find(x=>x.name===n);
-      if(id!=null&&m&&m.alive){g.reloadAI[n]=r;g.S.disable(id,{seconds:Math.max(.1,r.t)*(g.rate||1),what:['fire'],why:r.kind==='reload'?'リロード！':'弾切れ。弾薬を拾ってくれ'})}else if(r.kind==='reload')g.pool+=r.fill}
-    if(alive.length===1&&!posts){gap('soloSquad','隊員が1人だけだと、分隊は任務を始めずにすぐ「全部終わった」とする（建物に入らない）');say(alive[0].name+'だけでは、分隊は建物に入らない（1人では任務を始めない）。夜明けに資源8で仲間を呼べる','bad')}}
+      if(id!=null&&m&&m.alive){g.reloadAI[n]=r;g.S.disable(id,{seconds:Math.max(.1,r.t)*(g.rate||1),what:['fire'],why:r.kind==='reload'?'リロード！':'弾切れ。弾薬を拾ってくれ'})}else if(r.kind==='reload')g.pool+=r.cost}
+    if(alive.length===1&&!posts){gap('soloSquad','隊員が1人だけだと、分隊は任務を始めずにすぐ「全部終わった」とする（建物に入らない）');say(alive[0].name+'だけでは、分隊は建物に入らない（1人では任務を始めない）。'+(g.story&&!g.free?'倒れた仲間のそばで「起こす」':'夜明けに資源8で仲間を呼べる'),'bad')}}
   // ---- 任務の割り当て：建物を1軒ずつ分隊に渡す。どの建物かは、プレイヤーに近い所から選ぶ ----
   // 片付けた建物は「扉の開いた部屋」のまま渡し、確認済みの印を付けるので、分隊は中を通り抜けられて、同じ所を確かめ直さない
   const alive=()=>g.snap.members.filter(m=>m.alive);
@@ -126,7 +131,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     if(f.kind==='attack'&&there){f.calm=g.zombies.some(z=>z.alive&&z.state==='hunt'&&dist(z.pos,f.pos)<8)?0:f.calm+dt;if(f.calm>2){g.flag=null;talk('lead',['制圧した！','ここは取った、次はどこだ？'],3);say('旗の場所を制圧した','good')}}}
   // 隊員からの旗：見た目だけの旗（通路・突入口・物資）と、分隊が実際に集まる迎撃の旗
   g.mates=[];function plant(key,who,label,pos,sec){const o=g.mates.find(m=>m.key===key);if(o){o.until=g.t+(sec||.3);if(dist(o.pos,pos)>.3){o.pos=pos.slice();o.t0=g.t}o.label=label;return}g.mates.push({key,who:who||speaker('near'),label,pos:pos.slice(),t0:g.t,until:g.t+(sec||.3)})}
-  function mateFlags(dt){g.mates=g.mates.filter(m=>m.until>g.t);if(g.phase!=='play')return;const M=alive(),P=g.player.pos;if(!M.length)return;
+  function mateFlags(dt){g.mates=g.mates.filter(m=>m.until>g.t);if(g.phase!=='play'||g.stg)return;const M=alive(),P=g.player.pos;if(!M.length)return;
     if(g.block.tutorial&&!g.gateOpen){if(g.blockT>=3){const inS=inRect(P,g.Lg.rooms.S.r),inK=P[1]<2&&P[0]>8;if(inS)plant('way','1α','扉を開けて',g.block.gate.at);else if(!inK)plant('way','1α','ここを通って',[8.5,1.9])}return}
     if(g.doorAt&&!g.flag)plant('door',g.leadName&&M.some(m=>m.name===g.leadName)?g.leadName:null,'突入口',g.doorAt);
     if(g.gateOpen&&every('lootflag',1)){if(!g.mates.some(m=>m.key==='loot')&&g.t>(g.lootT||0))for(const l of g.loot){if(l.kind==='res')continue;const id=g.G.roomAt(l.pos);if(id&&!g.bld.some(b=>b.clear&&b.rooms.includes(id)))continue;const m=M.find(m=>dist(m.pos,l.pos)<7&&g.G.los(m.pos,l.pos));if(!m||dist(P,l.pos)<2)continue;plant('loot',m.name,l.kind==='ammo'?'弾がある':'救急だ',l.pos,9);g.lootT=g.t+18;g.lootAt=l;talk(m.name,l.kind==='ammo'?['ここに弾があるぞ！','弾だ、拾っておけ！']:['救急キットだ、持っていけ！'],2);break}}
@@ -144,9 +149,11 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function beginMissions(base,first,starts,quiet){g.mBase=base;g.bld=buildings(base);g.quietStart=quiet;if(starts)g.snap={members:g.roster.filter(m=>m.alive).map((m,i)=>({name:m.name,alive:true,pos:starts[i]||starts[0]}))};
     const b=first?g.bld.find(x=>x.id===first):pickBuilding();startMission(b,starts)}
   const inB=(p,b)=>b.rooms.some(id=>inRect(p,g.mBase.rooms[id].rect));
-  function missions(dt){g.doorAt=null;if(!g.bld||g.phase!=='play')return;const M=alive(),P=g.player.pos,b=g.cur;if(!M.length)return;
+  function missions(dt){g.doorAt=null;if(g.stg){storyTick(dt);return}if(!g.bld||g.phase!=='play')return;const M=alive(),P=g.player.pos,b=g.cur;if(!M.length)return;
     if(g.flag&&!(g.flag.b&&!g.flag.b.clear)&&!(g.flag.kind==='attack'&&g.flag.b)){if(g.post!==g.flag)startPosts(g.flag);postStep(dt);return}
     if(g.post){g.post=null;const n=pickBuilding();if(!n){say('区画の建物をすべて確かめた。夜明けだ','good');openShop();return}startMission(n);return}
+    // 物語では、倒れた仲間を起こせるので、1人になっても夜明けにしない
+    if(g.story&&!g.free&&M.length<2){if(Object.keys(g.downs).length){g.hint='倒れた仲間のそばで「起こす」を押そう';g.hintT=1}return}
     if(M.length<2&&g.S.done){openShop();return}
     if(!b)return;g.mT+=dt;
     if(!b.clear){const d=doorOf(b,M.length?M[0].pos:P);if(!inB(P,b))g.doorAt=doorOf(b,P);
@@ -183,7 +190,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     const P=g.player,M=alive();
     if(g.gateOpen&&M.length){const hunt=g.zombies.filter(z=>z.alive&&z.state==='hunt'),d=Math.min(...M.map(m=>dist(m.pos,P.pos)));
       if(hunt.filter(z=>dist(z.pos,P.pos)<9).length>=5&&every('horde',14))talk('near',['数が多いぞ、固まれ！','囲まれるな、下がりながら撃て！','群れだ！ まとめて吹き飛ばすか？'],2);
-      if(d>13&&every('far',12))talk('near',['どこだ？ 離れるな！','置いていくなよ！','1人で行くな、今追いかける！'],2);
+      if(d>13&&!g.stg&&every('far',12))talk('near',['どこだ？ 離れるな！','置いていくなよ！','1人で行くな、今追いかける！'],2);
       if(P.hp<=2&&P.alive&&every('low',10))talk('near',g.meds>0?['救急キットを使え！']:['無理するな、俺の後ろへ！'],3);
       if(M.length>1&&g.t-V.last>5&&!hunt.some(z=>dist(z.pos,P.pos)<8)&&every('chat',11)){const c=CHAT.filter(x=>!(V.line[x[0]]>g.t-90)),q=c[Math.floor(rnd()*c.length)];if(q){const a=talk('near',[q[0]],1);talk('other',[q[1]],1,1.9,a)}}}
     V.queue=V.queue.filter(q=>q.until>g.t);V.queue.sort((a,b)=>b.pri-a.pri);
@@ -193,12 +200,14 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
 
   // ---- 自動照準：撃てる相手のうち、いちばん近いゾンビ。向き（dir）があれば、その向きにいる相手を優先する ----
   function autoTarget(range,dir){const P=g.player;let best=null,bs=1e9;const ang=p=>{const v=[p[0]-P.pos[0],p[1]-P.pos[1]],l=Math.hypot(v[0],v[1])||1,m=Math.hypot(dir[0],dir[1])||1;return Math.acos(Math.max(-1,Math.min(1,(v[0]*dir[0]+v[1]*dir[1])/l/m)))};
-    for(const z of g.zombies){if(!z.alive)continue;const d=dist(z.pos,P.pos);if(d>range||g.G.rayStop(P.pos,z.pos)<.999)continue;let c=d;if(dir){const a=ang(z.pos);if(a>.7)continue;c=d+a*8}if(z.id===g.lockId)c-=1.2;if(c<bs){bs=c;best=z}}
+    for(const z of g.zombies){if(!z.alive)continue;const d=dist(z.pos,P.pos);if(d>range||z.hold||!P.up&&g.G.rayStop(P.pos,z.pos)<.999||P.up&&veiled(z.pos))continue;let c=d;if(dir){const a=ang(z.pos);if(a>.7)continue;c=d+a*8}if(z.id===g.lockId)c-=1.2;if(c<bs){bs=c;best=z}}
     if(dir&&best){const az=ang(best.pos);for(const v of g.devices)if(v.ready&&dist(v.pos,P.pos)<range&&ang(v.pos)<Math.min(az,.18))return null}
     return best}
   g.autoTarget=autoTarget;
   function startBlock(){
-    const b=g.tut?BLOCKS.tutorial:BLOCKS[g.lv%BLOCKS.length];g.block=b;const w=b.world||b;g.world=w;g.bld=null;g.cur=null;g.flag=null;g.post=null;g.mates=[];g.lootAt=null;g.doorAt=null;g.lockId=null;g.tickAcc=0;g.night=g.tut?0:g.lv+1;
+    if(g.story&&!g.tut&&g.ch<0)g.ch=0;const b=g.tut?BLOCKS.tutorial:g.story?(g.free?[BLOCKS[1],BLOCKS[2],BLOCKS[0]][(g.lv-1)%3]:STG.story[g.ch]||BLOCKS[0]):BLOCKS[g.lv%BLOCKS.length];
+    g.stg=null;g.goal=null;g.act=null;g.downs={};g.upM={};g.safeM={};g.slowM={};g.veils={};g.sounds=[];g.crane=null;g.lamp=null;g.ladder=null;g.endDots=null;g.count=null;g.dawn=null;g.invul=false;g.guest=null;g.shakeT=0;g.player.up=false;g.sceneNext=null;if(b.stage){startStage(b,g.fromPhase||0);g.fromPhase=0;return}
+    g.fromPhase=0;g.block=b;const w=b.world||b;g.world=w;g.bld=null;g.cur=null;g.flag=null;g.post=null;g.mates=[];g.lootAt=null;g.doorAt=null;g.lockId=null;g.tickAcc=0;g.night=g.tut?0:g.lv+1;
     g.Lg=Ace.world.toLevel(w);g.fences=(b.fences||[]).map(f=>Object.assign({},f));g.G=geometry(w,g.Lg,g.fences);g.gateOpen=!b.gate;
     g.phaseI=0;if(b.phases)startSession(b.phases[0],b.phases[0].squad.start);else{g.player.pos=w.player.slice();beginMissions(b,null,b.squad.start,true)}
     g.player.pos=w.player.slice();g.player.face=0;g.player.alive=g.player.hp>0;
@@ -212,8 +221,8 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
       const nz=Math.min(4,1+(g.lv>0&&rnd()<.5?1:0)+Math.floor(g.lv/2)+(area>110?1:0));for(let k=0;k<nz;k++)addZombie(g.G.randomIn(r,rnd),'dormant');
       const nl=2+(rnd()<.5?1:0);for(let k=0;k<nl;k++){const x=rnd();addLoot(g.G.randomIn(r,rnd),x<.45?'ammo':x<.85?'res':'med')}}
     for(const h of g.Lg.halls){if(rnd()<.6)addLoot(g.G.randomIn(h,rnd),rnd()<.5?'ammo':'res')}}
-    say(b.tutorial?'避難所。仲間3人と小部屋にいる。窓の外からゾンビが来る':'夜'+g.night+'：'+w.name+'。隊員は建物を1軒ずつ確かめる。あなたは物資を拾い、ゾンビを倒して生き延びる','good');
-    if(b.zombies&&g.waveAt<=0)script();if(b.tutorial)tutorialHint(0,{})}
+    say(b.tutorial?'避難所。仲間3人と小部屋にいる。窓の外からゾンビが来る':(g.story&&!g.free?'第1章：':'夜'+g.night+'：')+w.name+'。隊員は建物を1軒ずつ確かめる。あなたは物資を拾い、ゾンビを倒して生き延びる','good');
+    if(b.zombies&&g.waveAt<=0)script();if(b.tutorial)tutorialHint(0,{});if(g.free)placeGuest()}
   // 閉ざされた扉を開ける：地図が変わるので、分隊には開いたあとの地図で任務を渡し直す（途中で地図を変える口がない）
   function openGate(){const b=g.block;if(g.gateOpen||!b.gate)return;g.gateOpen=true;g.fences=g.fences.filter(f=>f.until!==b.gate.id);g.G=geometry(g.world,g.Lg,g.fences);g.flowD=null;
     gap('mapChange','任務の途中で地図を変えられない（扉を開ける・バリケードを外す）。新しい地図で任務を渡し直した');
@@ -245,7 +254,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   // 押されているとき、周りの物を使うかを窓口の案（game/env-tactics.js）に決めてもらい、ゲームの決まりで実行する
   function envTactics(dt){if(!g.env||g.phase!=='play'||g.block.tutorial&&(!g.gateOpen||g.blockT<(g.block.envFrom||0)))return;g.envT-=dt;if(g.envT>0)return;g.envT=.25;
     const O=g.S.orders();const members=g.snap.members.filter(m=>m.alive).map(m=>{const r=g.roster.find(x=>x.name===m.name),o=O.find(x=>x.id===m.id);return{id:m.id,name:m.name,pos:m.pos,alive:true,canFire:!!r&&r.mag>0&&!g.reloadAI[m.name]&&!(o&&o.cannot&&o.cannot.fire),carry:{bomb:r?r.bomb:0}}});
-    const D=g.env.decide({t:g.t,members,friends:g.player.alive?[{pos:g.player.pos,name:'あなた'}]:[],enemies:g.zombies.filter(z=>z.alive&&z.state==='hunt').map(z=>({id:z.id,pos:z.pos,alive:true})),
+    const D=g.env.decide({t:g.t,members,friends:g.player.alive&&!g.player.up?[{pos:g.player.pos,name:'あなた'}]:[],enemies:g.zombies.filter(z=>z.alive&&z.state==='hunt').map(z=>({id:z.id,pos:z.pos,alive:true})),
       devices:g.devices.filter(d=>d.ready),carried:{bomb:{label:'爆弾',radius:3}},ammo:g.pool,los:(a,b)=>g.G.los(a,b)});
     for(const d of D){const m=g.snap.members.find(x=>x.id===d.memberId);if(!m)continue;
       const short=d.use==='throw'?'爆弾を投げる！':d.label+'を撃つ！ 下がれ！';g.S.disable(d.memberId,{seconds:.8*(g.rate||1),what:['fire'],why:short});bubble(m.name,short,2.4,3,{intent:d.use==='throw'?'bomb':(/car/.test(String((g.devices.find(x=>x.id===d.deviceId)||{}).kind))?'shoot_car':'shoot_obj'),at:{p:d.at.slice()}});say(d.why,'tactic');g.tactics.push({who:m.name,ja:nm(d.why),t:g.t});g.marks.push({pos:d.at.slice(),r:d.radius,t:1.3});
@@ -256,7 +265,7 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     if(dv.kind==='car')for(const o of g.devices)if(o.ready&&o.kind==='car'&&dist(o.pos,dv.pos)<dv.radius+1.5)g.pending.push({t:.35,dev:o})}
   function explode(at,r,kind){g.booms.push({pos:at.slice(),r,t:0,dur:kind==='car'||kind==='bomb'?.7:.5,kind});noise(at,20);let n=0;
     for(const z of g.zombies)if(z.alive&&dist(z.pos,at)<=r){z.hp-=8;if(z.hp<=0){killZombie(z);n++}}
-    if(g.player.alive&&dist(g.player.pos,at)<=r){g.player.hp-=2;say('爆発に巻き込まれた（残り'+Math.max(0,g.player.hp)+'）','bad');if(g.player.hp<=0)g.player.alive=false}
+    if(g.player.alive&&!g.player.up&&dist(g.player.pos,at)<=r){g.player.hp-=2;say('爆発に巻き込まれた（残り'+Math.max(0,g.player.hp)+'）','bad');if(g.player.hp<=0)g.player.alive=false}
     for(const m of g.snap.members)if(m.alive&&dist(m.pos,at)<=r)hurtMember(m.id,'爆発に巻き込まれた');
     if(n)say(n+'体をまとめて倒した','good');if(n>=3&&g.gateOpen)talk('near',['見たか、'+n+'体まとめてだ！','ははっ、吹っ飛んだぞ！','これだから爆弾はやめられない'],3,.6)}
   function effects(dt){for(const p of g.pending)p.t-=dt;const go=g.pending.filter(p=>p.t<=0);g.pending=g.pending.filter(p=>p.t>0);for(const p of go)trigger(p.dev,p.by);
@@ -265,48 +274,50 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function addLoot(p,kind){const amt=kind==='ammo'?25+Math.floor(rnd()*3)*5:kind==='res'?1+Math.floor(rnd()*3):1;g.loot.push({kind,pos:p,amt})}
 
   // 生きている「こちら側」：プレイヤーとAI隊員
-  function targets(){const out=[];if(g.player.alive)out.push({who:'player',pos:g.player.pos});for(const m of g.snap.members)if(m.alive)out.push({who:m.id,pos:m.pos});return out}
-  function noise(p,r){for(const z of g.zombies){if(!z.alive||z.state!=='dormant')continue;const d=dist(z.pos,p);if(d<r/2||d<r&&g.G.los(z.pos,p))z.state='hunt'}}
+  function targets(){const out=[];if(g.player.alive&&!g.player.up)out.push({who:'player',pos:g.player.pos});for(const m of g.snap.members)if(m.alive&&!(g.upM&&g.upM[m.name]))out.push({who:m.id,pos:m.pos});return out}
+  function noise(p,r){for(const z of g.zombies){if(!z.alive||z.state!=='dormant'||z.hold)continue;const d=dist(z.pos,p);if(d<r/2||d<r&&g.G.los(z.pos,p))z.state='hunt'}}
 
-  function hurtMember(id,how){g.S.hit(id);const m=g.S.snapshot().members.find(x=>x.id===id);if(m){if(!m.alive)say(m.name+(how?'が'+how+'て倒れた':'がゾンビに倒された'),'bad');else{say(m.name+(how?'が'+how+'て負傷':'がかまれて負傷'),'bad');const k=talk(m.name,['痛っ、かまれた！','くそ、やられた！'],3);talk('near',['しっかりしろ！','まだ動けるか？'],2,1,k)}if(!m.alive)talk('near',['くそっ、'+m.name+'がやられた！',m.name+'！ 返事をしろ！'],3,.2,m.name)}syncRoster(g.S.snapshot())}
+  function hurtMember(id,how){{const q=g.snap.members.find(x=>x.id===id);if(q&&g.safeM&&g.safeM[q.name])return}g.S.hit(id);const m=g.S.snapshot().members.find(x=>x.id===id);if(m&&!m.alive&&g.story&&!g.free&&!g.tut)g.downs[m.name]=m.pos.slice();if(m){if(!m.alive)say(m.name+(how?'が'+how+'て倒れた':'がゾンビに倒された'),'bad');else{say(m.name+(how?'が'+how+'て負傷':'がかまれて負傷'),'bad');const k=talk(m.name,['痛っ、かまれた！','くそ、やられた！'],3);talk('near',['しっかりしろ！','まだ動けるか？'],2,1,k)}if(!m.alive)talk('near',['くそっ、'+m.name+'がやられた！',m.name+'！ 返事をしろ！'],3,.2,m.name)}syncRoster(g.S.snapshot())}
   // 隊員の体力と生死はモジュールの記録に合わせる（手当てで持ち直すこともある）
   function syncRoster(snap){for(const m of snap.members){const r=g.roster.find(x=>x.name===m.name);if(r){r.alive=m.alive;r.hp=m.alive?m.hp:0}}}
 
   function updateZombies(dt){const T=targets();g.flowT-=dt;if(g.flowT<=0||!g.flowD){g.flowD=g.G.flow(T.map(x=>x.pos));g.flowT=.4}
-    for(const z of g.zombies){if(!z.alive)continue;
+    for(const z of g.zombies){if(!z.alive||z.hold)continue;
       let best=null,bd=1e9;for(const x of T){const d=dist(x.pos,z.pos);if(d<bd){bd=d;best=x}}
-      if(z.state==='dormant'){if(best&&bd<7&&g.G.los(z.pos,best.pos))z.state='hunt';else continue}
+      if(z.state==='dormant'){if(best&&bd<(z.deep?1.3:7)&&g.G.los(z.pos,best.pos))z.state='hunt';else continue}
       if(!best)continue;z.tgt=best.who;
       let dir;if(z.march&&(z.marchT-=dt)>0&&bd>3&&dist(z.pos,z.march)>.8)dir=[z.march[0]-z.pos[0],z.march[1]-z.pos[1]];else if(bd<4&&g.G.los(z.pos,best.pos))dir=[best.pos[0]-z.pos[0],best.pos[1]-z.pos[1]];
       else{const G=g.G,i=G.cellOf(z.pos),gx=i%G.GW,gy=(i/G.GW)|0;let bj=-1,bv=g.flowD[i];for(let k=0;k<8;k++){if(!(G.link[i]>>k&1))continue;const j=(gy+G.NB[k][1])*G.GW+gx+G.NB[k][0];if(g.flowD[j]<bv){bv=g.flowD[j];bj=j}}
         const lure=z.lure||g.block.lure;if(g.flowD[i]>1e8&&lure)bj=-2;
+        // 物語の面では、物のきわに引っかかったゾンビを、いちばん近い歩ける所へ戻す
+        if(g.stg&&g.flowD[i]>1e8){let bd2=9;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const nx=gx+x,ny=gy+y;if(nx<0||ny<0||nx>=G.GW||ny>=G.GH)continue;const j=ny*G.GW+nx;if(g.flowD[j]<1e8&&Math.hypot(x,y)<bd2&&G.los(z.pos,[(nx+.5)*CELL,(ny+.5)*CELL])){bd2=Math.hypot(x,y);bj=j}}}
         dir=bj===-2?[lure[0]-z.pos[0],lure[1]-z.pos[1]]:bj<0?[best.pos[0]-z.pos[0],best.pos[1]-z.pos[1]]:[((bj%G.GW)+.5)*CELL-z.pos[0],(((bj/G.GW)|0)+.5)*CELL-z.pos[1]]}
       const l=Math.hypot(dir[0],dir[1]);if(bd>.7&&l>1e-6){const sp=z.speed*dt;z.pos[0]+=dir[0]/l*sp;z.pos[1]+=dir[1]/l*sp;z.face=Math.atan2(dir[1],dir[0]);z.step+=dt*z.speed*3;collide(g.G,z.pos,ZR)}
       else if(l>1e-6)z.face=Math.atan2(dir[1],dir[0]);
       // ゾンビどうしは少し離れる
       for(const o of g.zombies){if(o===z||!o.alive)continue;const v=[z.pos[0]-o.pos[0],z.pos[1]-o.pos[1]],d=Math.hypot(v[0],v[1]);if(d>0&&d<.55){z.pos[0]+=v[0]/d*(.55-d)*.5;z.pos[1]+=v[1]/d*(.55-d)*.5}}
-      z.atk-=dt;if(bd<.8&&z.atk<=0){z.atk=best.who==='player'?1.6:2.0;if(best.who==='player'){g.player.hp=Math.max(g.block.tutorial&&(!g.gateOpen||g.blockT<15)?1:0,g.player.hp-1);say('ゾンビにかまれた（残り'+Math.max(0,g.player.hp)+'）','bad');if(every('bite',4))talk('near',['大丈夫か！','下がれ、援護する！','かまれたぞ、離れろ！'],3);if(g.player.hp<=0){g.player.alive=false}}else if(rnd()<.45)hurtMember(best.who);else if(rnd()<.3)say('ゾンビの腕を振りほどいた','info')}}}
+      z.atk-=dt;if(bd<.8&&z.atk<=0&&!(best.who==='player'&&g.invul)&&(!g.stg||g.G.los(z.pos,best.pos))){z.atk=best.who==='player'?1.6:2.0;if(best.who==='player'){g.player.hp=Math.max(g.block.tutorial&&(!g.gateOpen||g.blockT<15)?1:0,g.player.hp-1);say('ゾンビにかまれた（残り'+Math.max(0,g.player.hp)+'）','bad');if(every('bite',4))talk('near',['大丈夫か！','下がれ、援護する！','かまれたぞ、離れろ！'],3);if(g.player.hp<=0){g.player.alive=false}}else if(rnd()<.45)hurtMember(best.who);else if(rnd()<.3)say('ゾンビの腕を振りほどいた','info')}}}
 
-  function horde(dt){if(g.phase!=='play'||g.block.tutorial||!g.bld)return;g.hordeT-=dt;if(g.hordeT>0)return;const P=g.player.pos,F=g.G.flow([P]);
+  function horde(dt){if(g.phase!=='play'||g.block.tutorial||g.stg||!g.bld)return;g.hordeT-=dt;if(g.hordeT>0)return;const P=g.player.pos,F=g.G.flow([P]);
     // 来る場所：プレイヤーまでの道のりが14〜22mの、画面の外の道
     let best=null,bs=1e9;for(let k=0;k<60;k++){const h=g.Lg.halls[Math.floor(rnd()*g.Lg.halls.length)],p=g.G.randomIn(h,rnd),d=F[g.G.cellOf(p)]*CELL;if(d>1e6||g.G.roomAt(p)||g.G.los(p,P)&&d<13)continue;const c=Math.abs(d-17);if(c<bs){bs=c;best=p}}
     if(!best){g.hordeT=3;return}g.hordeT=24+rnd()*8;const n=8+Math.min(4,g.lv);for(let k=0;k<n;k++){addZombie([best[0]+(rnd()-.5)*1.8,best[1]+(rnd()-.5)*1.8],'hunt');const z=g.zombies[g.zombies.length-1];z.speed=1.25;z.horde=true;z.runner=false;collide(g.G,z.pos,ZR)}
     talk('near',['群れが来るぞ！ 固まってる、爆弾の出番だ！','足音が多い……群れだ！','うじゃうじゃ来るぞ、構えろ！'],3);say('ゾンビの群れが来る','bad');mateDefend()}
-  function spawnTrickle(dt){horde(dt);if(g.phase!=='play'||g.block.tutorial&&!g.gateOpen)return;g.spawnT-=dt;const cap=6+g.lv*2,alive=g.zombies.filter(z=>z.alive&&z.state==='hunt').length;
+  function spawnTrickle(dt){horde(dt);if(g.phase!=='play'||g.stg||g.block.tutorial&&!g.gateOpen)return;g.spawnT-=dt;const cap=6+g.lv*2,alive=g.zombies.filter(z=>z.alive&&z.state==='hunt').length;
     if(g.spawnT<=0){g.spawnT=Math.max(2.5,8-g.lv*.8)*(.7+rnd()*.6);if(alive<cap){const SP=g.block.spawns||g.world.spawns;const sp=SP[Math.floor(rnd()*SP.length)];addZombie([sp[0]+(rnd()-.5),sp[1]+(rnd()-.5)],'hunt')}}}
 
   // AI隊員の弾：撃った数だけ減らし、空になったらリロード（外のゲームの決まりなので disable で知らせる）
   function aiAmmo(dt){for(const name in g.reloadAI){const r=g.reloadAI[name];
     // 倒れた隊員のリロードは取りやめ、取っておいた弾を予備へ戻す（あとで同じ名前の新しい仲間に引き継がない）
-    if(!(g.roster.find(x=>x.name===name)||{}).alive){if(r.kind==='reload')g.pool+=r.fill;delete g.reloadAI[name];continue}
+    if(!(g.roster.find(x=>x.name===name)||{}).alive){if(r.kind==='reload')g.pool+=r.cost;delete g.reloadAI[name];continue}
     r.t-=dt;if(r.t<=0){const m=g.roster.find(x=>x.name===name);if(r.kind==='reload'&&m)m.mag=r.fill;delete g.reloadAI[name]}}
     for(const m of g.roster){if(!m.alive||g.reloadAI[m.name]||m.mag>0)continue;const id=g.ids[m.name];if(id==null)continue;
-      if(g.pool>0){const fill=Math.min(30,g.pool);g.pool-=fill;g.reloadAI[m.name]={t:2.2,kind:'reload',fill};g.S.disable(id,{seconds:2.2*(g.rate||1),what:['fire'],why:'リロード！'})}
+      if(g.pool>0){const fill=Math.min(30,g.pool),cost=g.stg?Math.ceil(fill/2):fill;g.pool-=cost;g.reloadAI[m.name]={t:2.2,kind:'reload',fill,cost};g.S.disable(id,{seconds:2.2*(g.rate||1),what:['fire'],why:'リロード！'})}
       else{g.reloadAI[m.name]={t:4,kind:'empty'};g.S.disable(id,{seconds:4*(g.rate||1),what:['fire'],why:'弾切れ。弾薬を拾ってくれ'});if(rnd()<.3)say(m.name+'：「弾切れだ、弾薬を頼む！」','bad')}}}
 
   function resolveShots(){for(const sh of g.S.shots()){const m=g.snap.members.find(x=>x.id===sh.by);if(!m)continue;const r=g.roster.find(x=>x.name===m.name);
       if(!r||r.mag<=0||g.reloadAI[r.name]||rnd()>1/(g.rate||1))continue;r.mag--;const z=g.zombies.find(x=>x.id===sh.at);noise(m.pos,12);if(!z||!z.alive)continue;
-      const hit=rnd()<sh.p;const end=hit?z.pos.slice():[z.pos[0]+(rnd()-.5)*1.4,z.pos[1]+(rnd()-.5)*1.4];const t=hit?1:g.G.rayStop(m.pos,end);
+      const hit=rnd()<sh.p*(g.slowM&&g.slowM[r.name]||1);const end=hit?z.pos.slice():[z.pos[0]+(rnd()-.5)*1.4,z.pos[1]+(rnd()-.5)*1.4];const t=hit?1:g.G.rayStop(m.pos,end);
       const to=[m.pos[0]+(end[0]-m.pos[0])*t,m.pos[1]+(end[1]-m.pos[1])*t];g.shotsFx.push({a:m.pos.slice(),b:to,t:.08,ai:true});
       // 見えているか・当たるかはモジュールの見立て（p）に任せる。壁の見え方の差で弾が消えないように、当たりは壁で止めない
       if(hit){z.hp--;if(z.hp<=0)killZombie(z,m.name)}}}
@@ -315,21 +326,21 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
   function playerUpdate(dt,inp){const P=g.player;if(!P.alive)return;
     // 移動：キー（上下左右）か、スティックの向きと倒し具合（inp.move = [x, y]、長さ1まで）
     let mx=(inp.right?1:0)-(inp.left?1:0),my=(inp.down?1:0)-(inp.up?1:0);if(inp.move){mx=inp.move[0];my=inp.move[1]}const l=Math.hypot(mx,my);P.moving=l>.05;
-    if(P.moving){const sp=3.6*dt*Math.min(1,inp.move?l:1);P.pos[0]+=mx/l*sp;P.pos[1]+=my/l*sp;collide(g.G,P.pos,PR);P.step+=dt*8}
+    if(P.moving){const sp=3.6*dt*Math.min(1,inp.move?l:1);{const px=P.pos[0],py=P.pos[1];P.pos[0]+=mx/l*sp;P.pos[1]+=my/l*sp;if(P.up){if(!onTop(P.pos)){const nx=P.pos[0],ny=P.pos[1];P.pos[1]=py;if(!onTop(P.pos)){P.pos[0]=px;P.pos[1]=ny;if(!onTop(P.pos))P.pos[1]=py}}}else collide(g.G,P.pos,PR)}P.step+=dt*8}
     if(inp.aim)P.face=Math.atan2(inp.aim[1]-P.pos[1],inp.aim[0]-P.pos[0]);
     P.cool-=dt;if(P.reload>0){P.reload-=dt;if(P.reload<=0){const fill=Math.min(P.magMax-P.mag,g.pool);P.mag+=fill;g.pool-=fill}}
     if(inp.reload&&P.reload<=0&&P.mag<P.magMax&&g.pool>0)P.reload=1.4;
-    if(inp.fire&&P.cool<=0&&P.reload<=0){if(P.mag>0){P.mag--;P.cool=.14;const a=P.face+(rnd()-.5)*.07,far=[P.pos[0]+Math.cos(a)*22,P.pos[1]+Math.sin(a)*22];let t=g.G.rayStop(P.pos,far),hz=null;
-        for(const z of g.zombies){if(!z.alive)continue;const d=[far[0]-P.pos[0],far[1]-P.pos[1]],q=[z.pos[0]-P.pos[0],z.pos[1]-P.pos[1]],L2=d[0]*d[0]+d[1]*d[1],u=(q[0]*d[0]+q[1]*d[1])/L2;if(u<0||u>t)continue;const c=[P.pos[0]+d[0]*u,P.pos[1]+d[1]*u];if(dist(c,z.pos)<.38){t=u;hz=z}}
+    if(inp.fire&&P.cool<=0&&P.reload<=0){if(P.mag>0){P.mag--;P.cool=.14;const a=P.face+(rnd()-.5)*.07,far=[P.pos[0]+Math.cos(a)*22,P.pos[1]+Math.sin(a)*22];let t=P.up?1:g.G.rayStop(P.pos,far),hz=null;
+        for(const z of g.zombies){if(!z.alive||P.up&&veiled(z.pos))continue;const d=[far[0]-P.pos[0],far[1]-P.pos[1]],q=[z.pos[0]-P.pos[0],z.pos[1]-P.pos[1]],L2=d[0]*d[0]+d[1]*d[1],u=(q[0]*d[0]+q[1]*d[1])/L2;if(u<0||u>t)continue;const c=[P.pos[0]+d[0]*u,P.pos[1]+d[1]*u];if(dist(c,z.pos)<.38){t=u;hz=z}}
         const end=[P.pos[0]+(far[0]-P.pos[0])*t,P.pos[1]+(far[1]-P.pos[1])*t];g.shotsFx.push({a:P.pos.slice(),b:end,t:.06});noise(P.pos,12);
-        if(!hz)for(const dv of g.devices){if(!dv.ready)continue;if(dv.kind==='car'){const R=dv.rect;if(end[0]>R[0]-.05&&end[0]<R[2]+.05&&end[1]>R[1]-.05&&end[1]<R[3]+.05){dv.hp--;if(dv.hp<=0)g.pending.push({t:.05,dev:dv,by:'あなた'});break}}
+        if(!hz)for(const dv of g.devices){if(!dv.ready)continue;if(dv.kind==='car'||dv.kind==='gas'){const R=dv.rect;if(end[0]>R[0]-.05&&end[0]<R[2]+.05&&end[1]>R[1]-.05&&end[1]<R[3]+.05){dv.hp--;if(dv.hp<=0)g.pending.push({t:.05,dev:dv,by:'あなた'});break}}
           else{const d=[end[0]-P.pos[0],end[1]-P.pos[1]],q=[dv.pos[0]-P.pos[0],dv.pos[1]-P.pos[1]],L2=d[0]*d[0]+d[1]*d[1],u=(q[0]*d[0]+q[1]*d[1])/L2;if(u>0&&u<=1&&dist([P.pos[0]+d[0]*u,P.pos[1]+d[1]*u],dv.pos)<.45){g.pending.push({t:.05,dev:dv,by:'あなた'});break}}}
         if(hz){hz.hp--;hz.state='hunt';if(hz.hp<=0)killZombie(hz,'あなた')}}
       else if(g.pool>0&&P.reload<=0)P.reload=1.4}
     if(inp.heal&&g.meds>0&&P.hp<P.max){g.meds--;P.hp=Math.min(P.max,P.hp+3);say('救急キットを使った（体力'+P.hp+'）','good')}
     // 物資を拾う（AI隊員が上を通っても拾う。拾う指示を出す口はないので、通りがかりだけ）
     const pickers=[{name:'あなた',pos:P.pos}].concat(g.snap.members.filter(m=>m.alive).map(m=>({name:m.name,pos:m.pos})));
-    for(let i=g.loot.length-1;i>=0;i--){const it=g.loot[i];const who=pickers.find(x=>dist(x.pos,it.pos)<.7);if(!who)continue;
+    for(let i=g.loot.length-1;i>=0;i--){const it=g.loot[i];const who=pickers.find(x=>dist(x.pos,it.pos)<.7&&!(x.name==='あなた'?P.up:g.upM&&g.upM[x.name]));if(!who)continue;
       if(who.name!=='あなた'&&it.kind==='med')continue;
       g.loot.splice(i,1);if(who.name==='あなた'&&every('loot',6))talk('near',it.kind==='ammo'?['弾だ、助かる！','これでまだ戦える']:it.kind==='res'?['それ、使えそうだな','いい物を見つけたな']:['薬か、ついてるな'],1,.2);if(it.kind==='ammo'){g.pool+=it.amt;say(who.name+'が弾薬'+it.amt+'発を拾った','good')}else if(it.kind==='res'){g.res+=it.amt;say(who.name+'が資源'+it.amt+'を拾った','good')}else{g.meds++;say('救急キットを拾った','good')}}}
 
@@ -342,17 +353,18 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
      g.S.setEnemies(send);g.sentEn=now;if(send.length>inc.length)gap('retire','setEnemies は渡さなかった敵を消さない。任務の外へ出たゾンビは「倒れた」として伝えて外した')}
     // 分隊の歩く速さは約1.7m/秒で、プレイヤー（3.6m/秒）の半分しかない。速さを変える口がないので、時間を速く進めて合わせる。撃つ量は resolveShots で元の速さに戻す
     g.rate=!g.gateOpen?1:g.S.orders().some(o=>o.fireAt!=null)?1.7:2.2;if(g.gateOpen)gap('speed','隊員の歩く速さをゲームに合わせて変えられない。分隊の時間を速く進めて代わりにした');
+    if(g.stg&&g.rate>1.7&&g.stg.lag>5)g.rate=3.2;   // 遅れた仲間は、少し速く追いつかせる
     g.tickAcc+=dt*g.rate*60;const ticks=Math.floor(g.tickAcc+1e-6);g.tickAcc-=ticks;
     if(!g.S.done){if(ticks>0)g.snap=g.S.step(ticks/60)}else g.snap=g.S.snapshot();
-    syncRoster(g.snap);
+    syncRoster(g.snap);if(g.story&&!g.free&&!g.tut)for(const m of g.snap.members)if(!m.alive&&!g.downs[m.name])g.downs[m.name]=m.pos.slice();
     for(const e of g.S.events()){if(/撃たれて/.test(e.msg)){gap('hitWhy','hit() に理由（かまれた・爆発）を渡せず、隊員の記録には「撃たれて」と出る');continue}const sp=e.msg.match(/^(\S+?)が止まる（[^）]*）：「(.+)」$/);if(sp){bubble(sp[1],sp[2],2);continue}say(e.msg,e.kind)}
     for(const d of g.S.decisions())if(d.kind==='役'||d.kind==='状態')say(d.text,'why');
-    resolveShots();aiAmmo(dt);playerUpdate(dt,inp);updateZombies(dt);spawnTrickle(dt);script();envTactics(dt);missions(dt);if(g.phase!=='play')return;mateFlags(dt);voices(dt);effects(dt);
+    resolveShots();aiAmmo(dt);playerUpdate(dt,inp);updateZombies(dt);spawnTrickle(dt);script();envTactics(dt);g.act=null;missions(dt);if(g.phase!=='play')return;helpUp();seeMark();guestTick();if(g.act&&inp.interact){const a=g.act;g.act=null;a.fn()}if(g.gateOpen)g.canInteract=!!g.act;for(const q of g.sounds)q.t-=dt;g.sounds=g.sounds.filter(q=>q.t>0);if(g.shakeT>0)g.shakeT-=dt;if(g.duck>0)g.duck-=dt;if(g.player.hopT>0)g.player.hopT-=dt;mateFlags(dt);voices(dt);effects(dt);
     if(!g.block.tutorial&&g.hintT>0){g.hintT-=dt;if(g.hintT<=0)g.hint=null}
     // 隊員の向いている先に、ゲーム側のプレイヤーはいない扱い（プレイヤーを隊員として渡す口がない）
     if(g.player.moving)gap('noPlayer','プレイヤーを隊員として渡せない。AIはプレイヤーの位置・射線・指示を知らない');
     for(const fx of g.shotsFx)fx.t-=dt;g.shotsFx=g.shotsFx.filter(f=>f.t>0);
-    g.corpses=g.corpses.filter(c=>c.kind!=='member'||g.snap.members.some(m=>m.name===c.name&&!m.alive));for(const m of g.snap.members)if(!m.alive&&!g.corpses.some(c=>c.name===m.name))g.corpses.push({pos:m.pos.slice(),face:m.face,kind:'member',name:m.name});
+    g.corpses=g.corpses.filter(c=>c.kind!=='member'||g.downs[c.name]||g.snap.members.some(m=>m.name===c.name&&!m.alive));for(const m of g.snap.members)if(!m.alive&&!g.corpses.some(c=>c.name===m.name))g.corpses.push({pos:m.pos.slice(),face:m.face,kind:'member',name:m.name});
     if(!g.player.alive){g.phase='over';g.overWhy='あなたが倒れた';say('あなたが倒れた。ゲームオーバー','bad');return}
     if(!g.roster.some(m=>m.alive)){g.phase='over';g.overWhy='分隊が全滅した';say('分隊が全滅した。ゲームオーバー','bad');return}
     if(g.block.tutorial)tutorialHint(dt,inp);
@@ -372,14 +384,17 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
     if(P.pos[0]>18&&P.pos[1]<9){g.hint='左の扉から倉庫へ戻ろう';g.hintAt=[18,6];return}
     if(!g.asked){g.asked=true;bubble('1α','扉が開かない。お前なら旗の所を通れる！',3.2)}
     g.hint='通れるのはあなただけ。旗の通路へ！';g.hintAt=[8.5,2.7]}
-  function openShop(){g.phase='shop';g.doorAt=null;const heal=g.roster.filter(m=>m.alive&&m.hp<2).length,dead=g.roster.filter(m=>!m.alive).length;
-    g.shop={items:[{key:'heal',label:'負傷した隊員を手当てする',cost:3,ok:heal>0},{key:'revive',label:'倒れた隊員の代わりを呼ぶ',cost:8,ok:dead>0},{key:'ammo',label:'弾薬40発を作る',cost:3,ok:true},{key:'med',label:'救急キットを作る',cost:2,ok:true}]};
-    say(g.block.tutorial?'避難所を確保した。資源で支度をして、夜の町へ':'夜'+g.night+'を生き延びた。資源で支度をして次の夜へ','good')}
+  function openShop(){g.phase='shop';g.doorAt=null;g.stg=null;g.act=null;
+    if(g.story&&!g.free){// 物語では、章の終わりに4人とも立ち上がる
+      for(const m of g.roster){if(!m.alive){m.alive=true;m.mag=30}m.hp=2}g.downs={};g.player.hp=g.player.max;g.sceneNext=g.tut?'shelter':['street','market','hospital','ending'][g.ch]}
+    const heal=g.roster.filter(m=>m.alive&&m.hp<2).length,dead=g.roster.filter(m=>!m.alive).length;
+    g.shop={items:[{key:'heal',label:'負傷した隊員を手当てする',cost:3,ok:heal>0},{key:'revive',label:'倒れた隊員の代わりを呼ぶ',cost:8,ok:dead>0&&!(g.story&&!g.free)},{key:'ammo',label:'弾薬40発を作る',cost:3,ok:true},{key:'med',label:'救急キットを作る',cost:2,ok:true}]};
+    say(g.block.tutorial?'避難所を確保した。資源で支度をして、夜の町へ':(g.story&&!g.free?'第'+(g.ch+1)+'章':'夜'+g.night)+'を生き延びた。資源で支度をして次へ','good')}
   function buy(key){const it=g.shop&&g.shop.items.find(x=>x.key===key);if(!it||!it.ok||g.res<it.cost)return false;g.res-=it.cost;
     if(key==='heal'){for(const m of g.roster)if(m.alive)m.hp=2;it.ok=false}
-    if(key==='revive'){const m=g.roster.find(x=>!x.alive);{const r=g.reloadAI&&g.reloadAI[m.name];if(r){if(r.kind==='reload')g.pool+=r.fill;delete g.reloadAI[m.name]}}m.alive=true;m.hp=2;m.mag=30;const a=castFor(m.name);g.newcomer=m.name;say('新しい仲間、'+a.name+'が加わった','good');it.ok=g.roster.some(x=>!x.alive)}
+    if(key==='revive'){const m=g.roster.find(x=>!x.alive);{const r=g.reloadAI&&g.reloadAI[m.name];if(r){if(r.kind==='reload')g.pool+=r.cost;delete g.reloadAI[m.name]}}m.alive=true;m.hp=2;m.mag=30;const a=castFor(m.name);g.newcomer=m.name;say('新しい仲間、'+a.name+'が加わった','good');it.ok=g.roster.some(x=>!x.alive)}
     if(key==='ammo')g.pool+=40;if(key==='med')g.meds++;return true}
-  function nextNight(){if(g.tut)g.tut=false;else g.lv++;startBlock();talk('near',['行こう、夜は長いぞ','離れるなよ、相棒','今夜も全員で帰るぞ'],2,.4);if(g.newcomer){talk(g.newcomer,['新入りの'+g.who[g.newcomer].call+'だ、よろしく頼む！'],3,1.5);g.newcomer=null}if(!g.toldDoor){g.toldDoor=true;g.hint='地面を長押しすると、仲間に旗で指示できる';g.hintT=7}}
+  function nextNight(){if(g.tut){g.tut=false;g.ch=0}else if(g.story&&!g.free){if(g.ch>=3){g.free=true;g.lv=1;g.player.hp=g.player.max}else{g.ch++;g.lv=g.ch}}else g.lv++;startBlock();if(g.stg)return;talk('near',['行こう、夜は長いぞ','離れるなよ、相棒','今夜も全員で帰るぞ'],2,.4);if(g.newcomer){talk(g.newcomer,['新入りの'+g.who[g.newcomer].call+'だ、よろしく頼む！'],3,1.5);g.newcomer=null}if(!g.toldDoor){g.toldDoor=true;g.hint=g.story?'家を1軒ずつ確かめよう。地面を長押しすると、旗で指示できる':'地面を長押しすると、仲間に旗で指示できる';g.hintT=7}}
 
   // 隊員の表示用：モジュールが返す役・理由と、ゲーム側の弾と体力
   function squadView(){const O=g.S.orders();return g.roster.map(r=>{const id=g.ids[r.name];const o=O.find(x=>x.id===id);const m=g.snap&&g.snap.members.find(x=>x.id===id);
@@ -387,9 +402,103 @@ function create(Ace,BLOCKS,opt){opt=opt||{};const ET=opt.EnvTactics||(typeof Env
 
   // 建物の中は、自分かAI隊員が入るまで天井で隠す（隊員が入った建物は隊員の目で見えている扱い）
   function revealed(roomId){const r=g.Lg.rooms[roomId].r;if(g.player.alive&&inRect(g.player.pos,r))return true;return g.snap.members.some(m=>m.alive&&inRect(m.pos,r))}
+
+  // ================= 物語の面（stages.js）を進める =================
+  // 塀や足場の上：上面の長方形のどれかに、体の四隅が全部入っていれば立てる
+  function onTop(p){const U=g.block.up||[];return [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]].every(q=>U.some(r=>p[0]+q[0]>=r[0]&&p[0]+q[0]<=r[2]&&p[1]+q[1]>=r[1]&&p[1]+q[1]<=r[3]))}
+  function veiled(p){const V=g.block.veils||{};for(const k in g.veils)if(g.veils[k]&&V[k]&&inRect(p,V[k].rect))return true;return false}
+  const names=()=>g.roster.filter(m=>m.alive).map(m=>m.name);
+  // 地図の形が変わったとき（シャッター・門・クレーン）に作り直す
+  function rebuild(){g.Lg=Ace.world.toLevel(g.world);g.fences=(g.block.fences||[]).filter(f=>g.stg.on[f.id]);g.G=geometry(g.world,g.Lg,g.fences);g.flowD=null}
+  // 分隊に渡す地図：今の壁に、仲間が塀の上にいるときは塀の上も歩ける所として足す
+  function squadWorld(nodes){const up=Object.keys(g.upM).some(n=>g.upM[n])?g.block.up||[]:[];return Object.assign({},g.world,{corridors:g.world.corridors.concat(up),walls:(g.world.walls||[]).concat(g.fences.filter(f=>f.eng!==false).map(f=>f.seg)),nodes})}
+  // 曲がり角だけの道しるべ（分隊モジュールの道さがしは、角の点を渡すと遠回りの道も見つけられる）
+  function pathNodes(a,b){const G=g.G,D=G.flow([b]);let i=G.cellOf(a);if(D[i]>1e8){let bi=-1,bv=1e9;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){const j=G.cellOf([a[0]+x*CELL,a[1]+y*CELL]);if(D[j]<bv){bv=D[j];bi=j}}if(bi<0)return[];i=bi}
+    const out=[],at=j=>[(j%G.GW+.5)*CELL,(((j/G.GW)|0)+.5)*CELL];let pd=-1,n=0;while(D[i]>0&&n++<400){let bj=-1,bv=D[i],bk=-1;for(let k=0;k<8;k++){if(!(G.link[i]>>k&1))continue;const j=(((i/G.GW)|0)+G.NB[k][1])*G.GW+i%G.GW+G.NB[k][0];if(D[j]<bv){bv=D[j];bj=j;bk=k}}if(bj<0)break;if(bk!==pd){out.push(at(i));pd=bk}i=bj}
+    if(out.length>26){const s=Math.ceil(out.length/26);return out.filter((_,k)=>k%s===0)}return out}
+  // ついて行く位置：3人なら自分を囲む3か所、1人なら背中の側
+  function followSlots(n){const F=g.player.pos,G=g.G,P=[],ok=p=>G.walk[G.cellOf(p)]&&G.los(F,p);
+    if(n===1){const a=g.player.face+Math.PI;for(const R of[1.5,1.1,.8])for(const k of[0,.5,-.5,1,-1,1.6,-1.6,2.4,-2.4,3.1]){const p=[F[0]+Math.cos(a+k)*R,F[1]+Math.sin(a+k)*R];if(ok(p))return[{p,look:[p[0]+Math.cos(a)*8,p[1]+Math.sin(a)*8]}]}return[{p:F.slice(),look:[F[0]+Math.cos(a)*8,F[1]+Math.sin(a)*8]}]}
+    for(let i=0;i<n;i++){let best=null,bs=-1e9;for(let k=-3;k<=3;k++)for(const R of[1.3,1.9,2.5]){const a=-Math.PI/2+i*2*Math.PI/n+k*.3,p=[F[0]+Math.cos(a)*R,F[1]+Math.sin(a)*R];if(!ok(p))continue;const v=[p[0]+Math.cos(a)*9,p[1]+Math.sin(a)*9],sc=G.rayStop(p,v)*3+R*.3-Math.abs(k)*.3-P.filter(q=>dist(q.p,p)<1).length*5;if(sc>bs){bs=sc;best={p,look:v}}}P.push(best||{p:F.slice(),look:[F[0]+Math.cos(i*2.1)*8,F[1]+Math.sin(i*2.1)*8]})}
+    return P}
+  const posOf=n=>{const m=g.snap&&g.snap.members.find(x=>x.name===n&&x.alive);return m?m.pos.slice():null};
+  function issue(starts,fresh){const T=g.stg,N=names();if(!N.length)return;const fol=N.filter(n=>!T.fix[n]);
+    if(fresh||!T.slot||fol.some(n=>!T.slot[n])||dist(T.anchor,g.player.pos)>1.6){const Q=followSlots(fol.length||1),left=Q.slice();T.slot={};T.anchor=g.player.pos.slice();
+      for(const n of fol){const p=starts&&starts[n]||posOf(n)||g.player.pos;let bi=0;left.forEach((q,i)=>{if(dist(q.p,p)<dist(left[bi].p,p))bi=i});T.slot[n]=left.splice(bi,1)[0]}}
+    const S=N.map(n=>{const p=starts&&starts[n]||posOf(n)||g.downs[n]||g.player.pos;return p.slice()}),P=N.map(n=>{const q=T.fix[n]||T.slot[n];return{p:q.p.slice(),look:(T.look[n]||q.look).slice()}});
+    const nodes=[];N.forEach((n,i)=>{if(!g.upM[n]&&!g.G.los(S[i],P[i].p)||!g.upM[n]&&dist(S[i],P[i].p)>2.5)nodes.push(...pathNodes(S[i],P[i].p))});
+    T.si=0;gap('follow','「ついて行く」「別々の場所にいる」任務がない。「持ち場を守る」任務を、自分が動くたびに渡し直して代わりにした');startSession(squadWorld(nodes),S,P)}
+  // 1コマごと：自分が動いたら付いて来させ、誰も見ていない近くのゾンビの方を向かせる
+  function squadTick(dt){const T=g.stg,N=names();if(!N.length)return;T.si+=dt;const M=alive(),fol=N.filter(n=>!T.fix[n]);let need=false;
+    T.lag=0;for(const n of N){const p=posOf(n),q=T.fix[n]||T.slot&&T.slot[n];if(p&&q)T.lag=Math.max(T.lag,dist(p,q.p))}
+    if(M.length!==N.length&&T.si>.2)need=true;if(g.S.done&&T.si>.3)need=true;
+    if(fol.length&&T.si>.7&&dist(g.player.pos,T.anchor)>1.9)need=true;
+    if(T.si>1.1){const O=g.S.orders(),aim=new Set(O.map(o=>o.fireAt).filter(x=>x!=null)),busy=n=>{const o=O.find(o=>o.name===n);return o&&o.fireAt!=null};let ch=false;const look={};
+      for(const m of M){if(busy(m.name)){const z=g.zombies.find(z=>z.id===O.find(o=>o.name===m.name).fireAt);if(z)look[m.name]=z.pos.slice();continue}let b=null,bd=8;for(const z of g.zombies){if(!z.alive||z.hold||z.state!=='hunt'&&!z.wake)continue;const d=dist(z.pos,m.pos)+(aim.has(z.id)?2:0);if(d<bd&&(g.upM[m.name]||g.G.los(m.pos,z.pos))){bd=d;b=z}}if(b){look[m.name]=b.pos.slice();ch=true}}
+      T.look=look;if(ch)need=true}
+    if(need)issue(null)}
+  // 倒れた仲間を起こす（物語の間だけ。章の途中で3人が入れ替わらないように）
+  // 第1章：しるしを初めて見つけたとき
+  function seeMark(){if(!g.story||g.free||g.tut||g.stg||g.markSeen||g.hintT>0)return;for(const m of g.block.marks||[])if(dist([m.at[0]+1,m.at[1]],g.player.pos)<2.6){g.markSeen=true;g.hint='白い丸が四つ。……最後のひとつだけ、空いている';g.hintT=4.5;return}}
+  function helpUp(){if(!g.story||g.free||g.tut)return;for(const m of g.roster)if(!m.alive&&!g.downs[m.name])g.downs[m.name]=(g.corpses.find(c=>c.name===m.name)||g.player).pos.slice();if(g.player.up)return;for(const n in g.downs){const p=g.downs[n];if(dist(p,g.player.pos)<1.7&&!g.act){g.act={label:g.who[n].call+'を起こす',at:p.slice(),fn:()=>raise(n)};return}}}
+  function raise(n,at){const m=g.roster.find(x=>x.name===n);if(!m||m.alive)return;const p=at||g.downs[n];delete g.downs[n];m.alive=true;m.hp=2;m.mag=Math.max(m.mag,15);g.corpses=g.corpses.filter(c=>c.name!==n);say(m.name+'を起こした','good');
+    if(g.stg)issue({[n]:p},true);else{const S=g.roster.filter(q=>q.alive).map(q=>q.name===n?p.slice():posOf(q.name)||p.slice());g.quietStart=true;if(g.cur&&!g.post){const b=g.cur.clear?pickBuilding()||g.cur:g.cur;startMission(b,S)}else if(g.flag){startSession(missionWorld(g.mBase,g.bld[0]),S,g.flag.P)}}
+    bubble(n,'助かった！',2.2,3,{intent:'praise'})}
+  function startStage(b,i){const w=JSON.parse(JSON.stringify(b));g.block=b;g.world=w;g.bld=null;g.cur=null;g.flag=null;g.post=null;g.mates=[];g.lootAt=null;g.doorAt=null;g.lockId=null;g.tickAcc=0;g.night=g.ch+1;g.gateOpen=true;g.canInteract=false;
+    g.env=ET?ET.create():null;g.envT=0;for(const m of g.roster){m.bomb=2;m.alive=true;m.hp=2;if(m.mag<15)m.mag=30}g.booms=[];g.throws=[];g.bubbles=[];g.pending=[];g.marks=[];g.heard=[];g.tactics=[];g.scriptI=0;g.hint=null;g.hintT=0;g.voice.queue=[];
+    g.zombies=[];g.loot=[];g.zid=0;g.spawnT=1e9;g.hordeT=1e9;g.flowT=0;g.flowD=null;g.corpses=[];g.shotsFx=[];g.seen={};g.phase='play';g.blockT=0;g.waveDone=true;g.reloadAI={};
+    g.devices=(b.devices||[]).map((d,k)=>{const pos=[(d.rect[0]+d.rect[2])/2,(d.rect[1]+d.rect[3])/2];return Object.assign({id:'d'+k,ready:true,hp:d.kind==='gas'?2:4,label:{car:'車',gas:'ガスボンベ'}[d.kind],radius:3.5,use:'shoot'},d,{pos})});
+    for(const[x,y,k]of b.loot||[])addLoot([x,y],k);
+    g.stg={b,i:-1,t:0,v:{},on:{},fix:{},look:{},slot:null,anchor:[-99,-99],si:9,lag:0,cd:{}};for(const f of b.fences||[])g.stg.on[f.id]=f.on!==false;rebuild();
+    g.player.pos=b.player.slice();g.player.face=-Math.PI/2;g.player.alive=true;if(g.player.hp<=0)g.player.hp=g.player.max;g.snap={members:[]};
+    const S={};names().forEach((n,k)=>S[n]=b.squad.start[k].slice());say('第'+(g.ch+1)+'章：'+b.name,'good');enter(i,S,true)}
+  function enter(i,starts,cold){const T=g.stg,ph=T.b.phases[i];
+    if(cold){const C=ph.cold||{};if(C.player){g.player.pos=C.player.slice();g.player.up=!!C.up}for(const id of C.on||[])T.on[id]=true;for(const id of C.off||[])T.on[id]=false;if(C.crane)X.dropCrane();rebuild();
+      if(C.squad)names().forEach((n,k)=>starts[n]=C.squad[k].slice());
+      // 途中から始めるときは、近くの仲間3人のうち2人が別の所にいる段階（病院）もあるので、置き場所のない人は自分のそばに
+      if(C.lifted)names().forEach((n,k)=>{g.upM[n]=true;T.fix[n]={p:C.lifted[k],look:[C.lifted[k][0],22]};starts[n]=C.lifted[k].slice()});else if(!C.squad&&C.player)names().forEach((n,k)=>starts[n]=[C.player[0]-.8+k*.8,C.player[1]+1]);
+      T.i=i;T.t=0;T.v={};T.look={};g.safeM={};g.slowM={};g.goal={text:ph.goal,at:ph.at};issue(starts,true);ph.enter(g,X,true);return}
+    // 次の段階へ：倒れている仲間は、ここで手を貸して立たせる
+    for(const n of Object.keys(g.downs))raise(n,posOf(names()[0]||'')||g.player.pos.slice());
+    T.i=i;T.t=0;T.v={};T.look={};g.safeM={};g.slowM={};g.goal={text:ph.goal,at:ph.at};ph.enter(g,X,false)}
+  function storyTick(dt){const T=g.stg,ph=T.b.phases[T.i];T.t+=dt;if(g.crane&&!g.crane.down&&T.i>0)g.crane.t+=dt;if(g.lamp)g.lamp.t+=dt;
+    if(ph.tick(g,X,dt)===true){if(T.i+1<T.b.phases.length)enter(T.i+1,null,false);else{say('第'+(g.ch+1)+'章を終えた','good');openShop();return}}
+    // 弾が全部なくなって進めなくならないように、最後の30発だけは必ず残っている
+    if(g.pool<=0&&g.player.mag<=2&&X.every('last',9)){g.pool+=30;g.hint='リュックの底に、弾が30発残っていた';g.hintT=2.5}
+    squadTick(dt)}
+  const X={names,alive,mem:n=>g.snap.members.find(m=>m.name===n&&m.alive)||null,near:(k,r)=>{const M=alive();return M.length>0&&M.filter(m=>dist(m.pos,g.player.pos)<r).length>=Math.min(k,M.length)},
+    allIn:R=>{const M=alive();return M.length===names().length&&M.every(m=>inRect(m.pos,R))},
+    downed:()=>Object.keys(g.downs).map(n=>({name:n,pos:g.downs[n]})),
+    zombie(p,state,o){addZombie(p,state);const z=g.zombies[g.zombies.length-1];o=o||{};if(o.hp)z.hp=o.hp;if(o.speed)z.speed=o.speed*(.9+rnd()*.2);z.runner=false;if(o.deep)z.deep=true;collide(g.G,z.pos,ZR);return z},
+    wave(P,n,speed){for(let k=0;k<n;k++){const p=P[k%P.length];X.zombie([p[0]+(rnd()-.5)*1.6,p[1]+(rnd()-.5)*1.6],'hunt',{hp:3,speed:speed||1})}},
+    clearZombies(){g.zombies=[]},
+    fence(id,on){g.stg.on[id]=on;rebuild();if(g.stg.i>=0)issue(null,true)},
+    safe(who){g.safeM={};if(who)for(const n of who===true?names():who)g.safeM[n]=true},slow(n,v){g.slowM[n]=v},
+    fix(m,starts,merge){g.stg.fix=merge?Object.assign({},g.stg.fix,m):Object.assign({},m);issue(starts,true)},
+    lift(n,from,post){g.upM[n]=true;g.stg.fix=Object.assign({},g.stg.fix,{[n]:post});issue({[n]:from.slice()},true);say(n+'が上がった','good')},
+    unlift(P){g.upM={};const f={};for(const n in P)if(n!=='undefined')f[n]={p:P[n].slice(),look:[P[n][0],P[n][1]+5]};g.stg.fix=f;issue(P,true)},
+    climb(p,by){g.player.up=true;g.player.pos=p.slice();g.player.hopT=.35;if(by)say(by+'の背中を借りて、塀の上へ上がった','good')},
+    drop(p){g.player.up=false;g.player.pos=p.slice();g.player.hopT=.3},
+    act(label,at,fn){g.act={label,at,fn}},goal(text,at){g.goal={text,at:at===undefined?g.goal&&g.goal.at:at}},hint(t,s){g.hint=t;g.hintT=s||3},
+    bubble(n,ja,sec,intent,at){if(n)bubble(n,ja,sec,3,{intent,at})},sound(pos,text){g.sounds.push({pos,text,t:.9})},shake(t){g.shakeT=t},
+    veil(id,on){g.veils[id]=on},loot(p,k){addLoot(p.slice(),k)},every(k,sec){const c=g.stg.cd;if(g.t<(c[k]||0))return false;c[k]=g.t+sec;return true},
+    dropCrane(){const r=g.block.crane.rect;if(g.crane&&g.crane.down)return;g.crane={t:9,down:true};g.world.obstacles.push(r.slice());g.shakeT=.6;g.booms.push({pos:[20,16],r:2.6,t:0,dur:.6,kind:'dust'});rebuild()},
+    end(at){if(!g.endDots){g.endDots=at;g.invul=true;X.safe(true);const Q=STG.dots(at),N=names(),f={};N.forEach((n,i)=>f[n]={p:Q[i],look:Q[3]});g.stg.fix=f;issue(null,true);g.endT=g.t}g.goal={text:'床の丸に、4人で並ぼう',at:STG.dots(at)[3]}},
+    onDot(){const Q=STG.dots(g.endDots);return dist(g.player.pos,Q[3])<.7&&(g.t-g.endT>9||alive().every(m=>Q.slice(0,3).some(q=>dist(q,m.pos)<1)))}};
+  // この場面からやり直す・好きな章や場面から始める
+  function retry(){const i=g.stg?g.stg.i:0;for(const m of g.roster){m.alive=true;m.hp=2;m.mag=30}g.player.hp=g.player.max;g.player.mag=g.player.magMax;g.player.reload=0;g.player.alive=true;g.pool=Math.max(g.pool,120);g.meds=Math.max(g.meds,1);g.fromPhase=i;g.reloadAI={};g.overWhy=null;startBlock()}
+  function jump(ch,i){g.tut=false;g.free=ch>3;g.ch=Math.min(3,ch);g.lv=g.free?1:g.ch;g.fromPhase=i||0;for(const m of g.roster){m.alive=true;m.hp=2;m.mag=30}g.player.hp=g.player.max;g.player.mag=g.player.magMax;g.player.reload=0;g.pool=Math.max(g.pool,150);g.reloadAI={};g.shop=null;startBlock()}
+  const saveState=()=>({v:1,ch:g.ch,free:g.free,lv:g.lv,res:g.res,pool:g.pool,meds:g.meds,kills:g.kills,found:g.found,cast:g.roster.map(m=>g.who[m.name].id)});
+  // クリア後の「迎えの夜」：建物のどこかで、誰かひとりが待っている
+  function placeGuest(){const used=new Set(Object.values(g.who).map(a=>a.id)),L=CASTS.filter(c=>!used.has(c.id));if(!L.length)return;const a=actor(L[Math.floor(rnd()*L.length)]);
+    const R=Object.values(g.Lg.rooms).map(r=>r.r).sort((p,q)=>dist([q[0],q[1]],g.player.pos)-dist([p[0],p[1]],g.player.pos))[Math.floor(rnd()*2)];const pos=g.G.randomIn(R,rnd);g.guest={actor:a,pos,found:false,t:0};
+    for(const z of g.zombies)if(z.state==='dormant'&&dist(z.pos,pos)<4)z.alive=false;g.hint='無線に、知らない言葉の声。どこかの建物で待っている';g.hintT=6}
+  function guestTick(){const q=g.guest;if(!q)return;q.t+=1/60;if(!q.found&&g.player.alive&&dist(q.pos,g.player.pos)<2&&g.G.los(q.pos,g.player.pos)){q.found=true;q.at=g.t;g.found++;g.res+=3;g.hint=q.actor.call+'を見つけた。……いっしょに帰ろう';g.hintT=4;say(q.actor.name+'を見つけた（迎えた人 '+g.found+'人）','good')}
+    if(q.found){const M=alive(),d=dist(q.pos,g.player.pos);if(d>1.6){const D=g.G.flow([g.player.pos]),i=g.G.cellOf(q.pos);let bj=-1,bv=D[i];for(let k=0;k<8;k++)if(g.G.link[i]>>k&1){const j=(((i/g.G.GW)|0)+g.G.NB[k][1])*g.G.GW+i%g.G.GW+g.G.NB[k][0];if(D[j]<bv){bv=D[j];bj=j}}const to=bj<0?g.player.pos:[(bj%g.G.GW+.5)*CELL,(((bj/g.G.GW)|0)+.5)*CELL],l=dist(to,q.pos)||1;q.face=Math.atan2(to[1]-q.pos[1],to[0]-q.pos[0]);q.pos[0]+=(to[0]-q.pos[0])/l*3.4/60;q.pos[1]+=(to[1]-q.pos[1])/l*3.4/60;collide(g.G,q.pos,PR);q.moving=true}else q.moving=false}}
+
   startBlock();
   if(!g.tut)g.voice.queue=[];
-  return Object.assign(g,{step,buy,nextNight,squadView,openShop,revealed,openGate})}
+  return Object.assign(g,{step,buy,nextNight,squadView,openShop,revealed,openGate,retry,saveState,jump,veiled,actor,CASTS,startSession})}
 
 return {create,geometry,SQUAD_COLORS};
 });

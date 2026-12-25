@@ -37,7 +37,9 @@ const B=[
   squad:{start:[[2.2,14.2],[2.2,15.6],[3.2,14.9]]},player:[1.6,16.6],
   spawns:[[39,15],[19,1.2],[22,29]],
   devices:[{kind:'car',rect:[20,14,22.4,15.2]},{kind:'car',rect:[33,15.6,35.4,16.8]},{kind:'chandelier',pos:[8,8.5]},{kind:'chandelier',pos:[31,8.5]},{kind:'stairs',pos:[24.8,7],rect:[24.2,4.5,26,9.5]},{kind:'stairs',pos:[15.2,22],rect:[14,19.5,15.8,24.5]}],
-  script:[{t:2,n:3,at:[24,15]},{t:9,n:6,at:[36,14.5]}]},
+  script:[{t:2,n:3,at:[24,15]},{t:9,n:6,at:[36,14.5]}],
+  // 物語のしるし●●●○と、白い足あと（来た向きに付いている）
+  marks:[{at:[4.6,13]},{at:[23,13]},{at:[23.4,28.6]}],prints:[[6,15.2,Math.PI],[10,15.2,Math.PI],[16,15.2,Math.PI],[25,15,Math.PI],[25,20,-Math.PI/2],[25,24,-Math.PI/2]]},
  {version:1,key:'zs2',name:'商店街',size:[40,30],timeLimit:1500,hostEnemies:true,
   rooms:{S1:{name:'薬局',rect:[4,2,16,10]},S2:{name:'食料品店',rect:[4,12,16,20]},S2b:{name:'食料品店の倉庫',rect:[4,20,10,26]},S3:{name:'金物屋',rect:[24,2,36,12]},S4:{name:'スーパー',rect:[24,14,38,24]}},
   corridors:[[16,0.5,24,29.5],[0.5,26,16,29.5]],
