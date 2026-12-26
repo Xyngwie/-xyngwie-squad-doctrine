@@ -40,7 +40,7 @@ function runOne(C,LV,key,skill,seed){
     ev.push({kind,t:+st.t.toFixed(1),who:o?o.name:null,role:o?(ROLE_JA[o.cxRole]||o.cxRole||o.state):null,phase:X?X.phase:null,pos:o?o.pos.map(v=>+v.toFixed(1)):null,note:extra||null})};
   let n=0;
   while(!st.res&&st.t<tmax&&n<tmax*60+10){C.step(st);n++;if(C.ready&&C.ready(st))C.signal(st);const t=st.t;
-    for(const o of st.ops){if(!o.alive||o.escort)continue;
+    for(const o of st.ops){if(!o.alive){stillSince.delete(o);prev.delete(o);offSince.delete(o)}/* 倒れているあいだの時計を残すと、手当てで持ち直した直後に「止まったまま」と数えてしまう */if(!o.alive||o.escort)continue;
       if(!isFinite(o.pos[0])||!isFinite(o.pos[1])){add('nan',o);continue}
       const p=prev.get(o);
       if(p){if(d2(p,o.pos)>.002)anyMoveT=t;if(d2(p,o.pos)<1)for(const[a,b]of L.walls||[])if(cross(p,o.pos,a,b)){add('wall',o,'壁 '+a.map(v=>+v.toFixed(1)).join(',')+'→'+b.map(v=>+v.toFixed(1)).join(','));break}}
