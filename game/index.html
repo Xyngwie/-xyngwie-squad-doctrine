@@ -632,7 +632,51 @@ function hug(st,p,path){const C=corridors(st.L);if(!C.length)return path;const o
       if(Math.abs(q[j]-a[j])>2.5){const side=q[i]<mid?w0+.45:w1-.45,P1=a.slice(),P2=q.slice();P1[i]=side;P2[i]=side;out.push(P1,P2)}}
     out.push(q);a=q}return out}
 function pathLen(st,p,q){const r=route(st,p,q);if(!r.length)return len(sub(p,q))<.05?0:1e9;if(r.length===1&&!los(st.L.wg,p,q))return 1e9;let a=p,d=0;for(const x of r){d+=len(sub(x,a));a=x}return d}
-function routeH(st,p,q){return hug(st,p,route(st,p,q))}
+/* 壁ぎわの重み（神宮さんの指示 2027-01-01）：歩ける所を25cmの升に分け、「壁や遮蔽物のそばは通りやすく、見通しのよい真ん中は通りにくい」重みを付けて、重み込みでいちばん楽な道を選ぶ。
+   通路・部屋・野原の区別は使わず、壁の線からの距離だけで決めるので、どんな形の地図でも同じ決まりで動く。足す重みは3つ：
+     角 … 出っ張った角のすぐそばは通りにくい（角の向こうの敵と鉢合わせしないよう、少し離れて回る）
+     入口 … まだ確かめていない部屋の入口の前は通りにくい（中から撃たれる。行き先がその入口のときは除く）
+     部屋 … まだ確かめていない部屋の中は、近道や壁があっても通り抜けない（今いる部屋・行き先の部屋は除く）
+   遠回りになりすぎるとき・得が小さいとき・道が引けないときは null を返し、今までの道を使う */
+const WW={cs:.25,hand:.8,far:2.2,k:2,body:.3,door:1.5,room:8,corner:2,cr:1.3,cut:1.25,plus:1,gain:.03,min:2.5};// hand＝壁に手が届く所（重み1）、far より離れると 1+k。body＝壁からこれより近くは通らない。cut・plus＝近道の何倍＋何mまで遠回りしてよいか。gain＝これより得が小さければ今までの道
+const WP=k=>{const G=typeof global!=='undefined'&&global.WWP;return G&&G[k]!=null?G[k]:WW[k]};
+function wallDist(L,p,max){const ws=L.wg,x0=Math.floor((p[0]-max)/GS),x1=Math.floor((p[0]+max)/GS),y0=Math.floor((p[1]-max)/GS),y1=Math.floor((p[1]+max)/GS),qq=++ws.q;let b=max*max;
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const a=ws.g.get(x*1000+y);if(a)for(const i of a){if(ws.stamp[i]===qq)continue;ws.stamp[i]=qq;const A=ws[i][0],B=ws[i][1],ex=B[0]-A[0],ey=B[1]-A[1],l2=ex*ex+ey*ey,t=l2?Math.max(0,Math.min(1,((p[0]-A[0])*ex+(p[1]-A[1])*ey)/l2)):0,dx=p[0]-A[0]-ex*t,dy=p[1]-A[1]-ey*t,d=dx*dx+dy*dy;if(d<b)b=d}}return Math.sqrt(b)}
+/* 出っ張った角：壁の端のうち、そこから出る壁の向きのあいだが190°より広く空いている所。まっすぐな壁に仕切りが突き当たっているだけの所は角ではない。ドアの枠は入口の重みで見るので除く */
+function wwCorners(L){const out=[],W=L.walls,J=Object.values(L.doors).flatMap(d=>[add(d.c,mul(d.l,-(d.gap||GAP))),add(d.c,mul(d.l,d.gap||GAP))]),seen=new Set();
+  for(const w of W)for(const v of w){const k=Math.round(v[0]*5)+','+Math.round(v[1]*5);if(seen.has(k))continue;seen.add(k);if(J.some(j=>len(sub(j,v))<.15))continue;const A=[];
+    for(const[a,b]of W){const e=sub(b,a),l=len(e);if(l<.15)continue;const t=Math.max(0,Math.min(l,dot(sub(v,a),e)/l));if(len(sub(v,add(a,mul(e,t/l))))>.1)continue;if(l-t>.1)A.push(ang(e));if(t>.1)A.push(ang(mul(e,-1)))}
+    A.sort((x,y)=>x-y);let g=0;for(let i=0;i<A.length;i++)g=Math.max(g,i?A[i]-A[i-1]:A[0]+2*Math.PI-A[A.length-1]);if(g>190*D2R)out.push(v)}return out}
+function wwGrid(L){if(L._ww)return L._ww;const cs=WW.cs,nx=Math.ceil(L.W/cs),ny=Math.ceil(L.H/cs),n=nx*ny,W={cs,nx,ny,d:new Float32Array(n).fill(-1),c:new Float32Array(n),g:new Float32Array(n),w:new Float32Array(n),from:new Int32Array(n),m:new Int32Array(n),n:new Uint8Array(n),shut:new Int32Array(n),run:0},R=WP('cr'),r=Math.ceil(R/cs);
+  for(const v of wwCorners(L)){const i0=Math.floor(v[0]/cs),j0=Math.floor(v[1]/cs);for(let j=Math.max(0,j0-r);j<=Math.min(ny-1,j0+r);j++)for(let i=Math.max(0,i0-r);i<=Math.min(nx-1,i0+r);i++){const e=1-Math.hypot((i+.5)*cs-v[0],(j+.5)*cs-v[1])/R;if(e>W.c[j*nx+i])W.c[j*nx+i]=e}}
+  /* 狭い通路は今までの決まりどおり、どちらかの壁沿いをまっすぐ（角と入口の重みは見ない。入口の前は通りながら中を警戒する） */
+  for(const h of corridors(L))for(let j=Math.max(0,Math.floor(h[1]/cs));j<Math.min(ny,h[3]/cs);j++)for(let i=Math.max(0,Math.floor(h[0]/cs));i<Math.min(nx,h[2]/cs);i++){W.n[j*nx+i]=1}
+  Object.defineProperty(L,'_ww',{value:W,enumerable:false,configurable:true});return W}
+function wwDist(L,W,i,j){if(i<0||j<0||i>=W.nx||j>=W.ny)return 0;const k=j*W.nx+i;if(W.d[k]>=0)return W.d[k];const p=[(i+.5)*W.cs,(j+.5)*W.cs],ok=L.wk?wkAt(L,p):(L.halls||[]).some(h=>inRect(h,p,-.1))||Object.values(L.rooms).some(R=>inRect(R.r,p,-.1));return W.d[k]=ok&&!inObst(L,p,.1)?wallDist(L,p,3):0}
+function wwDoors(st,p,q){const cl=st.cleared||{},out=[],rp=roomOf(st.L,p),rq=roomOf(st.L,q);out.rooms=Object.values(st.L.rooms).filter(R=>!R.open&&!cl[R.id]&&R.id!==rp&&R.id!==rq&&R.r&&Object.values(st.L.doors).some(d=>d.to===R.id)).map(R=>R.r);for(const d of Object.values(st.L.doors)){const R=st.L.rooms[d.to];if(cl[d.to]||R&&R.open||len(sub(q,d.c))<2.2)continue;out.push(d)}return out}
+function wwAt(L,W,x,y,ds){const i=Math.floor(x/W.cs),j=Math.floor(y/W.cs),d=wwDist(L,W,i,j),a0=WP('hand');let w=d<=a0?1:1+WP('k')*Math.min(1,(d-a0)/(WP('far')-a0));if(!d)return w;for(const R of ds.rooms)if(x>R[0]&&x<R[2]&&y>R[1]&&y<R[3]){w+=WP('room');break}if(W.n[j*W.nx+i])return w;w+=WP('corner')*W.c[j*W.nx+i];
+  for(const D of ds){const vx=x-D.c[0],vy=y-D.c[1],a=-(vx*D.n[0]+vy*D.n[1]);if(a<-.2||a>2)continue;if(Math.abs(vx*D.l[0]+vy*D.l[1])<.5+a*.4)w+=WP('door')*(1-a/2)}return w}
+function wwLine(L,W,a,b,ds){const vx=b[0]-a[0],vy=b[1]-a[1],l=Math.hypot(vx,vy),n=Math.max(1,Math.ceil(l/W.cs));let s=0;for(let k=0;k<n;k++){const t=(k+.5)/n;s+=wwAt(L,W,a[0]+vx*t,a[1]+vy*t,ds)}return s/n*l}
+function wallRoute(st,p,q,base){const L=st.L,G=wwGrid(L),{cs,nx,ny}=G;let a=p,S=0;for(const x of base){S+=len(sub(x,a));a=x}if(S<WP('min'))return null;
+  const ds=wwDoors(st,p,q);let C0=0;a=p;for(const x of base){C0+=wwLine(L,G,a,x,ds);a=x}if(C0<S*1.03)return null;/* 今までの道がもう壁ぎわ */
+  const body=WP('body'),at=(i,j)=>[(i+.5)*cs,(j+.5)*cs],free=(i,j)=>wwDist(L,G,i,j)>=body,ends=e=>{const o=[],i0=Math.floor(e[0]/cs),j0=Math.floor(e[1]/cs);for(let j=j0-2;j<=j0+2;j++)for(let i=i0-2;i<=i0+2;i++)if(free(i,j)&&los(L.wg,e,at(i,j)))o.push([j*nx+i,len(sub(e,at(i,j)))]);return o};
+  const E=ends(q),T=ends(p);if(!E.length||!T.length)return null;
+  /* 升の上の A*（重み込みの最短）。今までの道の重みを超えたら打ち切るので、探す範囲は2点のまわりだけになる */
+  const run=++G.run,goal=new Set(E.map(e=>e[0])),H=[],h=(i,j)=>Math.hypot((i+.5)*cs-q[0],(j+.5)*cs-q[1]),push=(f,k)=>{let c=H.length;H.push(null);while(c){const u=c-1>>1;if(H[u][0]<=f)break;H[c]=H[u];c=u}H[c]=[f,k]},pop=()=>{const r=H[0],e=H.pop();if(H.length){let c=0;for(;;){let m=2*c+1;if(m>=H.length)break;if(m+1<H.length&&H[m+1][0]<H[m][0])m++;if(H[m][0]>=e[0])break;H[c]=H[m];c=m}H[c]=e}return r};
+  const see=(k,g,from)=>{if(G.m[k]!==run){G.m[k]=run;const i=k%nx;G.w[k]=wwAt(L,G,(i+.5)*cs,((k-i)/nx+.5)*cs,ds)}else if(g>=G.g[k])return false;G.g[k]=g;G.from[k]=from;return true},lim=C0*1.06;
+  for(const[k,d]of T){see(k,d,-1);push(d+h(k%nx,(k-k%nx)/nx),k)}
+  let end=-1;while(H.length){const[f,k]=pop();if(f>lim)break;if(G.shut[k]===run)continue;G.shut[k]=run;if(goal.has(k)){end=k;break}const i=k%nx,j=(k-i)/nx,g0=G.g[k],w0=G.w[k];
+    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const u=i+di,v=j+dj;if(!free(u,v))continue;const kk=v*nx+u;if(G.shut[kk]===run)continue;if(G.m[kk]!==run)see(kk,1e9,-1);const c=g0+(di&&dj?1.4142:1)*cs*(w0+G.w[kk])/2;if(see(kk,c,k))push(c+h(u,v),kk)}}
+  if(end<0)return null;const P=[q.slice()];for(let k=end;k>=0;k=G.from[k]){const i=k%nx;P.unshift(at(i,(k-i)/nx))}P.unshift(p.slice());
+  /* 升のぎざぎざをほどく：まっすぐ歩いても重みがほとんど増えない所は1本にまとめる */
+  const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+wwLine(L,G,P[i-1],P[i],ds));const clear=(a,b)=>{if(!los(L.wg,a,b)||!wkOK(L,a,b))return false;const v=sub(b,a),l=len(v),n=Math.ceil(l/cs);for(let k=1;k<n;k++){const s=k/n*l;if(s<.5||l-s<.5)continue;const r=add(a,mul(v,k/n));if(!free(Math.floor(r[0]/cs),Math.floor(r[1]/cs)))return false}return true};
+  const out=[];let i=0;while(i<P.length-1){let b=i+1,miss=0;for(let j=i+2;j<P.length&&miss<12;j++){if(wwLine(L,G,P[i],P[j],ds)<=cum[j]-cum[i]+.04*len(sub(P[j],P[i]))&&clear(P[i],P[j])){b=j;miss=0}else miss++}out.push(P[b]);i=b}
+  let D=0,C1=0;a=p;for(const x of out){if(!los(L.wg,a,x))return null;D+=len(sub(x,a));C1+=wwLine(L,G,a,x,ds);a=x}
+  if(D>S*WP('cut')+WP('plus')||C1>C0*(1-WP('gain')))return null;
+  const F=st.flags;F.wwN=(F.wwN||0)+1;F.wwS=(F.wwS||0)+S;F.wwW=(F.wwW||0)+D;return out}
+/* calm＝急がない移動（警戒しながら進む・持ち場へつく・帰り道）だけ壁ぎわを選ぶ。突入・手当て・引き継ぎ・撤退・負傷者・撃ち合いの最中は、今までどおり近道 */
+function routeH(st,p,q,calm){const r=route(st,p,q);if(calm&&r.length&&!(typeof global!=='undefined'&&global.OLDWALLW)){const b=hug(st,p,r),w=wallRoute(st,p,q,b);if(w){const z=hug(st,p,w);z.wall=true;return z}return b}return hug(st,p,r)}
+function cxCalm(st,o,sp){return sp>1&&sp<1.8&&o.hp>=2&&!o.tgt&&st.cxPhase!=='retreat'}
 // 戸口を基準にした座標（a＝ドアの向き、b＝横）
 const F=(d,a,b)=>add(d.c,add(mul(d.n,a),mul(d.l,b))),FV=(d,a,b)=>add(mul(d.n,a),mul(d.l,b));
 
@@ -718,7 +762,7 @@ function dirWord(o,p){const a=wrap(ang(sub(p,o.pos))-o.face),dd=len(sub(p,o.pos)
 
 // 次のドアの両脇へ（αは左、βは右）
 // 通路確保の組：通路の両端に立ち、ドアの並ぶ通路を見張り続ける
-function toPosts(st,tm,posts){posts=posts||tm.posts;tm.phase='post';tm.ops.forEach((o,j)=>{if(!o.alive)return;const P=posts[j%posts.length];o.state='move';o.path=routeH(st,o.pos,P.p);o.holdLook=P.look});log(st,tm.ops[0].name.replace(/[αβ]/,'')+'組は'+(tm.role==='security'?'通路に残って安全を確保する':'見張り位置につく'),'info')}
+function toPosts(st,tm,posts){posts=posts||tm.posts;tm.phase='post';tm.ops.forEach((o,j)=>{if(!o.alive)return;const P=posts[j%posts.length];o.state='move';o.path=routeH(st,o.pos,P.p,true);o.holdLook=P.look});log(st,tm.ops[0].name.replace(/[αβ]/,'')+'組は'+(tm.role==='security'?'通路に残って安全を確保する':'見張り位置につく'),'info')}
 // 作戦の次の一手：ドアから入る／開けた場所を交互前進で進む／見張り位置につく。after があれば、その場所の確保を待つ
 function nextItem(st,tm){closeEp(st,tm);if(buddyCarry(st,tm))return;if(rotate(st,tm))return;const it=tm.plan[tm.k];
   if(it&&it.radio){tm.phase='radio';tm.raT=st.t+st.L.radio.dur;alv(tm).forEach(o=>{o.state='hold';o.path=[];o.holdLook=st.L.doors[st.L.radio.door].c});say(st,alv(tm)[0],['通信機だ、呼ぶぞ','無線をつなぐ、見ててくれ']);log(st,alv(tm)[0].name+'が通信機で応援を呼ぶ','info');return}if(!it){if(st.teams.length>1&&rallyOf(st,tm))goRally(st,tm);else{assignHold(st,tm);tm.phase='clear'}return}
@@ -776,7 +820,7 @@ function repLook(st,o){if(!st.reps||!st.reps.length)return null;let b=null,bd=1e
 function walkable(st,p){const L=st.L;if(inObst(L,p,.35))return false;if((L.halls||[]).some(h=>inRect(h,p,.3)))return true;return Object.values(L.rooms).some(R=>inRect(R.r,p,.35))}
 function rallySlot(st,r,i){const dir=r.dir||[0,1.4],side=r.side||[.8,0];let k=0,n=0;for(;n<40;n++){const b=add(r.p,mul(dir,n)),pa=b,pb=add(b,side);if(walkable(st,pa)&&walkable(st,pb)&&los(st.L.wg,r.p,pa)&&los(st.L.wg,pa,pb)){if(k===i)return[pa,pb];k++}}return[r.p,add(r.p,side)]}
 function goRally(st,tm){const r=rallyOf(st,tm);st.rallyN=st.rallyN||{};const rk=r.blk+'',slot=st.rallyN[rk]=(st.rallyN[rk]||0)+1,sp=rallySlot(st,r,slot-1),off=[0,0];tm.rsp=sp;tm.phase='torally';tm.door=tm.door||{id:'rally',to:'hall',c:r.p,n:[0,-1],l:[1,0],ext:{'-1':1,'1':1},depth:1};
-  alv(tm).forEach((o,j)=>{o.state='move';o.path=routeH(st,o.pos,sp[j]);o.holdLook=j===0?r.front:r.rear});say(st,alv(tm)[0],['担当終わり、予備に合流する','集結地点へ戻る']);log(st,tm.ops[0].name.replace(/[αβ]/,'')+'組が担当を終え、予備として集結地点へ','info')}
+  alv(tm).forEach((o,j)=>{o.state='move';o.path=routeH(st,o.pos,sp[j],true);o.holdLook=j===0?r.front:r.rear});say(st,alv(tm)[0],['担当終わり、予備に合流する','集結地点へ戻る']);log(st,tm.ops[0].name.replace(/[αβ]/,'')+'組が担当を終え、予備として集結地点へ','info')}
 function pairUp(st){if(typeof global!=='undefined'&&global.NOPAIR)return;if(st.teams.length<2||st.t<(st.puNext||0))return;st.puNext=st.t+1;
   const okPh=['hold','rearsec','reserve','waitRelief','wait','torally','waitRoot','post','clear'];
   const busy=['stack','ready','opening','waitbang','entry','pod','cover','clearing'];const lone=st.teams.filter(t=>!t.escort&&!t.radio&&t.ops.length>=2&&alv(t).length===1&&alv(t)[0].hp===2&&!alv(t)[0].cvBusy&&okPh.includes(t.phase)&&!busy.includes(alv(t)[0].state));
@@ -821,7 +865,7 @@ function cxFree(st,p){const L=st.L;if(!p||(typeof global!=='undefined'&&global.O
 function carryPos(st,a,c,q){if(typeof global!=='undefined'&&global.OLDCARRYW)return q;if(los(st.L.wg,a.pos,q)&&los(st.L.wg,c.pos,q))return q;st.flags.carryW=(st.flags.carryW||0)+1;return los(st.L.wg,c.pos,a.pos)?a.pos.slice():c.pos.slice()}
 /* 1人で動くしかない場面では、いちばん近い負傷者を1人、死角を埋める役に付ける（神宮さんの指示 2026-12-26：負傷者を守るのが第一だが、戦線から完全に離れるのも違う） */
 function cxNearW(st,p,maxD,not){if(typeof global!=='undefined'&&global.OLDWFILL)return null;let b=null,bd=maxD;for(const w of st.ops){if(!w.alive||w.hp<1||w.hp>=2||w.carry||w.carried||(not||[]).includes(w)||w.inop&&st.t<w.inop.until||w.downT&&st.t<w.downT)continue;if((st.cxs||[]).some(X=>X.medicFor===w&&X.phase==='medic'))continue;if(!(typeof global!=='undefined'&&global.OLDCODEX41)&&(st.cxCare||[]).some(k=>k.c===w))continue;/* 別のチェーンの隊員から手当てを受けている負傷者は選ばない（自動レビューの指摘） */const d=len(sub(w.pos,p));if(d<bd&&(los(st.L.wg,w.pos,p)||route(st,w.pos,p).length)){bd=d;b=w}}return b}
-function cxGo(o,p,look,sp,door){p=cxFree(o._st,p);const prev=o.path;o.state='cx';o.cxDoor=door?door.slice():null;o.cxDest=p.slice();o.path=routeH(o._st,o.pos,p);o.cxLook=look?look.slice():null;o.cxSp=sp||1.6;cxLostGo(o._st,o,p,look,prev)}
+function cxGo(o,p,look,sp,door,wall){p=cxFree(o._st,p);const prev=o.path;o.state='cx';o.cxDoor=door?door.slice():null;o.cxDest=p.slice();o.path=routeH(o._st,o.pos,p,cxCalm(o._st,o,wall?1.6:sp||1.6));o.cxLook=look?look.slice():null;o.cxSp=sp||1.6;cxLostGo(o._st,o,p,look,prev)}
 /* 道が見つからないときは、タクティカルリンクを一旦抜けて来た道を戻り、途中で道が見つかれば入れるリンクに復帰する（神宮さんの指示 2026-12-23） */
 function cxBackTrail(st,o){const T=(o.cxTrail||[]).slice().reverse().filter(q=>len(sub(q,o.pos))>.3),out=[];let a=o.pos;
   for(const q of T){if(los(st.ws,a,q)){out.push(q.slice());a=q;continue}const r=route(st,a,q);if(!r.length)break;out.push(...r.map(x=>x.slice()));a=q}return out}
@@ -835,7 +879,7 @@ function cxRejoin(st,o,why){o.cxLost=null;st.flags.rejoin=(st.flags.rejoin||0)+1
 function cxLostStep(st){if(typeof global!=='undefined'&&global.OLDLOST)return;
   for(const o of st.ops){if(!o.alive)continue;const tr=o.cxTrail||(o.cxTrail=[]);if(!o.cxLost&&(!tr.length||len(sub(o.pos,tr[tr.length-1]))>.8)){tr.push(o.pos.slice());if(tr.length>40)tr.shift()}
     const Lo=o.cxLost;if(!Lo||st.t<Lo.chk)continue;Lo.chk=st.t+.5;
-    const r=routeH(st,o.pos,Lo.dest);if(r.length){o.path=r;o.cxDest=Lo.dest.slice();o.cxLook=Lo.look;o.cxSp=1.6;cxRejoin(st,o,'戻る途中で道が見つかったのでリンクに戻る');continue}
+    const r=routeH(st,o.pos,Lo.dest,cxCalm(st,o,1.6));if(r.length){o.path=r;o.cxDest=Lo.dest.slice();o.cxLook=Lo.look;o.cxSp=1.6;cxRejoin(st,o,'戻る途中で道が見つかったのでリンクに戻る');continue}
     if(o.path.length)continue;
     /* 来た道を戻り切っても元の持ち場へ行けないときは、道の通じるほかのリンクに入る */
     let best=null;for(const Y of st.cxs){const U=cxAvail(Y);if(!U.length)continue;for(const u of U){const d=pathLen(st,o.pos,u.pos);if(d<1e9&&(!best||d<best.d))best={Y,u,d}}}
@@ -955,7 +999,7 @@ function cxNext(st,X,why){const U=cxAvail(X);if(!U.length){if(!st.cxs||st.cxs.le
   const t=cxTask(X);if(!t){X.phase='held';X.status='DONE';return}
   if(t.after&&!(st.cleared&&st.cleared[t.after])){X.phase='waitAfter';X.wa=st.t;if(X.model){X.phase='waitAfter';}X.wa=st.t;for(const u of U){u.state='cx';u.path=[];u.cxLook=t.door?st.L.doors[t.door].c:(t.look||u.cxLook)}return}
   if(t.type==='room'){cxLink(st,X,'clear_room_4',why);return}
-  if(t.type==='bound'){const P=t.pts[t.pts.length-1],offs=[[0,0],[1.1,0],[0,1.1],[1.1,1.1],[-1.1,0],[0,-1.1]];X.bt=[];U.forEach((u,i)=>{let q=P;for(let k=i;k<offs.length;k++){const c=add(P,offs[k]);if(!inObst(st.L,c,.35)){q=c;break}}u.cxRole='entry_member';cxGo(u,q,t.look,1.9);X.bt.push(q)});X.phase='bound';X.btT=st.t;log(st,cxTag(st,X)+'4人まとまって開けた場所を前進する','info');return}
+  if(t.type==='bound'){const P=t.pts[t.pts.length-1],offs=[[0,0],[1.1,0],[0,1.1],[1.1,1.1],[-1.1,0],[0,-1.1]];X.bt=[];U.forEach((u,i)=>{let q=P;for(let k=i;k<offs.length;k++){const c=add(P,offs[k]);if(!inObst(st.L,c,.35)){q=c;break}}u.cxRole='entry_member';cxGo(u,q,t.look,1.9,null,true);X.bt.push(q)});X.phase='bound';X.btT=st.t;log(st,cxTag(st,X)+'4人まとまって開けた場所を前進する','info');return}
   if(t.type==='hold'){U.forEach((u,i)=>{const P=t.posts[i%t.posts.length];let p=i<t.posts.length?P.p:add(P.p,mul(norm(sub(P.p,P.look)),1.0)),lk=P.look;const cu=cxCloseUp(st,p,lk);if(cu){p=i<t.posts.length?cu.p:add(cu.p,mul(norm(sub(cu.p,cu.look)),1.0));lk=cxAxis(st,p)||cu.look}else lk=i>=t.posts.length?(cxAxis(st,p)||cxOut(st,p,lk,X.model)):cxOut(st,p,lk,X.model);u.cxRole=i<2?'corridor_hold':'retreat_guard';p=cxCover(st,p,lk);cxGo(u,p,lk,1.6);u.cxPeri=true});X.phase='hold';X.status='DONE';log(st,cxTag(st,X)+'持ち場を押さえる','info');return}}
 // 別の作戦への従事（神宮さんの指示 2026-12-22）：手の空いたチェーンは、動いているチェーンのまだ手をつけていない部屋を後ろから半分引き受ける。手前の部屋が片づくまでは待つ
 function cxTake(st,Y,srcs,why){const cl=st.cleared||{},L=st.L,U=cxAvail(Y);if(U.length<2)return false;const p0=U[0].pos,ok=D=>D.from==='hall'||L.rooms[D.from]&&(L.rooms[D.from].open||cl[D.from]);let best=null;
@@ -1609,7 +1653,9 @@ function moveAlong(st,o,sp,coll){if(o.inop&&o.inop.move&&st.t<o.inop.until){o.sp
   const PR=['room_clear','doorway_watch'],slipC=!(typeof global!=='undefined'&&(global.OLDSLIP||global.OLDCLEARYIELD))&&!(st.L.rules&&st.L.rules.doorPass===false)&&o.state==='clearing'&&(o.blk||0)>.4/* 死角を確かめに動く隊員は、狭い所で止まって見張る味方にふさがれたら、すり抜けてよい（世界側の決まり。点検で見つけた：よける場所のない通路で、同じ死角へ向かい直し続けていた） */,slip=slipC||!(typeof global!=='undefined'&&global.OLDSLIP)&&!(st.L.rules&&st.L.rules.doorPass===false)&&o.state==='entry'&&(!st.cxOn||PR.includes(o.cxRole))&&Object.values(st.L.doors).some(d=>len(sub(o.pos,d.c))<1.3);
   if(coll)for(const m of st.ops){if(m===o||!m.alive)continue;if(slip&&(slipC||m.state==='entry'&&(!st.cxOn||PR.includes(m.cxRole)))&&len(sub(m.pos,o.pos))>.15){st.flags.slip=(st.flags.slip||0)+DT;continue}const dn=len(sub(np,m.pos));if(dn<.55&&dn<len(sub(o.pos,m.pos))){o.blk=(o.blk||0)+DT;st.bump=(st.bump||0)+DT;if(o.blk>.5&&(o.state==='entry'||o.state==='clearing'&&!(typeof global!=='undefined'&&global.OLDCLEARYIELD))){if(o.state==='entry')advise(st,o,'jam');/* 死角を確かめに動くときも、前に立つ味方に横へよけてもらう（点検で見つけた：味方にふさがれて同じ死角へ向かい直し続けていた） */if(!(typeof global!=='undefined'&&global.OLDJAM)&&m.state!=='entry'&&st.t-(m.cxYield||-9)>1){const d=mul(v,1/(L||1)),sd=[-d[1],d[0]],sg=dot(sub(m.pos,o.pos),sd)>=0?1:-1;for(const k of[.9,-.9,1.4]){const q=add(m.pos,mul(sd,k*sg));if(!inObst(st.L,q,.3)&&los(st.ws,m.pos,q)&&(typeof global!=='undefined'&&global.OLDWALL||walkable(st,q))){if(typeof global!=='undefined'&&global.OLDYIELD)m.path=[q].concat(m.path||[]);else{m.yieldQ=q;m.yieldEnd=st.t+1.2}m.cxYield=st.t;st.flags.yield=(st.flags.yield||0)+1;break}}}}if(o.blk>(o.state==='entry'&&!(typeof global!=='undefined'&&global.OLDJAM)?1.8:.9)){o.path.shift();if(o.looks)o.looks.shift();o.blk=0}o.speed=0;return false}}
   /* 1歩で壁の線を横切るなら進まず、そこから道を引き直す（押し合いやよけで道の線からずれ、壁の角をかすめていた。点検で見つけた） */
-  if(!(typeof global!=='undefined'&&global.OLDSTEPWALL)&&(o.state==='cx'||!(typeof global!=='undefined'&&global.OLDSTEPWALL2)&&['amove','cmove','move','tohold'].includes(o.state))/* 突入中の道は突入の手順が持つので触らない。弾を運ぶ・負傷者を運ぶ・持ち場へ動くときも同じように道を引き直す（点検で見つけた：防衛訓練で墜落機の胴体を抜けていた） */&&!los(st.L.wg,o.pos,np)&&(!o.rrT||st.t-o.rrT>.4)){o.rrT=st.t;const end=o.path[o.path.length-1],r=routeH(st,o.pos,end);if(r.length&&los(st.L.wg,o.pos,r[0])&&!(r.length===1&&r[0]===end&&!los(st.L.wg,o.pos,end))){st.flags.stepWall=(st.flags.stepWall||0)+1;o.path=r;o.speed=0;return false}}/* 道が引けなければ、今までどおり進む */
+  if(!(typeof global!=='undefined'&&global.OLDSTEPWALL)&&(o.state==='cx'||!(typeof global!=='undefined'&&global.OLDSTEPWALL2)&&['amove','cmove','move','tohold'].includes(o.state))/* 突入中の道は突入の手順が持つので触らない。弾を運ぶ・負傷者を運ぶ・持ち場へ動くときも同じように道を引き直す（点検で見つけた：防衛訓練で墜落機の胴体を抜けていた） */&&!los(st.L.wg,o.pos,np)&&(!o.rrT||st.t-o.rrT>.4)){o.rrT=st.t;const end=o.path[o.path.length-1],r=routeH(st,o.pos,end,o.state==='cx'&&cxCalm(st,o,o.cxSp||1.6));if(r.length&&los(st.L.wg,o.pos,r[0])&&!(r.length===1&&r[0]===end&&!los(st.L.wg,o.pos,end))){st.flags.stepWall=(st.flags.stepWall||0)+1;o.path=r;o.speed=0;return false}}/* 道が引けなければ、今までどおり進む */
+  /* 行き先が壁の線の上にあるとき（戸口の枠ぎわで倒れた仲間のそばなど）は、線に乗らず手前で着いたことにする。線の上に立つと、次の一歩でどちら側へも抜けられてしまう（点検で見つけた） */
+  if(!(typeof global!=='undefined'&&global.OLDWALLEND)&&o.state==='cx'&&o.path.length===1&&L<.3&&(!los(st.L.wg,o.pos,np)||L<=s&&wallDist(st.L,q,.5)<.02)){o.path=[];if(o.looks)o.looks=[];o.speed=0;return true}
   o.blk=0;o.speed=len(sub(np,o.pos))/DT;o.pos=np;if(L<=s){o.path.shift();if(o.looks)o.looks.shift();return!o.path.length}return false}
 
 // 体の幅（中心と左右0.22m）のどこかが見えれば見える

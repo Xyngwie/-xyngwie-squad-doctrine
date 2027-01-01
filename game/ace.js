@@ -47,7 +47,8 @@ function doctrine(){
     facing:{rule:'止まっている警戒役は隊の中心から外向き。目の前の目標には内向き。増援の口が50m以内ならその来る道の最初の曲がり角。持ち場へ歩く警戒役は0.8秒ごとに進む方向と警戒方向を交互に見る（差が100°以内のとき）'},
     contact:{rule:'接敵するまでは全員前進。最初に接敵した部屋のドア脇を中間の支え（補給・バックアップ）にする'},
     care:{rule:'チェーンの衛生兵が8秒以内に来なければ、45m以内で止まっている元気な隊員が6秒手当てする。衛生兵が20秒届かなければ先へ進む。処置を受けた隊員は45m以内の持ち場の元気な隊員と入れ替わって後方支援に回る'},
-    perimeter:{rule:'作戦目標を終えたら周辺警戒2人を残し、ほかは近くの作戦に加わる。周辺警戒は死守せず応援を呼び、5m下がって撃ち続ける。止まっていれば見える距離40m、距離による命中の下がりなし'}
+    perimeter:{rule:'作戦目標を終えたら周辺警戒2人を残し、ほかは近くの作戦に加わる。周辺警戒は死守せず応援を呼び、5m下がって撃ち続ける。止まっていれば見える距離40m、距離による命中の下がりなし'},
+    walk:{rule:'急がない移動では、壁や遮蔽物の手が届く所（0.8m以内）を選んで歩く。真ん中は重み3、壁ぎわは重み1。出っ張った角のすぐそばと、まだ確かめていない部屋の入口の前は通りにくくして少し離れる。近道の1.25倍＋1mより長くなるなら近道を歩く。突入・手当て・引き継ぎ・撤退・負傷者・撃ち合いの最中は近道'}
   };
 }
 
@@ -103,7 +104,7 @@ function tracker(st){const prev=new Map(),out=[];let li=0,nextT=0,idle=null;cons
       if(cur.pk&&!P.pk){rec(o,'動き',o.name+'（'+(ROLE_JA[cur.role]||'')+'）は背中の壁の角から逆側をのぞく。いつも見ている方の反対からも敵が来ないか確かめるため');continue}
       if(cur.lost&&!P.lost){rec(o,'動き',o.name+'は道が見つからないので、リンクを一旦抜けて来た道を戻る');continue}
       if(cur.look!==P.look&&cur.look&&(st.cxPhase==='home'||st.cxPhase==='retreat')){rec(o,'向き',o.name+'は'+LOOK_JA[cur.look]+(cur.look==='run'?'。後ろは仲間が見ているため':'を見る。まだ誰も見ていない向きだから'));continue}
-      if(dest&&cur.dk!==P.dk&&!cur.pk&&!P.pk){const where=placeName(st,dest);if(where!==placeName(st,o.pos)||Math.hypot(dest[0]-o.pos[0],dest[1]-o.pos[1])>2.5)rec(o,'動き',o.name+'（'+(ROLE_JA[cur.role]||'')+'）は'+where+'へ動く。'+(ROLE_WHY[cur.role]||''))}}}
+      if(dest&&cur.dk!==P.dk&&!cur.pk&&!P.pk){const where=placeName(st,dest);if(where!==placeName(st,o.pos)||Math.hypot(dest[0]-o.pos[0],dest[1]-o.pos[1])>2.5)rec(o,'動き',o.name+'（'+(ROLE_JA[cur.role]||'')+'）は'+(o.path.wall?'壁ぎわを通って':'')+where+'へ動く。'+(ROLE_WHY[cur.role]||''))}}}
   return {tick,list:()=>out}}
 
 // ---------- ドクトリンどおりに動いたか（成功率ではなく、決まりを守れた割合）----------
